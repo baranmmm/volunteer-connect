@@ -11,6 +11,7 @@ import {
   MoreHorizontal,
   UserCheck,
   Users,
+  Paperclip,
 } from "lucide-react";
 import {
   TASK_STATUSES,
@@ -227,6 +228,25 @@ function NoteCount({ task }: { task: Task }) {
       <MessageSquare className="size-3.5" aria-hidden />
       <span aria-hidden>{task.note_count}</span>
       <span className="sr-only">{t("tasks.notes.count", { count: task.note_count })}</span>
+    </span>
+  );
+}
+
+/** A paperclip with the number of files attached to the task (task-files, 20261224090000). */
+function FileCount({ task }: { task: Task }) {
+  const { t } = useTranslation();
+  const count = task.file_count ?? 0;
+  if (count <= 0) return null;
+  return (
+    <span
+      data-testid="task-row-files"
+      data-count={count}
+      className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground dark:text-inherit"
+      title={t("tasks.files.count", { count })}
+    >
+      <Paperclip className="size-3.5" aria-hidden />
+      <span aria-hidden>{count}</span>
+      <span className="sr-only">{t("tasks.files.count", { count })}</span>
     </span>
   );
 }
@@ -647,6 +667,7 @@ function TaskCard({
           <LoudPriority task={task} />
           <DueText task={task} today={today} />
           <NoteCount task={task} />
+          <FileCount task={task} />
           {showScope && (
             <span
               className="min-w-0 truncate text-xs text-muted-foreground dark:text-inherit"
@@ -1004,6 +1025,7 @@ function TaskListRow({
           )}
           <LoudPriority task={task} />
           <NoteCount task={task} />
+          <FileCount task={task} />
         </span>
         {showScope && (
           <span
