@@ -320,12 +320,14 @@ function ReviewRow({ application: a }: { application: ReviewApplication }) {
         {[a.applicant_email, a.branch, formatDate(a.created_at)].filter(Boolean).join(" · ")}
       </p>
       <dl className="grid gap-2 text-sm">
-        <div>
-          <dt className="text-muted-foreground">{t("applications.review.help")}</dt>
-          <dd data-testid="volunteer-application-help" className="whitespace-pre-line">
-            {a.motivation}
-          </dd>
-        </div>
+        {a.motivation && (
+          <div>
+            <dt className="text-muted-foreground">{t("applications.review.help")}</dt>
+            <dd data-testid="volunteer-application-help" className="whitespace-pre-line">
+              {a.motivation}
+            </dd>
+          </div>
+        )}
         {a.time_commitment && (
           <div>
             <dt className="text-muted-foreground">{t("applications.fields.time")}</dt>

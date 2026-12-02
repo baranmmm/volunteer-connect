@@ -36,7 +36,6 @@ import {
   NO_SOURCES,
   TASK_GROUPINGS,
   TASK_ROW_SORTS,
-  decisionInfo,
   groupTaskSections,
   readCollapsed,
   readTaskGrouping,
@@ -240,7 +239,6 @@ function TasksPage() {
       ),
     [shown, grouping, sources.data, today, t, sort],
   );
-  const decisions = useMemo(() => decisionInfo(sources.data ?? NO_SOURCES), [sources.data]);
 
   const assigneeOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -619,7 +617,7 @@ function TasksPage() {
               onToggle={toggleSection}
               grouping={grouping}
               autoCollapse={!filters.archived}
-              decisions={decisions}
+              narrow={narrow}
             />
           ) : view === "list" ? (
             <ListView
@@ -632,7 +630,7 @@ function TasksPage() {
               onToggle={toggleSection}
               grouping={grouping}
               autoCollapse={!filters.archived}
-              decisions={decisions}
+              narrow={narrow}
             />
           ) : (
             <CalendarView tasks={shown} today={today} onOpen={open} showScope={showScope} />

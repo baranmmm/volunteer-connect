@@ -238,13 +238,18 @@ test.describe("Task groups (@all)", () => {
       await expect(agendaItem.locator(`[data-testid="meeting-decision-task"][data-task-id="${task}"]`)).toBeVisible();
     }
 
-    // Tasks page: listed once (under the meeting where it was created), with "Also in" naming the new meeting.
+    // Tasks page: listed once (under its decision in the meeting where it was created); "Also in" naming the new
+    // meeting is on the decision's header, once, and not under the task.
     await page.goto("/tasks");
-    const row = page.locator(`[data-testid="tasks-list-row"][data-task-id="${task}"]`);
-    await expect(row).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
-    const also = row.getByTestId("tasks-list-row-decision-also-in");
+    const decisionSection = page.locator(`[data-testid="tasks-section"][data-section-key="decision:${decision}"]`);
+    const also = decisionSection.getByTestId("tasks-section-also-in");
+    await expect(also).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
     await expect(also).toHaveAttribute("data-count", "1");
     await expect(also).toContainText(newTitle);
+    if ((await decisionSection.getAttribute("data-collapsed")) === "true") await decisionSection.getByTestId("tasks-section-toggle").first().click();
+    const row = page.locator(`[data-testid="tasks-list-row"][data-task-id="${task}"]`);
+    await expect(row).toHaveCount(1);
+    await expect(page.getByTestId("tasks-list-row-decision-also-in")).toHaveCount(0);
   });
 
   test("add from other meetings: an item already carried into an upcoming meeting is added to an extra meeting; search, shared task, not offered twice", async ({ freshUser, freshBranch, pageAs }) => {

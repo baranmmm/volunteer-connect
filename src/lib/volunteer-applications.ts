@@ -47,7 +47,8 @@ const base = {
   branch_id: z.string().uuid(),
   branch: z.string(),
   status: applicationStatus,
-  motivation: z.string(),
+  /** The answer to "How would you like to help?" (earlier forms) or the optional note (null when none was left). */
+  motivation: z.string().nullable(),
   availability: z.string().nullable(),
   time_commitment: z.string().nullable().optional(),
   commitment_accepted_at: z.string().nullable().optional(),
@@ -111,6 +112,14 @@ export const submitApplication = async (input: ApplicationInput) =>
         skills: input.skills,
         phone: input.phone,
       },
+    }),
+  );
+/** One step: "I'd like to volunteer" with an optional short note, for a followed branch (20261223090000). */
+export const VOLUNTEER_NOTE_MAX = 500;
+export const requestToVolunteer = async (branchId: string, note: string) =>
+  rpc(
+    (await loadSupabase()).rpc("submit_volunteer_application", {
+      p: { branch_id: branchId, note: note.trim() },
     }),
   );
 export const withdrawApplication = async (id: string) =>

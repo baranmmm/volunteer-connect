@@ -39,15 +39,15 @@ test.describe("Followers", () => {
     await page.goto("/dashboard");
     // A new follower sees the welcome screen once; the status strip follows.
     await page.getByTestId("welcome-continue").click({ timeout: APP_LOAD_TIMEOUT });
+    // The strip's button opens the one-step request on the profile.
     await page.getByTestId("dashboard-follower-strip-apply").click({ timeout: APP_LOAD_TIMEOUT });
-    const form = page.getByTestId("volunteer-application-form");
-    await expect(form).toBeVisible();
-    await form.getByTestId("volunteer-form-help").fill("I want to help organise dialogue dinners in my area.");
-    await form.getByTestId("volunteer-form-time-few_hours_week").check();
-    await form.getByTestId("volunteer-form-commitment").click();
-    await form.getByTestId("volunteer-application-submit").click();
+    await expect(page).toHaveURL(/\/profile$/);
+    await page.getByTestId("profile-volunteer-note").fill("I want to help organise dialogue dinners in my area.", { timeout: APP_LOAD_TIMEOUT });
+    await page.getByTestId("profile-become-volunteer").click();
     await expect(page.getByTestId("toast-success").last()).toBeVisible();
-    await expect(page.getByTestId("dashboard-follower-strip-pending")).toBeVisible();
+    await expect(page.getByTestId("profile-volunteer-application-pending")).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("dashboard-follower-strip-pending")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     // The Requests "New request" card for volunteer applications is not offered again while one is open.
     await page.goto("/requests");
     await page.getByTestId("my-requests-new").click({ timeout: APP_LOAD_TIMEOUT });

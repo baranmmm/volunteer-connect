@@ -12,7 +12,6 @@ import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { VolunteerApplicationForm } from "@/components/requests/VolunteerApplications";
 import { BranchMapCard } from "@/components/regions/BranchMapCard";
 
 /** National Coordinator overview: numbers only for volunteers, trustees and followers. */
@@ -127,20 +126,18 @@ export function FollowerStrip() {
   const { session } = useAuth();
   const applications = useMyApplications(session?.user.id);
   const followed = useFollowedBranches(session?.user.id);
-  const [applying, setApplying] = useState(false);
   if (applications.isLoading || followed.isLoading) return null;
   const latest = applications.data?.[0];
   const open = applications.data?.find((a) => a.status === "submitted");
   const declined = !open && latest?.status === "declined" ? latest : null;
   const names = followed.data?.length ? branchList(followed.data.map((b) => b.name)) : "";
+  // The one-step request ("I'd like to volunteer" with an optional note) lives on the profile.
   const applyButton = (
-    <Button
-      data-testid="dashboard-follower-strip-apply"
-      className="h-11 shrink-0"
-      onClick={() => setApplying(true)}
-    >
-      <HandHeart aria-hidden />
-      {t("applications.becomeVolunteer")}
+    <Button asChild className="h-11 shrink-0">
+      <Link data-testid="dashboard-follower-strip-apply" to="/profile">
+        <HandHeart aria-hidden />
+        {t("applications.becomeVolunteer")}
+      </Link>
     </Button>
   );
   return (
@@ -184,12 +181,6 @@ export function FollowerStrip() {
           </p>
           {applyButton}
         </>
-      )}
-      {applying && (
-        <VolunteerApplicationForm
-          onClose={() => setApplying(false)}
-          onSaved={() => setApplying(false)}
-        />
       )}
     </section>
   );

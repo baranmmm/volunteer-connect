@@ -45,6 +45,8 @@ export const PUSH_TITLE_KINDS = [
   "media_download_approved",
   "media_download_declined",
   "media_photo_nudge",
+  "member_joined",
+  "role_changed",
 ] as const;
 
 /** A same-origin path, or the notifications page when the stored link is not one. */

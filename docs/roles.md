@@ -4,8 +4,8 @@ Five roles on the ladder, from lowest to highest: **Follower < Volunteer < Branc
 National Coordinator (NC)**, plus **Trustee** beside Volunteer (a read-only branch member, not a step on the ladder). Roles live only in `user_roles`. The database enforces every rule below through RLS, grants and
 SECURITY DEFINER functions; the menus and screens only reflect it.
 
-- **Follower.** Everyone who signs up from now on. A follower is active straight away, has no branch of their own, and follows at least one branch.
-- **Volunteer.** Members of a branch. Existing members keep their roles. A follower becomes a volunteer when their application is approved.
+- **Follower.** Everyone who signs up (name, email, password and a branch; no role choice). A follower is active straight away, has no branch of their own, and follows at least one branch. The branch's active Branch Managers get a `member_joined` notice ("<name> joined <branch>. Choose their role.", in the app and push), linking to the person.
+- **Volunteer.** Members of a branch. Existing members keep their roles. A follower becomes a volunteer when their Branch Manager chooses it on the user page, or when their request to volunteer (profile: "I'd like to volunteer", an optional note up to 500 characters) is approved.
 - **Trustee** (TR "Mütevelli"). A read-only member of one branch: reads exactly what a volunteer of that branch reads,
   changes nothing except the status of their own tasks and notes on the branch's tasks. See [Trustees](#trustees).
 - **National Coordinator.** Assigned only with SQL (`docs/nc-setup.md`). An NC acts only with an MFA (aal2) session.
@@ -61,7 +61,7 @@ branch applies; `is_trustee()` takes away every write.
 | What | Trustee |
 |---|---|
 | Becoming one | Sign-up is unchanged (people apply as volunteers). The reviewer (the branch's BM or the region's RD) chooses Volunteer or Trustee on approval (`approve_volunteer_application(p_id, p_role)`, default volunteer; audited `follower → trustee`). |
-| Switching | The branch's BM switches a member of the branch between Volunteer and Trustee on the user page (`set_user_role`, audited `role_change`). RDs may also set Trustee (Volunteer, Trustee or BM) within their region; NCs where they already change roles. |
+| Switching | The branch's BM chooses Follower, Volunteer or Trustee, in any direction, for the people of their branch on the user page (`set_user_role`, audited `role_change` and `branch_change`; the person gets a `role_changed` notice). Followers of the branch are listed for the BM on the Users page (`can_see_branch_follower`; "New" for 14 days, a Follower filter); for a follower the BM sees only Change role. Follower → member sets the BM's branch and approves an open request; member → follower clears the branch and keeps them following it. A BM never changes their own role or sets BM and higher. RDs may also set Trustee (Volunteer, Trustee or BM) within their region; NCs where they already change roles. |
 | See | Same as a volunteer of the branch: calendar and events (members events of the branch and region, national), every branch task and task group, linked tasks, registrant names they are allowed to see. Meetings: every meeting of their own branch, read only (agenda, decisions, files, invitees, calendar entry; `20261210090300_trustee_branch_meetings.sql`); region and national meetings only when created or invited, as for volunteers. |
 | Create / edit | Nothing: no events, tasks, "@all" groups, meetings, agenda items, decisions, files or invitees (`can_create_task`, `can_create_meeting`, `can_edit_task`, `can_edit_task_group`, `can_edit_meeting` refuse them, and with them every RPC and the meeting-files Storage policies). A volunteer who becomes a trustee loses edit rights on what they created. |
 | Own tasks | Change the status; personal reminders and the mute switch. Archiving is refused (`can_archive_task`, `task_json.can_archive`). |

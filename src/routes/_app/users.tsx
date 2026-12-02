@@ -57,6 +57,13 @@ function Choice({
   );
 }
 
+const NEW_DAYS = 14;
+/** Created in the last 14 days. */
+function isNewAccount(createdAt: string | null | undefined, now = Date.now()) {
+  const ms = createdAt ? Date.parse(createdAt) : NaN;
+  return !Number.isNaN(ms) && now - ms < NEW_DAYS * 86_400_000;
+}
+
 function UsersPage() {
   const { session, profile, roles, isManager } = useAuth();
   const navigate = useNavigate();
@@ -83,7 +90,11 @@ function UsersPage() {
   if (!isManager && !nc) return <Navigate to="/dashboard" replace />;
 
   const all = members.data ?? [];
-  const filtered = filterMembers(all, { search, status, role, branch: director ? branch : "all" });
+  // Accounts created in the last 14 days carry a "New" badge and come first (the newest first, as loaded).
+  const filtered = filterMembers(all, { search, status, role, branch: director ? branch : "all" })
+    .map((m, i) => ({ m, i, fresh: isNewAccount(m.created_at) }))
+    .sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.i - b.i)
+    .map(({ m, fresh }) => ({ ...m, fresh }));
   const branchOptions = (branches.data ?? []).map((b) => ({ value: b.id, label: b.name }));
   const roleOptions = nc
     ? [
@@ -91,6 +102,7 @@ function UsersPage() {
         { value: "regional_director", label: t("common.roles.regional_director") },
       ]
     : [
+        { value: "follower", label: t("common.roles.follower") },
         { value: "volunteer", label: t("common.roles.volunteer") },
         { value: "trustee", label: t("common.roles.trustee") },
         { value: "branch_manager", label: t("common.roles.branch_manager") },
@@ -246,6 +258,14 @@ function UsersPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {m.fresh && (
+                    <Badge
+                      data-testid="users-row-new-badge"
+                      className="bg-primary text-primary-foreground"
+                    >
+                      {t("users.newBadge")}
+                    </Badge>
+                  )}
                   <Badge data-testid="users-row-role-badge" variant="outline">
                     {t(`common.roles.${primaryRole(m.roles)}`)}
                   </Badge>

@@ -148,8 +148,11 @@ to its original (`meeting_decisions.carried_from`). A task stays on the decision
 shows under that decision and under every later copy, never earlier ones (`decision_lineage` in `get_meeting` and
 `list_meeting_carry_over`): one task, so status, assignees, notes and dates are the same everywhere, and the counts
 include it in every meeting. A task made with "+ Task" on a copy belongs to the copy and shows on its later copies.
-The Tasks page lists each task once, under its own meeting, with "Also in: …" naming the later meetings
-(`list_task_sources` → `also_in`, `tasks-list-row-decision-also-in` / `task-card-decision-also-in`, data-count). When a
+The Tasks page lists each task once, under its own meeting: Group by Meeting is meeting > one collapsible
+sub-section per decision (its text, two lines while collapsed; open on desktop, collapsed on phones, remembered per
+user; key `decision:<id>`) > its tasks, then "Other tasks" (`meeting-other:<meetingId>`) for the meeting's tasks from
+no decision. "Also in: …" naming the later meetings shows once, on the decision header (`list_task_sources` →
+`also_in`, `tasks-section-also-in`, data-count); task rows and cards carry no decision lines. When a
 decision is deleted for good, its tasks, groups and place in the chain pass to its earliest copy (trigger
 `meeting_decisions_pass_on`; a copy in a meeting that is not deleted first), and its other copies then hang under that
 copy. Both delete triggers read the link afresh, so the nightly purge can remove a chain spread over several meetings

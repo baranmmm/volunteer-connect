@@ -28,6 +28,9 @@ export const NOTIFICATION_KINDS = [
   "media_download_approved",
   "media_download_declined",
   "media_photo_nudge",
+  // Sign-up and roles chosen by the Branch Manager (20261223090000): someone joined the branch; a role was changed.
+  "member_joined",
+  "role_changed",
 ] as const;
 
 export const notification = z.object({
@@ -46,13 +49,16 @@ export const notification = z.object({
     // Media part 2 (20261217090000): download decisions and the post-event photo nudge.
     "media_download_request",
     "event",
+    // member_joined and role_changed (20261223090000): the person.
+    "user",
   ]),
   entity_id: z.string().uuid(),
   title: z.string(),
   link: z.string().startsWith("/"),
   payload: z.object({
     reason: z.string().optional(),
-    /** volunteer_application_approved: the role the applicant was approved as (volunteer or trustee). */
+    /** volunteer_application_approved: the role the applicant was approved as (volunteer or trustee); role_changed:
+     * the new role (and `previous`). */
     role: z.string().optional(),
     status: z.string().optional(),
     previous: z.string().optional(),

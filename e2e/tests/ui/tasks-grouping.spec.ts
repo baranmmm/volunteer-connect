@@ -1,6 +1,7 @@
-// The Tasks page layout: full content width, List by default, "Group by" Meeting by default (meeting > agenda item >
-// tasks, with the decision under each task; then Events > event and Other tasks), done/total per level, only the
-// newest meeting open by default and all-done sections closed, Expand all / Collapse all, collapse remembered per user,
+// The Tasks page layout: full content width, List by default, "Group by" Meeting by default (meeting > decision >
+// tasks, the meeting's tasks from no decision in a last "Other tasks"; then Events > event and Other tasks; no decision
+// line under the tasks), done/total per level, only the newest meeting open by default, decisions collapsed on phones,
+// all-done sections closed, Expand all / Collapse all, collapse remembered per user,
 // the Sort inside sections, assignee names ("Medway Manager", phones "Medway M.", "You", "+1"), the Created column
 // (desktop only) and the drawer's "Created … by …"; compact one-line rows with a status menu, @all groups as one row,
 // and the Board with the same sections as swimlanes. Fresh users in a temporary branch; checks look at own ids only.
@@ -16,6 +17,12 @@ const title = (label: string) => `${TASK_TITLE_PREFIX}${runId} grpby-${Date.now(
 const londonDay = (days = 0) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(Date.now() + days * 86400000));
 const section = (page: Page, key: string) => page.locator(`[data-testid="tasks-section"][data-section-key="${key}"]`);
+/** Opens a section when it is collapsed (decisions start collapsed on phones). */
+async function openSection(sec: ReturnType<typeof section>) {
+  await expect(sec).toHaveAttribute("data-collapsed", /true|false/, { timeout: APP_LOAD_TIMEOUT });
+  if ((await sec.getAttribute("data-collapsed")) === "true") await sec.getByTestId("tasks-section-toggle").first().click();
+  await expect(sec).toHaveAttribute("data-collapsed", "false");
+}
 const listRow = (page: Page, id: string) => page.locator(`[data-testid="tasks-list-row"][data-task-id="${id}"]`);
 const status = async (id: string) => (await adminClient().from("tasks").select("status").eq("id", id).single()).data?.status;
 
@@ -74,11 +81,11 @@ async function setup(
   // Linked to the meeting but to no decision (test setup: the app links tasks to a meeting through its decisions).
   const linked = await adminClient().from("tasks").update({ meeting_id: meeting }).eq("id", tasks.direct);
   expect(linked.error).toBeNull();
-  return { branch, manager, volunteer, colleague, meeting, oldMeeting, meetingTitle, plan, hall, budget, caterer, event, tasks };
+  return { branch, manager, volunteer, colleague, meeting, oldMeeting, meetingTitle, plan, hall, budget, caterer, quotes, approve, event, tasks };
 }
 
 test.describe("Tasks: grouping and compact rows", () => {
-  test("Meeting grouping by default: meeting > agenda item > tasks with the decision line; Events and Other tasks; newest meeting open; names and Created column", { tag: "@smoke" }, async ({ freshUser, freshBranch, freshEvent, pageAs, isMobile }) => {
+  test("Meeting grouping by default: meeting > decision > tasks, no decision line; Events and Other tasks; newest meeting open; names and Created column", { tag: "@smoke" }, async ({ freshUser, freshBranch, freshEvent, pageAs, isMobile }) => {
     test.setTimeout(150_000);
     const s = await setup(freshBranch, freshUser, freshEvent);
     const page = await pageAs(s.volunteer);
@@ -91,9 +98,12 @@ test.describe("Tasks: grouping and compact rows", () => {
     });
     await expect(page.locator("main")).toHaveAttribute("data-width", "wide");
 
-    // Nesting: the newest meeting (open) > its agenda items > the task rows.
+    // Nesting: the newest meeting (open) > its decisions (open on desktop, collapsed on phones) > the task rows.
     const meeting = section(page, `meeting:${s.meeting}`);
-    const plan = meeting.locator(`[data-testid="tasks-section"][data-section-key="agenda:${s.plan}"]`);
+    const plan = meeting.locator(`[data-testid="tasks-section"][data-section-key="decision:${s.caterer}"]`);
+    await expect(plan).toHaveAttribute("data-collapsed", isMobile ? "true" : "false", { timeout: APP_LOAD_TIMEOUT });
+    await expect(plan).toHaveAttribute("data-kind", "decision");
+    await openSection(plan);
     await expect(plan.locator(`[data-task-id="${s.tasks.mine}"]`)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await expect(meeting).toHaveAttribute("data-collapsed", "false");
     await expect(meeting).toHaveAttribute("data-depth", "0");
@@ -102,19 +112,22 @@ test.describe("Tasks: grouping and compact rows", () => {
     await expect(meeting.getByTestId("tasks-section-date").first()).toBeVisible();
     await expect(meeting.getByTestId("tasks-section-progress").first()).toHaveAttribute("data-total", "5");
     await expect(meeting.getByTestId("tasks-section-progress").first()).toHaveAttribute("data-done", "2");
-    await expect(plan.getByTestId("tasks-section-label")).toHaveText("Iftar plan");
+    // The decision text is the header (two lines at most while collapsed), with its task count.
+    await expect(plan.getByTestId("tasks-section-decision-text")).toHaveText("Book a caterer");
+    await expect(plan.getByTestId("tasks-section-also-in")).toHaveCount(0);
     await expect(plan.getByTestId("tasks-section-progress")).toHaveAttribute("data-total", "2");
     // Status, then due date: the overdue one first.
     expect(await rowIds(plan)).toEqual([s.tasks.mine, s.tasks.planOther]);
-    // The decision as a muted second line, the full text in the tooltip.
+    // No "Decision: …" or "Also in" lines under the tasks any more.
     const mineItem = page.getByTestId("tasks-list-item").filter({ has: listRow(page, s.tasks.mine) });
-    await expect(mineItem.getByTestId("tasks-list-row-decision")).toHaveText("Decision: Book a caterer");
-    await expect(mineItem.getByTestId("tasks-list-row-decision")).toHaveAttribute("title", "Decision: Book a caterer");
-    // A task linked to the meeting but no agenda item: directly under the meeting, after its agenda items.
+    await expect(page.getByTestId("tasks-list-row-decision")).toHaveCount(0);
+    await expect(page.getByTestId("tasks-list-row-decision-also-in")).toHaveCount(0);
+    // A task linked to the meeting but no decision: in the meeting's last sub-section, "Other tasks".
     const directRow = listRow(page, s.tasks.direct);
-    await expect(meeting.locator(':scope > div > ul').locator(`[data-task-id="${s.tasks.direct}"]`)).toBeVisible();
-    await expect(page.getByTestId("tasks-list-item").filter({ has: directRow }).getByTestId("tasks-list-row-decision")).toHaveCount(0);
-    const hall = section(page, `agenda:${s.hall}`);
+    const meetingOther = meeting.locator(`[data-testid="tasks-section"][data-section-key="meeting-other:${s.meeting}"]`);
+    await expect(meetingOther.locator(`[data-task-id="${s.tasks.direct}"]`)).toBeVisible();
+    await expect(meetingOther).toHaveAttribute("data-depth", "1");
+    const hall = section(page, `decision:${s.quotes}`);
     expect((await directRow.boundingBox())!.y).toBeGreaterThan((await hall.boundingBox())!.y);
     // Every task in "Hall booking" is done: it starts collapsed, with 2/2.
     await expect(hall).toHaveAttribute("data-collapsed", "true");
@@ -154,7 +167,7 @@ test.describe("Tasks: grouping and compact rows", () => {
     if (isMobile) await expect(created).toBeHidden();
     else await expect(created).toHaveText(`Created ${createdToday()}`);
 
-    // Compact rows: one line plus the decision, the long title gets most of the row; mine: accent bar and bold.
+    // Compact rows: one line, the long title gets most of the row; mine: accent bar and bold.
     const row = listRow(page, s.tasks.mine);
     await expect(row).toHaveAttribute("data-mine", "true");
     const box = (await row.boundingBox())!;
@@ -207,7 +220,8 @@ test.describe("Tasks: grouping and compact rows", () => {
     await page.goto("/tasks");
     const meeting = section(page, `meeting:${s.meeting}`);
     const older = section(page, `meeting:${s.oldMeeting}`);
-    await expect(meeting.locator(`[data-task-id="${s.tasks.mine}"]`)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(meeting).toHaveAttribute("data-collapsed", "false", { timeout: APP_LOAD_TIMEOUT });
+    await expect(section(page, `decision:${s.caterer}`)).toBeAttached();
 
     // On phones Expand/Collapse all are in the Filters sheet (it closes after either).
     await withTaskFilters(page, () => page.getByTestId("tasks-collapse-all").click());
@@ -219,7 +233,7 @@ test.describe("Tasks: grouping and compact rows", () => {
     await expect(older).toHaveAttribute("data-collapsed", "false");
     await expect(listRow(page, s.tasks.old)).toBeVisible();
     await expect(listRow(page, s.tasks.hallDone1)).toBeVisible();
-    await expect(section(page, `agenda:${s.budget}`)).toHaveAttribute("data-collapsed", "false");
+    await expect(section(page, `decision:${s.approve}`)).toHaveAttribute("data-collapsed", "false");
 
     // Keyboard: the header is a real button with aria-expanded and aria-controls.
     const toggle = older.getByTestId("tasks-section-toggle").first();
@@ -234,7 +248,7 @@ test.describe("Tasks: grouping and compact rows", () => {
     await page.reload();
     await expect(section(page, `meeting:${s.meeting}`)).toHaveAttribute("data-collapsed", "false", { timeout: APP_LOAD_TIMEOUT });
     await expect(section(page, `meeting:${s.oldMeeting}`)).toHaveAttribute("data-collapsed", "true");
-    await expect(section(page, `agenda:${s.hall}`)).toHaveAttribute("data-collapsed", "false");
+    await expect(section(page, `decision:${s.quotes}`)).toHaveAttribute("data-collapsed", "false");
     await expect(listRow(page, s.tasks.hallDone2)).toBeVisible();
   });
 
@@ -243,7 +257,8 @@ test.describe("Tasks: grouping and compact rows", () => {
     const s = await setup(freshBranch, freshUser, freshEvent);
     const page = await pageAs(s.volunteer);
     await page.goto("/tasks");
-    const plan = section(page, `agenda:${s.plan}`);
+    const plan = section(page, `decision:${s.caterer}`);
+    await openSection(plan);
     await expect(plan.locator(`[data-task-id="${s.tasks.mine}"]`)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     // On phones the Sort select is in the Filters sheet.
     const sortBy = (value: string) => withTaskFilters(page, () => page.getByTestId("tasks-sort").selectOption(value));
@@ -278,7 +293,8 @@ test.describe("Tasks: grouping and compact rows", () => {
     await page.goto("/tasks");
     await expect(page.getByTestId("tasks-view-kanban")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await showBoard(page);
-    const lane = section(page, `agenda:${s.plan}`);
+    const lane = section(page, `decision:${s.caterer}`);
+    await openSection(lane);
     const cell = (st: string) => lane.locator(`[data-testid="tasks-kanban-column"][data-status="${st}"]`);
     const card = lane.locator(`[data-testid="task-card"][data-task-id="${s.tasks.planOther}"]`);
     await expect(cell("todo").locator(`[data-task-id="${s.tasks.planOther}"]`)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
@@ -295,13 +311,13 @@ test.describe("Tasks: grouping and compact rows", () => {
     await expect.poll(() => status(s.tasks.planOther)).toBe("done");
 
     // The all-done lane starts collapsed; lanes collapse like list sections.
-    await expect(section(page, `agenda:${s.hall}`)).toHaveAttribute("data-collapsed", "true");
+    await expect(section(page, `decision:${s.quotes}`)).toHaveAttribute("data-collapsed", "true");
     await lane.getByTestId("tasks-section-toggle").click();
     await expect(lane).toHaveAttribute("data-collapsed", "true");
     await expect(cell("done")).toHaveCount(0);
   });
 
-  test("an @all group from a meeting decision is one row inside its agenda item's section", async ({ freshUser, freshBranch, pageAs }) => {
+  test("an @all group from a meeting decision is one row inside its decision's section", async ({ freshUser, freshBranch, pageAs }) => {
     test.setTimeout(120_000);
     const branch = await freshBranch("grpby-all");
     const manager = await freshUser({ role: "branch_manager", branch });
@@ -314,12 +330,14 @@ test.describe("Tasks: grouping and compact rows", () => {
     const groupId = created.data as string;
     // Someone outside the group (joined after it was made) sees the one group row.
     const outsider = await freshUser({ role: "volunteer", branch });
-    // Invited to the meeting afterwards (test setup), so its agenda item labels the section.
+    // Invited to the meeting afterwards (test setup), so the decision labels the section.
     const invited = await adminClient().from("meeting_invitees").insert({ meeting_id: meeting, user_id: outsider.id });
     expect(invited.error).toBeNull();
     const page = await pageAs(outsider);
     await page.goto("/tasks");
-    const sec = section(page, `agenda:${item}`);
+    const sec = section(page, `decision:${decision}`);
+    await openSection(sec);
+    await expect(sec.getByTestId("tasks-section-decision-text")).toHaveText("Everyone brings a friend");
     await expect(sec.locator(`[data-testid="task-group-row"][data-group-id="${groupId}"]`)).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
     await expect(sec.getByTestId("tasks-section-progress")).toHaveAttribute("data-total", "1");
   });
