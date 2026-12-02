@@ -51,6 +51,8 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => mocks.navigate,
 }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// "Choose from Media" reads the Media server functions; it has its own e2e test (media.spec.ts).
+vi.mock("@/components/events/MediaCoverPicker", () => ({ MediaCoverPicker: () => null }));
 vi.mock("@/components/events/EventDialog", () => ({
   EventDialog: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));

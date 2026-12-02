@@ -694,7 +694,18 @@
       "postcodeOnlineHint": "Çevrim içi etkinlikler haritada gösterilmez.",
       "postcodeNotLocated": "Posta kodu kaydedildi ancak haritada bulunamadı. Harita bunun yerine şubenin konumunu kullanıyor."
     },
-    "meetingDetails": "Ayrıntılar"
+    "meetingDetails": "Ayrıntılar",
+    "coverFromMedia": {
+      "open": "Medya'dan seç",
+      "title": "Medya'dan kapak seç",
+      "note": "Bu fotoğraf herkese açık etkinlik sayfasında görünecek.",
+      "search": "Etkinlik veya albüme göre ara",
+      "empty": "Fotoğraf bulunamadı.",
+      "loadMore": "Daha fazla etkinlik göster",
+      "showAll": "{{count}} fotoğrafın hepsini göster",
+      "choose": "{{title}} içindeki {{count}} fotoğraftan {{n}}. fotoğrafı kapak yap",
+      "copying": "Fotoğraf kopyalanıyor…"
+    }
   },
   "recycleBin": {
     "note": "Öğeler 30 gün sonra kalıcı olarak silinir.",

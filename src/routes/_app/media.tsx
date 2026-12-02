@@ -176,7 +176,7 @@ function MediaPage() {
 
   const chapterList = useMemo(() => chapters.data?.pages.flat() ?? [], [chapters.data]);
   const storyChapters = useMemo(() => chapterList.filter((c) => c.photo_count > 0), [chapterList]);
-  const gridPhotos = useMemo(() => grid.data?.pages.flat() ?? [], [grid.data]);
+  const gridPhotos = useMemo(() => grid.data?.pages.flatMap((p) => p.photos) ?? [], [grid.data]);
   const highlights = useMediaHighlights(branchId);
   const highlightPhotos = useMemo(() => highlights.data ?? [], [highlights.data]);
 
@@ -300,12 +300,19 @@ function MediaPage() {
   const galleryShow = useQuery({
     queryKey: [MEDIA_KEY, "slideshow", branchId, debounced.source, debounced.year],
     enabled: search.slideshow === "gallery" && !!branchId,
-    // The newest photos of the branch (events and albums), each captioned with its chapter.
+    // The photos of the branch's newest events and albums (by date, cover first), each captioned with its chapter.
     queryFn: async () =>
       gridCaption(
-        await fetchPhotos({
-          data: { branchId: branchId!, source: debounced.source, year: debounced.year },
-        }),
+        (
+          await fetchPhotos({
+            data: {
+              branchId: branchId!,
+              source: debounced.source,
+              year: debounced.year,
+              chapters: 12,
+            },
+          })
+        ).photos,
       ),
     staleTime: 4 * 60_000,
   });

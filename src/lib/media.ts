@@ -337,3 +337,49 @@ export type MediaDownloadFiles =
 export function downloadWindowOpen(expiresAt: string | null, now = Date.now()): boolean {
   return !!expiresAt && Date.parse(expiresAt) > now;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Order: chapters by date, newest first (events: the event's start; albums: the album date, else the day it was
+// created), the same as get_media_chapters' sort_at. Inside a chapter: the cover first, then the photos' own order.
+
+type OrderedChapter = {
+  kind: ChapterKind;
+  id: string;
+  date: string | null;
+  sort_at?: string | undefined;
+};
+
+/** The chapter's sort instant: the database's sort_at, else its London date at midnight. */
+export function chapterSortKey(c: OrderedChapter): number {
+  const at = c.sort_at ? Date.parse(c.sort_at) : c.date ? Date.parse(`${c.date}T00:00:00Z`) : NaN;
+  return Number.isNaN(at) ? -Infinity : at;
+}
+
+/** Newest first; ties by id descending (the database's keyset order). */
+export function compareChaptersNewestFirst(a: OrderedChapter, b: OrderedChapter): number {
+  return chapterSortKey(b) - chapterSortKey(a) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+}
+
+/** A chapter's photos with its cover first (albums: the chosen cover; events: already first by position). */
+export function coverFirst<P extends { id: string }>(photos: P[], coverId: string | null): P[] {
+  const i = coverId ? photos.findIndex((p) => p.id === coverId) : -1;
+  return i > 0 ? [photos[i]!, ...photos.slice(0, i), ...photos.slice(i + 1)] : photos;
+}
+
+/**
+ * Every photo of the given chapters in gallery order (chapters newest first, cover first inside each), each tagged
+ * with its chapter for captions and links. Used by the phone grid, the gallery slideshow and "Latest photos".
+ */
+export function chapterPhotosInOrder<P extends { id: string }>(
+  chapters: (OrderedChapter & { title: string; cover_photo_id: string | null; photos: P[] })[],
+) {
+  return [...chapters].sort(compareChaptersNewestFirst).flatMap((c) =>
+    coverFirst(c.photos, c.cover_photo_id).map((p) => ({
+      ...p,
+      chapter_kind: c.kind,
+      chapter_id: c.id,
+      chapter_title: c.title,
+      chapter_date: c.date,
+    })),
+  );
+}

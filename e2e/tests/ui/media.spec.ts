@@ -17,6 +17,8 @@ import {
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
 import { createEventAs, EVENT_TITLE_PREFIX } from "../../api/events";
 import { adminClient } from "../../api/SupabaseClient";
+import { EventPage } from "../../pages/EventPage";
+import { EventFormDialog } from "../../pages/components/EventFormDialog";
 
 let n = 0;
 const photo = (i = n++) => gradientPhoto(PALETTE[i % PALETTE.length]!, i, 900, 600);
@@ -401,5 +403,66 @@ test.describe("Media", () => {
     await expect(lightbox).toBeVisible();
     for (const id of ["media-lightbox-request-download", "media-lightbox-star", "media-lightbox-download", "media-lightbox-delete"])
       await expect(lightbox.getByTestId(id)).toHaveCount(0);
+  });
+
+  test("phones: the photo grid lists the newest event's photos first, whatever the upload order", async ({ freshBranch, freshUser, pageAs }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("mobile"), "the photo grid is the phone layout");
+    const { branch, bm, vol } = await people(freshBranch, freshUser, "order");
+    const newer = await createAlbumAs(bm.email, branch, "Summer 2026", "2026-07-01");
+    const older = await createAlbumAs(bm.email, branch, "Spring 2025", "2025-04-01");
+    // Uploaded newest-album first, so upload order and date order disagree.
+    const a = await addLibraryPhotoAs(bm.email, branch, { album_id: newer }, await photo());
+    const b = await addLibraryPhotoAs(bm.email, branch, { album_id: older }, await photo());
+    const page = await pageAs(vol);
+    await openMedia(page);
+    const grid = page.getByTestId("media-grid-photo");
+    await expect(grid).toHaveCount(2, { timeout: APP_LOAD_TIMEOUT });
+    expect(await grid.evaluateAll((els) => els.map((e) => e.getAttribute("data-photo-id")))).toEqual([a, b]);
+  });
+});
+
+test.describe("Event cover from Media", () => {
+  test("a Branch Manager chooses a Media photo as the cover: an independent copy in the event's files", async ({ freshBranch, freshUser, pageAs }) => {
+    const { branch, bm } = await people(freshBranch, freshUser, "cover");
+    const older = await createAlbumAs(bm.email, branch, "Iftar 2025", "2025-03-20");
+    const newer = await createAlbumAs(bm.email, branch, "Picnic 2026", "2026-06-14");
+    const oldPhoto = await addLibraryPhotoAs(bm.email, branch, { album_id: older }, await photo());
+    const chosen = await addLibraryPhotoAs(bm.email, branch, { album_id: newer }, await photo());
+    // A members-only event three days ahead, no files yet.
+    const event = await createEventAs(bm.email, { title: `${EVENT_TITLE_PREFIX}media cover`, branchId: branch, status: "published", startInMinutes: 3 * 24 * 60, durationMinutes: 120 });
+
+    const page = await pageAs(bm);
+    const eventPage = new EventPage(page);
+    await eventPage.goto(event);
+    await eventPage.editButton().click();
+    const form = new EventFormDialog(page);
+    await form.openSection("files");
+    await form.coverFromMedia().click();
+    const picker = form.mediaPicker();
+    await expect(picker).toBeVisible();
+    await expect(picker.getByTestId("event-form-cover-media-note")).toBeVisible();
+    // Newest first: the 2026 album before the 2025 one; the search narrows by title.
+    const chapters = picker.getByTestId("event-form-cover-media-chapter");
+    await expect(chapters).toHaveCount(2, { timeout: APP_LOAD_TIMEOUT });
+    await expect(chapters.first()).toHaveAttribute("data-chapter-id", newer);
+    await picker.getByTestId("event-form-cover-media-search").fill("Iftar");
+    await expect(chapters).toHaveCount(1);
+    await expect(form.mediaPickerPhoto(oldPhoto)).toBeVisible();
+    await picker.getByTestId("event-form-cover-media-search").fill("");
+    await form.mediaPickerPhoto(chosen).click();
+    await expect(picker).toBeHidden({ timeout: 20_000 });
+    await expect(form.fileItems()).toHaveCount(1);
+    await form.publish();
+
+    // The cover is a new event-media file of the event; the Media original stays where it was.
+    const db = adminClient();
+    const rows = async () => (await db.from("event_media").select("storage_path, kind").eq("event_id", event)).data ?? [];
+    await expect.poll(async () => (await rows()).length).toBe(1);
+    const [cover] = await rows();
+    expect(cover!.kind).toBe("image");
+    expect(cover!.storage_path.startsWith(`${event}/`)).toBe(true);
+    const { data: stored } = await db.storage.from("event-media").list(event);
+    expect((stored ?? []).map((o) => `${event}/${o.name}`)).toContain(cover!.storage_path);
+    expect(await storedMediaObjects(branch, [chosen])).toHaveLength(3);
   });
 });
