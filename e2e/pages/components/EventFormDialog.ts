@@ -45,6 +45,11 @@ export class EventFormDialog {
   readonly fileItems = () => this.root.getByTestId("event-form-file-item");
   readonly filesError = () => this.root.locator("#event-form-files-error");
   readonly galleryTick = (index: number) => this.fileItems().nth(index).getByTestId("event-form-file-gallery");
+  /** "Choose from Media" (branch events whose branch gallery has photos) and its picker dialog. */
+  readonly coverFromMedia = () => this.root.getByTestId("event-form-cover-from-media");
+  readonly mediaPicker = () => this.page.getByTestId("event-form-cover-media-dialog");
+  readonly mediaPickerPhoto = (photoId: string) =>
+    this.mediaPicker().locator(`[data-testid="event-form-cover-media-photo"][data-photo-id="${photoId}"]`);
   /** "Location to be announced" (single in-person events). */
   readonly locationTba = () => this.root.getByTestId("event-form-location-tba");
   /** Places per registration (registration section, single events with registration on). */

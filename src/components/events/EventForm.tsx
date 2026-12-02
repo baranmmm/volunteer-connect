@@ -73,6 +73,7 @@ import { DateField, DateTimeField } from "./DateTimeField";
 import type { SeriesMode } from "./RecurringScopeDialog";
 import { FormSection } from "./FormSection";
 import { MeetingRepeatFields } from "./MeetingRepeatFields";
+import { MediaCoverPicker } from "./MediaCoverPicker";
 import {
   defaultMeetingRepeat,
   meetingRecurrenceOf,
@@ -308,7 +309,8 @@ export function EventForm({
       </p>
     ) : null;
   }
-  async function addFiles(files: FileList | null) {
+  /** `asCover`: the (single) added image goes first, so it becomes the cover ("Choose from Media"). */
+  async function addFiles(files: FileList | File[] | null, asCover = false) {
     if (!files) return;
     setPreparing(true);
     setError("");
@@ -321,13 +323,15 @@ export function EventForm({
         const kind = eventFileKind(eventFileExtension(file.type, file.name)) ?? "document";
         const preview = kind === "image" ? URL.createObjectURL(file) : undefined;
         if (preview) previews.current.push(preview);
-        next.push({
+        const item: Item = {
           key: crypto.randomUUID(),
           name: original.name,
           kind,
           file,
           ...(preview ? { preview } : {}),
-        });
+        };
+        if (asCover && kind === "image") next.unshift(item);
+        else next.push(item);
       } catch (e) {
         rejected.push(t("events.fileRejected", { name: original.name, reason: translateError(e) }));
       }
@@ -1233,6 +1237,13 @@ export function EventForm({
                     e.target.value = "";
                   }}
                 />
+                {scope === "branch" && branch && (
+                  <MediaCoverPicker
+                    branchId={branch}
+                    disabled={busy || preparing || items.length >= MAX_EVENT_FILES}
+                    onPick={(file) => addFiles([file], true)}
+                  />
+                )}
                 {fieldError("files")}
                 {preparing && (
                   <p role="status" className="text-sm text-muted-foreground">

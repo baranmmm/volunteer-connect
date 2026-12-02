@@ -692,7 +692,18 @@
       "postcodeOnlineHint": "Online events are not shown on the map.",
       "postcodeNotLocated": "The postcode was saved, but it could not be found on the map. The map uses the branch's location instead."
     },
-    "meetingDetails": "Details"
+    "meetingDetails": "Details",
+    "coverFromMedia": {
+      "open": "Choose from Media",
+      "title": "Choose a cover from Media",
+      "note": "This photo will be visible on the public event page.",
+      "search": "Search by event or album",
+      "empty": "No photos found.",
+      "loadMore": "Show more events",
+      "showAll": "Show all {{count}} photos",
+      "choose": "Use photo {{n}} of {{count}} from {{title}} as the cover",
+      "copying": "Copying the photo…"
+    }
   },
   "recycleBin": {
     "note": "Items are permanently deleted after 30 days.",
