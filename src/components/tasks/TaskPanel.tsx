@@ -285,7 +285,6 @@ function PanelDetail({
             <span className="text-muted-foreground">{t("tasks.unassigned")}</span>
           )}
         </Row>
-        {!task.group_id && <TaskTakeJoin task={task} />}
         {task.event_id && (
           <Row label={t("tasks.form.event")}>
             <Link
@@ -327,6 +326,7 @@ function PanelDetail({
           </Row>
         )}
       </dl>
+      {!task.group_id && <TaskTakeJoin task={task} />}
       {assigned && <TaskMyReminders task={task} />}
       {assigned && (
         <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border p-3">
