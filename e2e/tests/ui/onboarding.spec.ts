@@ -24,18 +24,15 @@ async function expectNoSeriousViolations(page: Page, label: string) {
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`), label).toEqual([]);
 }
 
-/** Opens the join form and fills the account fields (not the choice, not the privacy confirmation). */
+/** Opens the join form and fills its four fields: name, email, password and branch. */
 async function openJoin(page: Page, email: string, branchId: string) {
   await page.goto("/auth?mode=signup");
   const auth = new AuthPage(page);
   await expect(auth.signUpForm()).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
   await page.getByTestId("auth-full-name-input").fill("E2E Onboarding Signup");
   await page.getByTestId("auth-email-input").fill(email);
-  await page.getByTestId("auth-phone-input").fill("07000000000");
   await page.getByTestId("auth-password-input").fill(userPassword());
-  await page.getByTestId("auth-confirm-password-input").fill(userPassword());
   await page.getByTestId("signup-branch-select").selectOption(branchId);
-  await page.getByTestId("signup-privacy-checkbox").click();
   return auth;
 }
 
@@ -80,79 +77,26 @@ test.describe("Sign-in and join pages", () => {
       await expect(auth.signUpForm()).toBeVisible();
       await expect(page.getByTestId("auth-hero-image")).toHaveAttribute("data-image", "join");
       await expect(page.getByTestId("auth-hero-image")).toHaveCount(1);
-      await expect(page.getByTestId("auth-join-intro").locator("li")).toHaveCount(3);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-      await page.getByTestId("signup-choice-volunteer").click();
       await expectNoSeriousViolations(page, `join ${viewport.width}`);
     }
   });
 
-  test("join: no default choice; the volunteer answers are required; the follower choice sends no application", async ({ page, seed }) => {
-    const email = freshAddress("follower-choice");
+  test("join: only name, email, password and branch; no role choice, phone or confirm password; it sends no application", async ({ page, seed }) => {
+    const email = freshAddress("short-join");
     const sent = await captureSignUp(page, email);
     const auth = await openJoin(page, email, seed.branches.Medway);
-    for (const choice of ["follower", "volunteer"]) await expect(page.getByTestId(`signup-choice-${choice}`)).toHaveAttribute("data-state", "unchecked");
+    for (const gone of ["signup-choice-follower", "signup-choice-volunteer", "auth-phone-input", "auth-confirm-password-input", "signup-privacy-checkbox"])
+      await expect(page.getByTestId(gone)).toHaveCount(0);
+    await expect(page.getByTestId("signup-privacy-line").getByRole("link")).toHaveAttribute("href", "/privacy");
+    await expect(page.getByTestId("signup-updates-consent")).not.toBeChecked();
     await auth.submit().click();
-    await expect(page.getByTestId("signup-choice-error")).toBeVisible();
-
-    await page.getByTestId("signup-choice-volunteer").click();
-    await expect(page.getByTestId("signup-choice-error")).toHaveCount(0);
-    await page.getByTestId("signup-volunteer-help").fill("Too short to count.");
-    await auth.submit().click();
-    for (const field of ["help", "time", "commitment"]) await expect(page.getByTestId(`signup-volunteer-${field}-error`)).toBeVisible();
-    await expect(page.getByTestId("signup-volunteer-help")).toHaveAttribute("aria-describedby", /signup-volunteer-help-error/);
-    expect(sent).toHaveLength(0);
-
-    await page.getByTestId("signup-choice-follower").click();
-    await expect(page.getByTestId("signup-volunteer-answers")).toHaveCount(0);
-    await auth.submit().click();
+    // The captured reply has no session (as when email confirmation is on): the check-email screen is the fallback.
     await expect(auth.checkEmailScreen()).toBeVisible();
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.data).toMatchObject({ branch_id: seed.branches.Medway });
+    expect(sent[0]!.data).toMatchObject({ branch_id: seed.branches.Medway, updates_email_consent: false });
     expect(sent[0]!.data).not.toHaveProperty("volunteer_application");
-  });
-
-  test("join as a volunteer: the welcome screen says the application went to the branch; its manager sees the answers", async ({ page, freshUser, freshBranch, pageAs }) => {
-    const branch = await freshBranch("join-volunteer");
-    const name = await branchName(branch);
-    const manager = await freshUser({ role: "branch_manager", branch });
-    const email = freshAddress("volunteer-choice");
-    const sent = await captureSignUp(page, email);
-    const auth = await openJoin(page, email, branch);
-    await page.getByTestId("signup-choice-volunteer").click();
-    await page.getByTestId("signup-volunteer-help").fill(HELP);
-    await page.getByTestId("signup-volunteer-time-few_hours_week").check();
-    await page.getByTestId("signup-volunteer-commitment").click();
-    await auth.submit().click();
-    await expect(auth.checkEmailScreen()).toBeVisible();
-    expect(sent[0]!.data).toMatchObject({ branch_id: branch, volunteer_application: { help: HELP, time: "few_hours_week", commitment: true } });
-
-    // The captured metadata creates the account the way Auth would (handle_new_user creates the application).
-    const created = await adminClient().auth.admin.createUser({ email, password: userPassword(), email_confirm: true, user_metadata: sent[0]!.data });
-    expect(created.error).toBeNull();
-    const id = created.data.user!.id;
-    try {
-      const applicant: TestUser = { id, email, fullName: "E2E Onboarding Signup", branchId: null, role: "follower", status: "active" };
-      const own = await pageAs(applicant);
-      await own.goto("/dashboard");
-      const welcome = own.getByTestId("welcome-screen");
-      await expect(welcome).toHaveAttribute("data-variant", "applied", { timeout: APP_LOAD_TIMEOUT });
-      await expect(own.getByTestId("welcome-screen-text")).toHaveText(`Your volunteer application has been sent to the ${name} managers. Once approved you'll take part in tasks and meetings. Meanwhile you can attend events.`);
-      await own.getByTestId("welcome-continue").click();
-      await expect(welcome).toHaveCount(0);
-      await expect(own.getByTestId("dashboard-follower-strip-pending")).toBeVisible();
-
-      const reviewer = await pageAs(manager);
-      await reviewer.goto("/requests?tab=review");
-      const row = reviewer.getByTestId("volunteer-application-review-row").filter({ hasText: "E2E Onboarding Signup" });
-      await expect(row).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-      await expect(row.getByTestId("volunteer-application-help")).toHaveText(HELP);
-      await expect(row.getByTestId("volunteer-application-time")).toHaveAttribute("data-time", "few_hours_week");
-      await expect(row.getByTestId("volunteer-application-commitment")).toBeVisible();
-    } finally {
-      await adminClient().from("volunteer_applications").delete().eq("user_id", id);
-      await deleteAuthUser(id);
-    }
+    expect(sent[0]!.data).not.toHaveProperty("phone");
   });
 });
 

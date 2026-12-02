@@ -111,7 +111,8 @@
       "point1": "Her kesimden insanla tanış, gerçek dostluklar kur",
       "point2": "Kendi bölgende etkinliklerin planlanmasına ve yürütülmesine katkı ver",
       "point3": "Deneyim, özgüven ve yeni beceriler kazan",
-      "choose": "Nasıl katılmak istediğini aşağıdan seç. Etkinlikleri takip ederek başlayabilir, istediğin zaman gönüllü olabilirsin."
+      "choose": "Nasıl katılmak istediğini aşağıdan seç. Etkinlikleri takip ederek başlayabilir, istediğin zaman gönüllü olabilirsin.",
+      "short": "Bir şubeyi takip etmek, etkinliklerini görmek ve katılmak için hesabınızı oluşturun. Şube Yöneticiniz sizi daha sonra gönüllü olarak ekleyebilir."
     },
     "choice": {
       "legend": "Nasıl katılmak istersin?",
@@ -127,7 +128,8 @@
         "note": "Hesabın takipçi olarak başlar ve gönüllülük başvurun şube yöneticilerine gönderilir."
       }
     },
-    "volunteerAnswersTitle": "Gönüllülük başvurun"
+    "volunteerAnswersTitle": "Gönüllülük başvurun",
+    "welcomeToast": "Hoş geldiniz! Hesabınız hazır."
   },
   "dashboard": {
     "welcomeBack": "Hoş geldiniz",
@@ -1013,7 +1015,8 @@
       "notAccepted": "Lütfen önce Gizlilik Bildirimi'ni onaylayın.",
       "invalidConsent": "Gizlilik tercihlerinizi kontrol edip tekrar deneyin."
     },
-    "gateDeleteAccount": "Hesabımı sil"
+    "gateDeleteAccount": "Hesabımı sil",
+    "signupConfirmLine": "Hesap oluşturarak şu metni okuduğunuzu onaylarsınız:"
   },
   "mfa": {
     "title": "İki adımlı doğrulama",
