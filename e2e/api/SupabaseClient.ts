@@ -122,6 +122,10 @@ export async function ensureUser(spec: UserSpec, existingId?: string | null): Pr
     const created = await db.auth.admin.createUser({ email: spec.email, password: userPassword(), email_confirm: true, user_metadata: metadata });
     if (created.error || !created.data.user) throw new Error(`createUser ${spec.email}: ${created.error?.message}`);
     id = created.data.user.id;
+    // Sign-up tells the followed branch's Branch Managers that someone joined. A test user gets its role set right
+    // here, so it is not a new member to sort out: drop those notices (their push rows go with them) so they never
+    // change a manager's counts in other tests. Specs about the join notice sign up through the app instead.
+    check(await db.from("notifications").delete().eq("kind", "member_joined").eq("entity_id", id).select("id"), `clear join notices ${spec.email}`);
   } else {
     const updatedUser = await db.auth.admin.updateUserById(id, { password: userPassword(), email_confirm: true, user_metadata: metadata });
     if (updatedUser.error) throw new Error(`updateUser ${spec.email}: ${updatedUser.error.message}`);
