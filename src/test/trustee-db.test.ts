@@ -815,7 +815,7 @@ describe("roles: approval and switching", () => {
       expect(await rolesOf(ids.fol)).toEqual(["volunteer"]);
     }));
 
-  it("the Branch Manager switches Volunteer <-> Trustee in their branch only, audited; nothing else", () =>
+  it("the Branch Manager switches Volunteer <-> Trustee in their branch only, audited; no higher role", () =>
     tx(async () => {
       await as(ids.bm1);
       await db.query("SELECT public.set_user_role($1,'trustee')", [ids.vol1]);
@@ -831,7 +831,7 @@ describe("roles: approval and switching", () => {
       await fails(
         "SELECT public.set_user_role($1,'branch_manager')",
         [ids.vol1],
-        "Branch Managers can only switch between Volunteer and Trustee",
+        "Branch Managers can choose Follower, Volunteer or Trustee",
       );
       await fails(
         "SELECT public.set_user_role($1,'volunteer')",
