@@ -99,10 +99,17 @@ The decision then shows the linked task and its status, and the task links back 
 **Files.** Files go in the private bucket `meeting-files`, which the migration creates only when it is missing.
 - Limits: 25 MB per file, at most 20 per meeting. Types: PDF, JPEG/PNG/WebP, DOCX, PPTX, XLSX.
 - The original name is stored.
+- Who uploads: the meeting's editors (creator and the scope's managers) and its invitees, not trustees
+  (`can_upload_meeting_file`, `get_meeting` flag `can_upload_files`; `20261224090000_task_take_join_and_work_files.sql`).
 - Upload: a slot is reserved first (`add_meeting_file`), then the browser uploads to that path. Storage policies only
-  accept reserved paths of meetings the user may edit.
-- Download: signed URLs valid for 5 minutes, only for people who can see the meeting.
-- Removal: the Storage object first, then the row (`delete_meeting_file`).
+  accept reserved paths: the editors', or the uploader's own slot while they may still upload.
+- Download: signed URLs valid for 5 minutes, only for people who can see the meeting. Each file shows "Added by".
+- Deleting: the uploader deletes their own file; the meeting's editors delete any (`can_delete` per file). A stored
+  file goes to the Recycle Bin (type `meeting_file`, under the Meetings filter, title "<file> · <meeting>") for 30 days;
+  nobody can read it there. A reserved slot whose upload never arrived is removed at once. Clients cannot delete
+  stored objects any more: on permanent deletion the server removes the object first, then the row (`purge_work_file`,
+  service role), from "Delete permanently" or the nightly cleanup. A file restores only while its meeting is not
+  deleted.
 
 ## The meeting form
 
@@ -237,7 +244,8 @@ notices read.
 
 A deleted meeting goes to the Recycle Bin for 30 days.
 - **Restore.** The managers of its scope can restore it.
-- **Files while deleted.** The files stay in Storage, but nobody can read them while the meeting is deleted.
+- **Files while deleted.** The files stay in Storage, but nobody can read them while the meeting is deleted. A deleted
+  file of a meeting that is itself deleted is not listed separately.
 - **Permanent deletion.** It removes the stored files first, then the row: the server calls `purge_meeting` with the
   service role, from "Delete permanently" or from the nightly cleanup.
 - **Branches and regions.** A branch or region with meetings stays archived.
@@ -273,7 +281,7 @@ All kebab-case, never derived from text. Lists expose `data-meeting-id`, `data-i
   - Tasks: `meeting-decision-task-row` with `meeting-decision-task` (data-task-id, data-status; opens the side panel), `meeting-decision-task-edit`, `meeting-decision-task-delete`, then `meeting-decision-task-delete-dialog` with `-confirm` / `-cancel`; `meeting-decision-create-task`
   - Side panel on the meeting page: `task-panel` (see docs/tasks.md)
   - Calendar entry: `event-meeting-details` with `event-meeting-details-toggle` (aria-expanded, collapsed by default)
-- **Files**: `meeting-files`, `meeting-files-empty`, `meeting-file-upload`, `meeting-file-input`, `meeting-file` (data-file-id), `meeting-file-name`, `meeting-file-download`, `meeting-file-delete`, `meeting-file-errors`
+- **Files**: `meeting-files`, `meeting-files-empty`, `meeting-file-upload`, `meeting-file-input`, `meeting-file` (data-file-id), `meeting-file-name`, `meeting-file-by`, `meeting-file-download`, `meeting-file-delete`, `meeting-file-errors`
 - **Form** (prefix `meeting-form`, or `work-review-meeting` when approving a request, or `meeting-reschedule-form`):
   - Shell and scope: `-dialog`, `-scope` (or `-scope-fixed`); neither is shown when the user has one scope
   - Fields: `-title`, `-description`, `-start-date`, `-start-time`, `-end-date`, `-end-time`

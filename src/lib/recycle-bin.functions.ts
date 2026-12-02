@@ -6,6 +6,8 @@ import {
   permanentDeleteInput,
   recycleRow,
   DATABASE_ONLY_TYPES,
+  RESTORED_IN_DATABASE,
+  WORK_FILE_TYPES,
 } from "./recycle-bin";
 import { eventDeletionResult } from "./event-deletion";
 
@@ -44,14 +46,9 @@ export const restoreRecycleItem = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const prepared = await context.supabase.rpc("restore_item", { _type: data.type, _id: data.id });
     if (prepared.error) throw new Error(prepared.error.message);
-    // Event requests and meetings (their files stay in place while deleted) have no Auth account: restore_item
-    // already finished the restore.
-    if (
-      data.type === "event_request" ||
-      data.type === "meeting" ||
-      (DATABASE_ONLY_TYPES as readonly string[]).includes(data.type)
-    )
-      return { ok: true };
+    // Event requests, tasks, meetings and their files (files stay in place while deleted) have no Auth account:
+    // restore_item already finished the restore.
+    if ((RESTORED_IN_DATABASE as readonly string[]).includes(data.type)) return { ok: true };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (data.type === "event" || data.type === "series") {
       const { relocateEventFiles } = await import("./event-storage.server");
@@ -96,13 +93,15 @@ export const permanentlyDeleteRecycleItem = createServerFn({ method: "POST" })
       await purgeEventRequest(supabaseAdmin, data.id);
       return { ok: true };
     }
-    // Meetings with stored files: purge_work_item returned their paths (bucket meeting-files) and marked the purge;
-    // purgeMeeting removes the files from Storage, then the row.
-    if (data.type === "meeting") {
+    // Tasks, meetings and their files with stored files: the RPC returned their paths and marked the purge; the
+    // server removes the files from Storage, then the row.
+    if ((WORK_FILE_TYPES as readonly string[]).includes(data.type)) {
       if (eventDeletionResult.parse(prepared.data).deleted) return { ok: true };
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { purgeMeeting } = await import("./recycle-bin.server");
-      await purgeMeeting(supabaseAdmin, data.id);
+      const { purgeMeeting, purgeTask, purgeWorkFile } = await import("./recycle-bin.server");
+      if (data.type === "meeting") await purgeMeeting(supabaseAdmin, data.id);
+      else if (data.type === "task") await purgeTask(supabaseAdmin, data.id);
+      else await purgeWorkFile(supabaseAdmin, data.type as "task_file" | "meeting_file", data.id);
       return { ok: true };
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

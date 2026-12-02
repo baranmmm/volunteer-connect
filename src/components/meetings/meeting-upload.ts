@@ -13,16 +13,13 @@ type Slot = { id: string; storage_path: string };
 
 /**
  * Uploads files to a meeting: each reserves a slot (row + path) first, then the browser uploads to that path; a failed
- * upload removes the object (if any) and the row. Used by the files section and the create form. Returns how many
- * were uploaded and one translated message per rejected file.
+ * upload removes the row (a slot whose upload never arrived is removed at once). Used by the files section and the
+ * create form. Returns how many were uploaded and one translated message per rejected file.
  */
 export async function uploadMeetingFiles({
   meetingId,
-  files,
-  existing,
   reserve,
-  removeRow,
-  t,
+  ...rest
 }: {
   meetingId: string;
   files: File[];
@@ -33,11 +30,40 @@ export async function uploadMeetingFiles({
   removeRow: (args: { data: { id: string } }) => Promise<unknown>;
   t: TFunction;
 }): Promise<{ uploaded: number; failed: string[] }> {
+  return uploadWorkFiles({
+    ...rest,
+    bucket: MEETING_FILE_BUCKET,
+    tooManyKey: "meetings.files.tooMany",
+    reserve: (extension, originalName) => reserve({ data: { meetingId, extension, originalName } }),
+  });
+}
+
+/**
+ * The same reserve-then-upload flow for any work-file bucket (meeting-files, task-files): same types and limits.
+ */
+export async function uploadWorkFiles({
+  bucket,
+  tooManyKey,
+  files,
+  existing,
+  reserve,
+  removeRow,
+  t,
+}: {
+  bucket: string;
+  tooManyKey: string;
+  files: File[];
+  existing: number;
+  reserve: (extension: string, originalName: string) => Promise<Slot>;
+  removeRow: (args: { data: { id: string } }) => Promise<unknown>;
+  t: TFunction;
+}): Promise<{ uploaded: number; failed: string[] }> {
   const failed: string[] = [];
   let count = existing,
     uploaded = 0;
   for (const original of files) {
-    const reason = validateMeetingFile(original, count);
+    const found = validateMeetingFile(original, count);
+    const reason = found === "meetings.files.tooMany" ? tooManyKey : found;
     if (reason) {
       failed.push(t("meetings.files.rejected", { name: original.name, reason: t(reason) }));
       continue;
@@ -48,11 +74,9 @@ export async function uploadMeetingFiles({
     let stored = false;
     try {
       const file = await prepareMeetingFile(original, ext, contentType);
-      slot = await reserve({
-        data: { meetingId, extension: ext, originalName: original.name.slice(0, 255) },
-      });
+      slot = await reserve(ext, original.name.slice(0, 255));
       const { error } = await supabase.storage
-        .from(MEETING_FILE_BUCKET)
+        .from(bucket)
         .upload(slot.storage_path, file, { contentType, upsert: false });
       if (error) throw error;
       stored = true;
@@ -60,14 +84,8 @@ export async function uploadMeetingFiles({
       uploaded += 1;
     } catch (e) {
       failed.push(t("meetings.files.rejected", { name: original.name, reason: translateError(e) }));
-      if (slot && !stored) {
-        const path = slot.storage_path;
-        await supabase.storage
-          .from(MEETING_FILE_BUCKET)
-          .remove([path])
-          .catch(() => undefined);
-        await removeRow({ data: { id: slot.id } }).catch(() => undefined);
-      }
+      // Nothing was stored: the delete RPC removes the empty slot at once (no Recycle Bin entry).
+      if (slot && !stored) await removeRow({ data: { id: slot.id } }).catch(() => undefined);
     }
   }
   return { uploaded, failed };

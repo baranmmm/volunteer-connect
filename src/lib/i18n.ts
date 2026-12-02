@@ -272,6 +272,8 @@ const ERROR_KEYS: Record<string, string> = {
   "Decision text is required": "errors.workDecisionText",
   "File type is not allowed": "errors.workFileType",
   "Too many files": "errors.workTooManyFiles",
+  "You cannot take this task": "errors.cannotTakeTask",
+  "You cannot leave this task": "errors.cannotLeaveTask",
   "Decline reason is too short": "errors.declineShort",
   "Meeting files still exist": "errors.workMeetingFiles",
   "Meeting deletion cleanup failed": "errors.workMeetingFiles",

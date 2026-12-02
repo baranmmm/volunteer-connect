@@ -46,7 +46,7 @@ function client(
         }
       : table === "events"
         ? { select: () => query }
-        : table === "event_requests" || table === "meetings"
+        : ["event_requests", "meetings", "tasks", "task_files", "meeting_files"].includes(table)
           ? {
               select: () => ({
                 ...query,

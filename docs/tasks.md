@@ -105,6 +105,43 @@ nothing.
 - **Detail.** The task opens in a side panel: `/tasks?task=<id>`. Opening it marks its notices read (assignments,
   status changes, reminders, mentions and notes are all `task` notices).
 
+## Take, join and leave
+
+Migration `20261224090000_task_take_join_and_work_files.sql`.
+- **Take this task.** On a task with nobody assigned, everyone who can see it and is a volunteer, trustee, Branch
+  Manager, Regional Director or National Coordinator can take it (`take_task`): they become the assignee. Not
+  followers, not on "@all" group tasks, done or archived tasks, or with 50 assignees already.
+- **Join.** On a task others are assigned to, the same people join as a co-assignee (`take_task` returns `join`).
+- **Leave.** Someone who took or joined a task themselves (not its creator) can leave it (`leave_task`). The creator
+  and the scope's managers can still remove anyone by editing the task.
+- **Notice.** The creator and the other assignees get `task_joined` ("<name> took the task" / "<name> joined your
+  task"): always in the app, push and email by each person's settings (the `task_assigned` setting; email in the daily
+  summary).
+- **Log.** Every assignment change is written to `task_assignment_log` (add/remove through the form, take/join/leave),
+  service role only.
+- **UI.** In the side panel: `task-panel-self-assign` with `task-panel-take`, `task-panel-join`, `task-panel-leave`
+  (task flags `self_assign`: `take` / `join` / null, and `can_leave`).
+
+## Files
+
+- **Who.** Everyone who can see a task and is a volunteer or above attaches files (`can_add_task_file`, task flag
+  `can_add_file`); trustees and followers read only. Same types and limits as meeting files: PDF, JPEG/PNG/WebP, DOCX,
+  PPTX, XLSX, 25 MB each, at most 20 per task.
+- **Storage.** Private bucket `task-files` (`<task id>/<file id>.<ext>`): a slot is reserved first (`add_task_file`),
+  then the browser uploads to it; Storage accepts only the uploader's own reserved slot and serves signed URLs (5
+  minutes) to people who can see the task (`can_read_task_file`). `list_task_files` reads them with the uploader and
+  `can_delete`.
+- **Deleting.** The uploader deletes their own file, the task's editors (creator and the scope's managers) any
+  (`delete_task_file`). A stored file goes to the Recycle Bin (type `task_file`, under the Tasks filter, title "<file> ·
+  <task>") for 30 days, unreadable there; the scope's managers restore it (while the task exists) or delete it
+  permanently (Storage first, `purge_work_file`). A slot whose upload never arrived is removed at once.
+- **Deleted tasks with files.** "Delete permanently" and the nightly cleanup remove the task's files from Storage
+  first, then the row (`purge_task`, like meetings).
+- **UI.** The panel's Files section (`task-files` with data-count, `task-files-empty`, `task-file-upload`,
+  `task-file-input`, `task-file` with data-file-id, `task-file-name`, `task-file-by`, `task-file-download`,
+  `task-file-delete`, `task-file-errors`) and a paperclip with the count on rows and cards (`task-row-files`,
+  data-count).
+
 ## Task groups ("@all")
 
 Schema and RPCs: `supabase/migrations/20261205090000_task_groups.sql`.
@@ -222,6 +259,7 @@ see [notifications.md](notifications.md). For tasks in short:
 | A task is created with assignees, or an assignee is added | Each new assignee, never someone who assigned themselves | `task_assigned` (always on) |
 | A task moves to Blocked or Done (by someone else) | The creator | `task_status_changed` |
 | Someone is @mentioned in a note | The mentioned person | `task_note_mention` (always on) |
+| Someone takes or joins a task | The creator and the other assignees | `task_joined` |
 | An assignee or a trustee writes a note | The creator (unless mentioned); for a trustee's note on a task with no active creator, the branch's Branch Managers | `task_note_added` |
 | A reminder is due (reminders turned on) | The assignee | `task_reminder` |
 | A task request waits for review | The target, in one grouped notice | `review_waiting` (always on) |
@@ -232,7 +270,8 @@ see [notifications.md](notifications.md). For tasks in short:
 
 ## Recycle Bin
 
-A deleted task goes to the Recycle Bin for 30 days, the same pattern as events.
+A deleted task goes to the Recycle Bin for 30 days, the same pattern as events. Deleted task files are listed there
+too (see [Files](#files)).
 - **Restore.** The managers of the task's scope can restore it.
 - **Permanent deletion.** Tasks are deleted permanently after 30 days (`purge_expired_work_items`), or earlier with
   "Delete permanently".

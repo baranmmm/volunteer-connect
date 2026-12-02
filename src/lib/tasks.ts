@@ -54,6 +54,14 @@ export const task = z.object({
   can_archive: z.boolean().optional(),
   /** Add a note: as can_set_status, plus trustees on every readable task of their branch. Absent before 20261211090000. */
   can_add_note: z.boolean().optional(),
+  /** Take (nobody assigned) or join (others assigned) the task yourself; null when you cannot (20261224090000). */
+  self_assign: z.enum(["take", "join"]).nullable().optional(),
+  /** You took or joined this task yourself and may leave it. */
+  can_leave: z.boolean().optional(),
+  /** Files attached to the task (task-files bucket). */
+  file_count: z.number().optional(),
+  /** You may attach files (volunteers and up who can see the task; not trustees). */
+  can_add_file: z.boolean().optional(),
 });
 /** A task in the views: an ordinary task, or (with `group`) one row standing for a whole task group. */
 export type Task = z.infer<typeof task> & { group?: TaskGroupData };
@@ -251,6 +259,10 @@ export function groupRow(g: TaskGroupData): Task {
     can_set_status: false,
     can_archive: false,
     can_add_note: false,
+    self_assign: null,
+    can_leave: false,
+    file_count: 0,
+    can_add_file: false,
     group: g,
   };
 }
@@ -761,3 +773,21 @@ export function saveTaskScopeFilter(userId: string | undefined, f: RememberedSco
     /* storage unavailable */
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Task files: private bucket task-files, the same types and limits as meeting files (25 MB, at most 20 per task).
+
+export const TASK_FILE_BUCKET = "task-files";
+export const taskFile = z.object({
+  id: z.string().uuid(),
+  kind: z.enum(["image", "pdf", "document"]),
+  storage_path: z.string(),
+  original_name: z.string(),
+  created_at: z.string(),
+  created_by: z.string().uuid().nullable(),
+  created_by_name: z.string().nullable(),
+  can_delete: z.boolean(),
+  /** Signed for five minutes with the caller's token; null when Storage refused. */
+  url: z.string().nullable().optional(),
+});
+export type TaskFile = z.infer<typeof taskFile>;

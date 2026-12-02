@@ -26,6 +26,8 @@ import { EventDialog } from "@/components/events/EventDialog";
 import { TaskPriorityBadge, TaskStatusBadge } from "./TaskBadges";
 import { TaskFormDialog } from "./TaskFormDialog";
 import { TaskNotes } from "./TaskNotes";
+import { TaskFiles } from "./TaskFiles";
+import { TaskTakeJoin } from "./TaskTakeJoin";
 import { useSetTaskStatus } from "./use-task-status";
 import { useTaskArchive } from "./use-task-archive";
 import { ReminderLines } from "./ReminderFields";
@@ -279,6 +281,7 @@ function PanelDetail({
             <span className="text-muted-foreground">{t("tasks.unassigned")}</span>
           )}
         </Row>
+        {!task.group_id && <TaskTakeJoin task={task} />}
         {task.event_id && (
           <Row label={t("tasks.form.event")}>
             <Link
@@ -364,6 +367,7 @@ function PanelDetail({
           )}
         </div>
       )}
+      <TaskFiles taskId={task.id} canUpload={task.can_add_file ?? false} />
       <TaskNotes taskId={task.id} canWrite={canAddNote(task)} highlightId={highlightNote} />
       {task.can_edit && (
         <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">

@@ -13,6 +13,8 @@ import {
   taskSummary,
   taskGroup,
   taskGroupInput,
+  taskFile,
+  TASK_FILE_BUCKET,
   TASK_NOTE_MAX,
   TASK_STATUSES,
   WORK_SCOPES,
@@ -365,4 +367,80 @@ export const setTaskGroupMembers = createServerFn({ method: "POST" })
     });
     fail(result.error);
     return z.object({ added: z.number(), removed: z.number() }).parse(result.data);
+  });
+
+// Take / Join / Leave (20261224090000) ---------------------------------------------------------------------------
+
+/** Takes (nobody assigned) or joins (others assigned) the task; the creator and the other assignees are told. */
+export const takeTask = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(taskId)
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("take_task", { p_id: data.id });
+    fail(result.error);
+    await flushNoticeEmails();
+    return z.enum(["take", "join"]).parse(result.data);
+  });
+
+/** Leaves a task the caller took or joined themselves. */
+export const leaveTask = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(taskId)
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("leave_task", { p_id: data.id });
+    fail(result.error);
+    return { ok: true };
+  });
+
+// Task files: reserve a slot (row + storage path), then the browser uploads to that path. Deleting moves a stored
+// file to the Recycle Bin (the server removes it from Storage on permanent deletion).
+
+/** The task's files, each signed for five minutes with the user's token (Storage policies check the task again). */
+export const listTaskFiles = createServerFn({ method: "GET" })
+  .middleware([requireMember])
+  .inputValidator(taskId)
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("list_task_files", { p_task: data.id });
+    fail(result.error);
+    const files = z.array(taskFile).parse(result.data ?? []);
+    return Promise.all(
+      files.map(async (f) => {
+        const signed = await context.supabase.storage
+          .from(TASK_FILE_BUCKET)
+          .createSignedUrl(f.storage_path, 300, { download: f.original_name });
+        const raw = signed.data?.signedUrl;
+        const url = raw
+          ? `${import.meta.env["VITE_SUPABASE_URL"]}${new URL(raw).pathname}${new URL(raw).search}`
+          : null;
+        return { ...f, url };
+      }),
+    );
+  });
+
+export const reserveTaskFile = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(
+    z.object({
+      taskId: z.string().uuid(),
+      extension: z.string().min(1).max(10),
+      originalName: z.string().max(255),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("add_task_file", {
+      p_task: data.taskId,
+      p_extension: data.extension,
+      p_original_name: data.originalName,
+    });
+    fail(result.error);
+    return z.object({ id: z.string().uuid(), storage_path: z.string() }).parse(result.data);
+  });
+
+export const deleteTaskFile = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(taskId)
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("delete_task_file", { p_id: data.id });
+    fail(result.error);
+    return { ok: true };
   });

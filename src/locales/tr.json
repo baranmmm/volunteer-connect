@@ -440,7 +440,9 @@
     "chooseVolunteerOrTrustee": "Gönüllü veya Mütevelli seç.",
     "trusteeSwitchOnly": "Şube Yöneticileri üyeleri yalnızca Gönüllü ve Mütevelli arasında değiştirebilir.",
     "bmRoleChoice": "Şube Yöneticileri Takipçi, Gönüllü veya Mütevelli rolünü seçebilir.",
-    "volunteerNoteTooLong": "Not en fazla 500 karakter olabilir."
+    "volunteerNoteTooLong": "Not en fazla 500 karakter olabilir.",
+    "cannotTakeTask": "Bu görevi üstlenemez veya katılamazsınız.",
+    "cannotLeaveTask": "Bu görevden ayrılamazsınız."
   },
   "events": {
     "title": "Takvim ve Etkinlikler",
@@ -718,7 +720,9 @@
       "branch": "Şube",
       "region": "Bölge",
       "task": "Görev",
-      "meeting": "Toplantı"
+      "meeting": "Toplantı",
+      "task_file": "Görev dosyası",
+      "meeting_file": "Toplantı dosyası"
     },
     "item": "Öğe",
     "branchRegion": "Şube / Bölge",
@@ -1392,13 +1396,14 @@
       "hint": "PDF, Word, PowerPoint, Excel veya görsel (JPEG, PNG, WebP); her biri en fazla 25 MB, toplantı başına 20 dosya.",
       "download": "İndir",
       "delete": "{{name}} dosyasını sil",
-      "deleted": "Dosya silindi.",
+      "deleted": "Dosya Geri Dönüşüm Kutusuna taşındı.",
       "uploaded_one": "{{count}} dosya yüklendi.",
       "uploaded_other": "{{count}} dosya yüklendi.",
       "rejected": "{{name}}: {{reason}}",
       "tooMany": "Bir toplantıda en fazla 20 dosya olabilir.",
       "badType": "Bu dosya türüne izin verilmiyor.",
-      "tooLarge": "Dosya 25 MB'tan büyük."
+      "tooLarge": "Dosya 25 MB'tan büyük.",
+      "by": "{{name}} ekledi"
     },
     "dashboard": {
       "title": "Yaklaşan toplantılar",
@@ -1629,7 +1634,9 @@
       "media_download_declined": "{{actor}} indirme isteğinizi reddetti. Gerekçe: {{reason}}",
       "media_photo_nudge": "“{{title}}” fotoğraflarınızı paylaşın",
       "member_joined": "{{title}} {{branch}} şubesine katıldı. Rolünü seçin.",
-      "role_changed": "{{branch}} şubesindeki rolünüz artık {{role}}."
+      "role_changed": "{{branch}} şubesindeki rolünüz artık {{role}}.",
+      "task_joined": "{{actor}} “{{title}}” görevinize katıldı",
+      "task_joined_take": "{{actor}} “{{title}}” görevini üstlendi"
     },
     "taskStatus": {
       "todo": "Yapılacak",
@@ -2003,7 +2010,34 @@
     },
     "alsoIn": "Şu toplantılarda da: {{meetings}}",
     "created": "Oluşturulma: {{date}}",
-    "createdBy": "{{date}} tarihinde {{name}} oluşturdu"
+    "createdBy": "{{date}} tarihinde {{name}} oluşturdu",
+    "take": {
+      "take": "Bu görevi üstlen",
+      "join": "Katıl",
+      "leave": "Ayrıl",
+      "taken": "Bu görevi üstlendiniz.",
+      "joined": "Bu göreve katıldınız.",
+      "left": "Bu görevden ayrıldınız.",
+      "takeHint": "Bu görevde henüz kimse yok.",
+      "joinHint": "Bu görevde başkaları var. Yardım etmek için katılın."
+    },
+    "files": {
+      "title": "Dosyalar",
+      "empty": "Henüz dosya yok.",
+      "upload": "Dosya ekle",
+      "working": "Yükleniyor…",
+      "hint": "PDF, Word, PowerPoint, Excel veya görsel (JPEG, PNG, WebP); her biri en fazla 25 MB, görev başına 20 dosya.",
+      "download": "İndir",
+      "delete": "{{name}} dosyasını sil",
+      "deleted": "Dosya Geri Dönüşüm Kutusuna taşındı.",
+      "uploaded_one": "{{count}} dosya yüklendi.",
+      "uploaded_other": "{{count}} dosya yüklendi.",
+      "tooMany": "Bir görevde en fazla 20 dosya olabilir.",
+      "by": "{{name}} ekledi",
+      "count_one": "{{count}} dosya",
+      "count_other": "{{count}} dosya",
+      "loadError": "Dosyalar yüklenemedi."
+    }
   },
   "landing": {
     "skip": "İçeriğe geç",
@@ -2393,7 +2427,8 @@
       "media_download_declined": "İsteğiniz yanıtlandı",
       "media_photo_nudge": "Dünkü etkinlikten fotoğraflarınızı paylaşın",
       "member_joined": "Şubenize biri katıldı",
-      "role_changed": "Rolünüz değişti"
+      "role_changed": "Rolünüz değişti",
+      "task_joined": "Bir göreve katılım oldu"
     },
     "bodies": {
       "default": "Görmek için Gönüllü Merkezi'ni açın.",

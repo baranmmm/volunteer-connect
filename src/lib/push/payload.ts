@@ -47,6 +47,7 @@ export const PUSH_TITLE_KINDS = [
   "media_photo_nudge",
   "member_joined",
   "role_changed",
+  "task_joined",
 ] as const;
 
 /** A same-origin path, or the notifications page when the stored link is not one. */

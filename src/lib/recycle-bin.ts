@@ -10,12 +10,26 @@ export const recycleType = z.enum([
   "region",
   "task",
   "meeting",
+  "task_file",
+  "meeting_file",
 ]);
 /**
- * Rows the database deletes and restores by itself (no files, no Auth account). Meetings are not: deleting one
- * permanently can return stored file paths (bucket "meeting-files") that the server removes first.
+ * Rows the database deletes and restores by itself (no files, no Auth account). Tasks, meetings and their files are
+ * not: deleting one permanently can return stored file paths (bucket "task-files" / "meeting-files") that the server
+ * removes first (20261224090000).
  */
-export const DATABASE_ONLY_TYPES = ["volunteer_application", "branch", "region", "task"] as const;
+export const DATABASE_ONLY_TYPES = ["volunteer_application", "branch", "region"] as const;
+/** Types whose restore the database finishes by itself (their files stay in place while deleted). */
+export const RESTORED_IN_DATABASE = [
+  ...DATABASE_ONLY_TYPES,
+  "event_request",
+  "task",
+  "meeting",
+  "task_file",
+  "meeting_file",
+] as const;
+/** Work items with stored files: permanent deletion removes the files from Storage first, then the row. */
+export const WORK_FILE_TYPES = ["task", "meeting", "task_file", "meeting_file"] as const;
 /** Types the Recycle Bin page filters by. */
 export const RECYCLE_FILTERS = [
   "all",
