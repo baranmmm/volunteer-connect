@@ -4,7 +4,7 @@
 // by fresh users (cleaned up by the fixtures) and every check looks at this test's own ids only.
 import { test, expect, runId } from "../../fixtures/roles";
 import { adminClient, clientAs } from "../../api/SupabaseClient";
-import { TASK_TITLE_PREFIX, createTaskAs, workRpc } from "../../api/work";
+import { TASK_FILE_BUCKET, TASK_TITLE_PREFIX, createTaskAs, workRpc } from "../../api/work";
 
 const title = (label: string) => `${TASK_TITLE_PREFIX}${runId} ${label}`;
 const visible = async (who: { email: string; totpSecret?: string }, ids: string[]) => {
@@ -103,6 +103,49 @@ test.describe("Tasks (database rules)", () => {
     expect(bin.map((b) => b.id)).toContain(task);
     expect((await workRpc(manager, "restore_item", { _type: "task", _id: task })).error).toBeNull();
     expect(await visible(assignee, [task])).toEqual([task]);
+  });
+
+  test("take, join and leave a task; files on a task follow its visibility and go to the Recycle Bin when deleted", async ({ freshUser, seed }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const first = await freshUser({ role: "volunteer" });
+    const second = await freshUser({ role: "volunteer" });
+    const brighton = await freshUser({ role: "volunteer", branch: seed.branches.Brighton });
+    const follower = await freshUser({ role: "follower", branch: seed.branches.Medway });
+    const task = await createTaskAs(manager, { scope: "branch", branch_id: seed.branches.Medway, title: title("take") });
+    const get = async (who: { email: string }) =>
+      (await workRpc(who, "get_task", { p_id: task })).data as { self_assign: string | null; can_leave: boolean; file_count: number } | null;
+    expect((await get(first))!.self_assign).toBe("take");
+    expect((await workRpc(first, "take_task", { p_id: task })).data).toBe("take");
+    expect((await workRpc(second, "take_task", { p_id: task })).data).toBe("join");
+    expect(await kinds(manager.id, task)).toEqual(["task_joined", "task_joined"]);
+    expect(await kinds(first.id, task)).toEqual(["task_joined"]);
+    expect((await workRpc(brighton, "take_task", { p_id: task })).error).not.toBeNull();
+    expect((await workRpc(follower, "take_task", { p_id: task })).error).not.toBeNull();
+    expect((await get(second))!.can_leave).toBe(true);
+    expect((await workRpc(second, "leave_task", { p_id: task })).error).toBeNull();
+    expect((await get(second))!.self_assign).toBe("join");
+
+    // Files: a volunteer who sees the task attaches one (reserved slot, then Storage); others in the branch read it.
+    const PDF = Buffer.from("%PDF-1.4\n%%EOF\n");
+    const slot = (await workRpc(second, "add_task_file", { p_task: task, p_extension: "pdf", p_original_name: "Plan.pdf" })).data as { id: string; storage_path: string };
+    const asSecond = await clientAs(second.email);
+    expect((await asSecond.storage.from(TASK_FILE_BUCKET).upload(`${task}/not-reserved.pdf`, PDF, { contentType: "application/pdf" })).error).not.toBeNull();
+    expect((await (await clientAs(first.email)).storage.from(TASK_FILE_BUCKET).upload(slot.storage_path, PDF, { contentType: "application/pdf" })).error).not.toBeNull();
+    expect((await asSecond.storage.from(TASK_FILE_BUCKET).upload(slot.storage_path, PDF, { contentType: "application/pdf" })).error).toBeNull();
+    expect((await get(first))!.file_count).toBe(1);
+    expect((await (await clientAs(first.email)).storage.from(TASK_FILE_BUCKET).createSignedUrl(slot.storage_path, 300)).error).toBeNull();
+    expect((await (await clientAs(brighton.email)).storage.from(TASK_FILE_BUCKET).createSignedUrl(slot.storage_path, 300)).error).not.toBeNull();
+    expect((await workRpc(follower, "add_task_file", { p_task: task, p_extension: "pdf", p_original_name: "x.pdf" })).error).not.toBeNull();
+    // Only the uploader or the task's editors delete; a deleted file waits in the Recycle Bin, unreadable.
+    expect((await workRpc(first, "delete_task_file", { p_id: slot.id })).error?.message).toBe("Not allowed");
+    await asSecond.storage.from(TASK_FILE_BUCKET).remove([slot.storage_path]);
+    expect((await adminClient().storage.from(TASK_FILE_BUCKET).list(task)).data).toHaveLength(1);
+    expect((await workRpc(second, "delete_task_file", { p_id: slot.id })).error).toBeNull();
+    expect((await asSecond.storage.from(TASK_FILE_BUCKET).createSignedUrl(slot.storage_path, 300)).error).not.toBeNull();
+    const bin = ((await workRpc(manager, "list_recycle_bin", { _type: "task", _search: runId, _offset: 0 })).data ?? []) as { id: string; type: string }[];
+    expect(bin.filter((i) => i.id === slot.id)).toEqual([expect.objectContaining({ type: "task_file" })]);
+    const purge = (await workRpc(manager, "permanent_delete_item", { _type: "task_file", _id: slot.id, _confirmation: "DELETE" })).data;
+    expect(purge).toEqual({ paths: [slot.storage_path], deleted: false, bucket: TASK_FILE_BUCKET });
   });
 
   test("upward task request: accepted → a task for the target; declined → the note reaches the requester", { tag: "@smoke" }, async ({ freshUser, freshBranch }) => {
