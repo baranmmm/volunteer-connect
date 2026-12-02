@@ -2001,6 +2001,10 @@
       "you": "Sen",
       "label": "Atananlar: {{names}}"
     },
+    "decisionInfo": {
+      "open": "“{{title}}” görevinin dayandığı karar",
+      "meeting": "Toplantı: {{title}}, {{date}}"
+    },
     "alsoIn": "Şu toplantılarda da: {{meetings}}",
     "created": "Oluşturulma: {{date}}",
     "createdBy": "{{date}} tarihinde {{name}} oluşturdu"

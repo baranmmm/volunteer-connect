@@ -34,6 +34,7 @@ import {
 } from "@/lib/tasks";
 import {
   NO_SOURCES,
+  decisionsById,
   TASK_GROUPINGS,
   TASK_ROW_SORTS,
   groupTaskSections,
@@ -149,7 +150,8 @@ function TasksPage() {
   const sources = useQuery({
     queryKey: ["task-sources", uid],
     queryFn: () => fetchSources(),
-    enabled: !!uid && grouping === "meeting",
+    // Also outside the Meeting grouping: the rows' decision icons use the same read.
+    enabled: !!uid,
     staleTime: 60_000,
   });
   // Every task the user can see by default; "My tasks" starts off (their own tasks are marked instead).
@@ -221,6 +223,7 @@ function TasksPage() {
     return sortTaskRows(filterTasks(all, active, today), sort);
   }, [all, filters, view, sort, today, branchesKey, regionsKey]);
 
+  const decisions = useMemo(() => decisionsById(sources.data ?? NO_SOURCES), [sources.data]);
   const sections = useMemo(
     () =>
       groupTaskSections(
@@ -617,7 +620,7 @@ function TasksPage() {
               onToggle={toggleSection}
               grouping={grouping}
               autoCollapse={!filters.archived}
-              narrow={narrow}
+              decisions={decisions}
             />
           ) : view === "list" ? (
             <ListView
@@ -630,7 +633,7 @@ function TasksPage() {
               onToggle={toggleSection}
               grouping={grouping}
               autoCollapse={!filters.archived}
-              narrow={narrow}
+              decisions={decisions}
             />
           ) : (
             <CalendarView tasks={shown} today={today} onOpen={open} showScope={showScope} />
