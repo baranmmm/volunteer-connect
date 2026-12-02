@@ -20,7 +20,7 @@ test.describe("Privacy notice", () => {
     await context.close();
   });
 
-  test("sign-up needs the confirmation; the optional consents are off by default and saved when ticked", async ({ browser }) => {
+  test("sign-up confirms the notice by the line under the button; the optional consents are off by default and saved when ticked", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     const address = `${FRESH_PREFIX}${process.env["E2E_RUN_ID"] ?? "local"}-signup-${randomUUID().slice(0, 8)}@${emailDomain()}`;
@@ -31,17 +31,14 @@ test.describe("Privacy notice", () => {
       await expect(auth.signUpForm()).toBeVisible();
       await page.getByTestId("auth-full-name-input").fill("E2E Privacy Signup");
       await page.getByTestId("auth-email-input").fill(address);
-      await page.getByTestId("auth-phone-input").fill("07000000000");
       await page.getByTestId("auth-password-input").fill(userPassword());
-      await page.getByTestId("auth-confirm-password-input").fill(userPassword());
       await page.getByTestId("signup-branch-select").selectOption(readSeedState().branches.Medway);
-      await page.getByTestId("signup-choice-follower").click();
       // Photos at events are covered by the notice (1.6): no photo consent is asked.
       await expect(page.getByTestId("signup-photo-consent")).toHaveCount(0);
       await expect(page.getByTestId("signup-updates-consent")).not.toBeChecked();
-      await auth.submit().click();
-      await expect(page.locator("#signup-privacy-error")).toBeVisible();
-      await expect(auth.signUpForm()).toBeVisible();
+      // No confirmation box: the line under the button says creating the account confirms the notice.
+      await expect(page.getByTestId("signup-privacy-checkbox")).toHaveCount(0);
+      await expect(page.getByTestId("signup-privacy-line")).toBeVisible();
       // QA's Auth does not accept public sign-ups for test addresses, so the request is captured here; the server
       // side (handle_new_user refusing accounts without the current version) is covered by tests/api/privacy.spec.ts.
       let sent: { data?: Record<string, unknown> } | null = null;
@@ -49,7 +46,6 @@ test.describe("Privacy notice", () => {
         sent = route.request().postDataJSON() as { data?: Record<string, unknown> };
         await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: randomUUID(), email: address, user_metadata: sent.data ?? {} }) });
       });
-      await page.getByTestId("signup-privacy-checkbox").click();
       await page.getByTestId("signup-updates-consent").click();
       await auth.submit().click();
       await expect(auth.checkEmailScreen()).toBeVisible();

@@ -16,18 +16,6 @@ import { PasswordInput, MIN_PASSWORD_LENGTH } from "@/components/app/PasswordInp
 import { PublicTopBar } from "@/components/public/PublicTopBar";
 import { useTranslation } from "react-i18next";
 import { currentLang, translateError } from "@/lib/i18n";
-import { CircleCheck } from "lucide-react";
-import { VolunteerAnswerFields } from "@/components/requests/VolunteerAnswerFields";
-import {
-  EMPTY_ANSWERS,
-  signUpApplication,
-  validateVolunteerAnswers,
-  type VolunteerAnswerErrors,
-  type VolunteerAnswers,
-} from "@/lib/volunteer-applications";
-
-const JOIN_CHOICES = ["follower", "volunteer"] as const;
-type JoinChoice = (typeof JOIN_CHOICES)[number];
 
 type Mode = "signin" | "signup" | "forgot";
 
@@ -212,20 +200,10 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
   const [groups, setGroups] = useState<RegionGroup[]>([]);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const mismatch = confirm.length > 0 && password !== confirm;
-  // The privacy notice must be confirmed (the server refuses the account otherwise); email updates are optional.
-  // Photos at events are covered by the notice (legitimate interests, v1.6): no photo consent is asked or sent.
-  const [privacyRead, setPrivacyRead] = useState(false),
-    [privacyError, setPrivacyError] = useState(false);
+  // Every new account is a follower of the chosen branch; its Branch Managers choose the role later. Creating the
+  // account confirms the privacy notice (the line under the button; the server still needs its version). Email
+  // updates stay optional and unticked.
   const [updatesConsent, setUpdatesConsent] = useState(false);
-  // Follower or volunteer: no default, the form is not sent until one is chosen. The volunteer choice adds the
-  // application answers (the database checks the same rules and creates the application with the account).
-  const [choice, setChoice] = useState<JoinChoice | null>(null),
-    [choiceError, setChoiceError] = useState(false);
-  const [answers, setAnswers] = useState<VolunteerAnswers>(EMPTY_ANSWERS),
-    [answerErrors, setAnswerErrors] = useState<VolunteerAnswerErrors>({});
   useEffect(() => {
     fetchRegionGroups()
       .then(setGroups)
@@ -236,32 +214,8 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const branch_id = String(f.get("branch") || "");
-    if (password !== confirm) return;
-    if (!choice) {
-      setChoiceError(true);
-      document.getElementById("signup-choice-follower")?.focus();
-      return;
-    }
-    if (choice === "volunteer") {
-      const found = validateVolunteerAnswers(answers);
-      setAnswerErrors(found);
-      const first = (["help", "time", "commitment"] as const).find((k) => found[k]);
-      if (first) {
-        const target =
-          first === "time"
-            ? document.querySelector<HTMLInputElement>('input[name="signup-volunteer-time"]')
-            : document.getElementById(`signup-volunteer-${first}`);
-        target?.focus();
-        return;
-      }
-    }
     if (!branch_id) {
       toast.error(t("errors.chooseBranch"));
-      return;
-    }
-    if (!privacyRead) {
-      setPrivacyError(true);
-      document.getElementById("signup-privacy")?.focus();
       return;
     }
     setBusy(true);
@@ -276,15 +230,12 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
       email: String(f.get("email")),
       password: String(f.get("password")),
       options: {
-        emailRedirectTo: window.location.origin,
         data: {
           full_name: String(f.get("full_name")),
-          phone: String(f.get("phone")),
           branch_id,
           preferred_language: currentLang(),
           privacy_notice_version: version.data,
           updates_email_consent: updatesConsent,
-          ...(choice === "volunteer" ? { volunteer_application: signUpApplication(answers) } : {}),
         },
       },
     });
@@ -293,7 +244,9 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
       toast.error(translateError(error));
       return;
     }
-    if (!data.session) setDone(true);
+    // With a session (no email confirmation) the page moves on to the dashboard or the ?redirect= event by itself.
+    if (data.session) toast.success(t("auth.welcomeToast"));
+    else setDone(true);
   }
 
   if (done) {
@@ -318,90 +271,13 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
       <section
         data-testid="auth-join-intro"
         aria-labelledby="auth-join-title"
-        className="space-y-3"
+        className="space-y-2"
       >
         <h1 id="auth-join-title" className="text-3xl font-semibold leading-tight">
           {t("auth.joinCopy.title")}
         </h1>
-        <p className="text-muted-foreground">{t("auth.joinCopy.text")}</p>
-        <ul className="space-y-2">
-          {(["point1", "point2", "point3"] as const).map((key) => (
-            <li key={key} className="flex items-start gap-2">
-              <CircleCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-              <span>{t(`auth.joinCopy.${key}`)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-muted-foreground">{t("auth.joinCopy.choose")}</p>
+        <p className="text-muted-foreground">{t("auth.joinCopy.short")}</p>
       </section>
-      <fieldset
-        aria-describedby={choiceError ? "signup-choice-error" : undefined}
-        className="space-y-3"
-      >
-        <legend className="mb-3 text-lg font-semibold">{t("auth.choice.legend")}</legend>
-        {JOIN_CHOICES.map((option) => (
-          <label
-            key={option}
-            data-testid={`signup-choice-${option}`}
-            data-state={choice === option ? "checked" : "unchecked"}
-            className="flex cursor-pointer gap-3 rounded-2xl border-2 bg-card p-4 transition-colors hover:border-primary/60 has-[:checked]:border-primary has-[:checked]:bg-secondary has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring"
-          >
-            <input
-              id={`signup-choice-${option}`}
-              type="radio"
-              name="join_choice"
-              value={option}
-              checked={choice === option}
-              onChange={() => {
-                setChoice(option);
-                setChoiceError(false);
-              }}
-              aria-describedby={`signup-choice-${option}-text`}
-              className="mt-1 size-4 shrink-0 accent-[var(--primary)]"
-            />
-            <span className="space-y-1">
-              <span className="block font-semibold">{t(`auth.choice.${option}.title`)}</span>
-              <span
-                id={`signup-choice-${option}-text`}
-                className="block text-sm text-muted-foreground"
-              >
-                {t(`auth.choice.${option}.text`)} {t(`auth.choice.${option}.note`)}
-              </span>
-            </span>
-          </label>
-        ))}
-        {choiceError && (
-          <p
-            id="signup-choice-error"
-            data-testid="signup-choice-error"
-            role="alert"
-            className="text-sm font-medium text-destructive"
-          >
-            {t("auth.choice.required")}
-          </p>
-        )}
-      </fieldset>
-      {choice === "volunteer" && (
-        <section
-          data-testid="signup-volunteer-answers"
-          aria-labelledby="signup-volunteer-title"
-          className="space-y-3 rounded-2xl border p-4"
-        >
-          <h2 id="signup-volunteer-title" className="text-lg font-semibold">
-            {t("auth.volunteerAnswersTitle")}
-          </h2>
-          <VolunteerAnswerFields
-            prefix="signup-volunteer"
-            value={answers}
-            errors={answerErrors}
-            onChange={(next) => {
-              setAnswers(next);
-              if (Object.keys(answerErrors).length) setAnswerErrors(validateVolunteerAnswers(next));
-            }}
-          />
-        </section>
-      )}
-      <h2 className="pt-2 text-lg font-semibold">{t("auth.createAccountTitle")}</h2>
       <Field
         id="full_name"
         name="full_name"
@@ -419,15 +295,6 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
         autoComplete="email"
         required
       />
-      <Field
-        id="phone"
-        name="phone"
-        type="tel"
-        label={t("auth.phone")}
-        data-testid="auth-phone-input"
-        autoComplete="tel"
-        required
-      />
       <div className="space-y-2">
         <Label htmlFor="password">{t("auth.password")}</Label>
         <PasswordInput
@@ -438,38 +305,11 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
           minLength={MIN_PASSWORD_LENGTH}
           required
           aria-describedby="password-help"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
           className="h-12 rounded-xl"
         />
         <p id="password-help" className="text-sm text-muted-foreground">
           {t("auth.passwordHelp", { count: MIN_PASSWORD_LENGTH })}
         </p>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="confirm">{t("auth.confirmPassword")}</Label>
-        <PasswordInput
-          data-testid="auth-confirm-password-input"
-          id="confirm"
-          name="confirm"
-          autoComplete="new-password"
-          required
-          aria-invalid={mismatch}
-          aria-describedby={mismatch ? "confirm-error" : undefined}
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          className="h-12 rounded-xl"
-        />
-        {mismatch && (
-          <p
-            data-testid="auth-error-message"
-            id="confirm-error"
-            role="alert"
-            className="text-sm font-medium text-destructive"
-          >
-            {t("auth.passwordsDontMatch")}
-          </p>
-        )}
       </div>
       <div className="space-y-2">
         <Label htmlFor="branch">{t("auth.followBranch")}</Label>
@@ -499,64 +339,36 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
           {t("auth.followBranchHelp")}
         </p>
       </div>
-      <fieldset className="space-y-3 rounded-xl border p-4">
-        <legend className="px-1 text-sm font-medium">{t("privacy.signupLegend")}</legend>
-        <div className="flex items-start gap-3">
-          <Checkbox
-            id="signup-privacy"
-            data-testid="signup-privacy-checkbox"
-            checked={privacyRead}
-            aria-required
-            aria-invalid={privacyError}
-            aria-describedby={privacyError ? "signup-privacy-error" : undefined}
-            onCheckedChange={(v) => {
-              setPrivacyRead(v === true);
-              setPrivacyError(false);
-            }}
-          />
-          <Label htmlFor="signup-privacy" className="leading-snug">
-            {t("privacy.signupRead")}{" "}
-            <Link
-              to="/privacy"
-              target="_blank"
-              className="font-medium text-primary underline underline-offset-4"
-            >
-              {t("privacy.noticeLink")}
-            </Link>{" "}
-            *
-          </Label>
-        </div>
-        {privacyError && (
-          <p
-            id="signup-privacy-error"
-            role="alert"
-            className="text-sm font-medium text-destructive"
-          >
-            {t("privacy.signupRequired")}
-          </p>
-        )}
-        <p className="text-xs text-muted-foreground">{t("privacy.optionalIntro")}</p>
-        <div className="flex items-start gap-3">
-          <Checkbox
-            id="signup-updates"
-            data-testid="signup-updates-consent"
-            checked={updatesConsent}
-            onCheckedChange={(v) => setUpdatesConsent(v === true)}
-          />
-          <Label htmlFor="signup-updates" className="leading-snug">
-            {t("privacy.updatesConsent")}
-          </Label>
-        </div>
-      </fieldset>
+      <div className="flex items-start gap-3">
+        <Checkbox
+          id="signup-updates"
+          data-testid="signup-updates-consent"
+          checked={updatesConsent}
+          onCheckedChange={(v) => setUpdatesConsent(v === true)}
+        />
+        <Label htmlFor="signup-updates" className="leading-snug">
+          {t("privacy.updatesConsent")}
+        </Label>
+      </div>
       <Button
         data-testid="auth-submit-button"
         type="submit"
         size="lg"
         className="h-12 w-full rounded-xl"
-        disabled={busy || !hydrated || password !== confirm}
+        disabled={busy || !hydrated}
       >
         {busy ? t("auth.creatingAccount") : t("auth.createAccount")}
       </Button>
+      <p data-testid="signup-privacy-line" className="text-sm text-muted-foreground">
+        {t("privacy.signupConfirmLine")}{" "}
+        <Link
+          to="/privacy"
+          target="_blank"
+          className="font-medium text-primary underline underline-offset-4"
+        >
+          {t("privacy.noticeLink")}
+        </Link>
+      </p>
       <button
         data-testid="auth-toggle-mode-link"
         type="button"

@@ -111,7 +111,8 @@
       "point1": "Meet people from every background and build real friendships",
       "point2": "Help plan and run events in your own area",
       "point3": "Gain experience, confidence and new skills",
-      "choose": "Choose how you'd like to join below. You can start by following events and become a volunteer any time."
+      "choose": "Choose how you'd like to join below. You can start by following events and become a volunteer any time.",
+      "short": "Create your account to follow a branch, see its events and sign up for them. Your Branch Manager can add you as a volunteer later."
     },
     "choice": {
       "legend": "How would you like to join?",
@@ -127,7 +128,8 @@
         "note": "Your account starts as a follower and your volunteer application goes to the branch's managers."
       }
     },
-    "volunteerAnswersTitle": "Your volunteer application"
+    "volunteerAnswersTitle": "Your volunteer application",
+    "welcomeToast": "Welcome! Your account is ready."
   },
   "dashboard": {
     "welcomeBack": "Welcome back",
@@ -1013,7 +1015,8 @@
       "notAccepted": "Please confirm the Privacy Notice first.",
       "invalidConsent": "Check your privacy preferences and try again."
     },
-    "gateDeleteAccount": "Delete my account"
+    "gateDeleteAccount": "Delete my account",
+    "signupConfirmLine": "By creating an account you confirm you have read the"
   },
   "mfa": {
     "title": "Two-factor authentication",
