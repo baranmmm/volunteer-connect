@@ -12,11 +12,12 @@ import {
   mediaDownloadRequestRow,
   mediaHighlightRow,
   mediaHome,
-  mediaPhotoRow,
   mediaTargets,
   mediaUploadRequestRow,
   moveResult,
   storagePaths,
+  chapterPhotosInOrder,
+  compareChaptersNewestFirst,
   type MediaChapter,
   type MediaDownloadFiles,
   type MediaDownloadRequest,
@@ -170,22 +171,65 @@ export const getMediaChapter = createServerFn({ method: "GET" })
     return (await signChapters(context.supabase, [mediaChapterRow.parse(r.data)]))[0]!;
   });
 
+/**
+ * Photos in gallery order, a page of chapters at a time: chapters newest first by date (get_media_chapters' order and
+ * keyset), every photo of each chapter with its cover first (get_media_chapter for chapters with more photos than
+ * the five previews). `wanted` stops loading full chapters once that many photos are in hand.
+ */
+async function chapterPhotoPage(
+  supabase: SupabaseClient,
+  input: {
+    branchId: string;
+    source?: (typeof MEDIA_SOURCES)[number] | undefined;
+    year?: number | null | undefined;
+    beforeAt?: string | null | undefined;
+    beforeId?: string | null | undefined;
+  },
+  chapters: number,
+  sizes: PhotoSizes,
+  wanted = Infinity,
+) {
+  const r = await supabase.rpc("get_media_chapters", {
+    p_branch: input.branchId,
+    p_source: input.source ?? "all",
+    ...(input.year ? { p_year: input.year } : {}),
+    ...(input.beforeAt ? { p_before_at: input.beforeAt } : {}),
+    ...(input.beforeId ? { p_before_id: input.beforeId } : {}),
+    p_limit: chapters,
+  });
+  fail(r.error);
+  const rows = z.object({ chapters: z.array(mediaChapterRow) }).parse(r.data).chapters;
+  const full: z.infer<typeof mediaChapterRow>[] = [];
+  let count = 0;
+  for (const c of [...rows].sort(compareChaptersNewestFirst)) {
+    if (!c.photo_count || count >= wanted) continue;
+    let chapter = c;
+    if (c.photos.length < c.photo_count && count + c.photos.length < wanted) {
+      const one = await supabase.rpc("get_media_chapter", { p_kind: c.kind, p_id: c.id });
+      if (!one.error) chapter = { ...mediaChapterRow.parse(one.data), sort_at: c.sort_at };
+    }
+    full.push(chapter);
+    count += chapter.photos.length;
+  }
+  const photos = chapterPhotosInOrder(full).slice(0, wanted);
+  const last = rows.at(-1);
+  return {
+    photos: await signPhotos(supabase, photos, sizes),
+    next: rows.length === chapters && last?.sort_at ? { at: last.sort_at, id: last.id } : null,
+  };
+}
+
+/** The phone grid and the gallery slideshow: a page of chapters (newest events first), all their photos. */
 export const getMediaPhotos = createServerFn({ method: "GET" })
   .middleware([requireMember])
-  .inputValidator(filterInput.omit({ search: true }))
-  .handler(async ({ data, context }) => {
-    const r = await context.supabase.rpc("get_media_photos", {
-      p_branch: data.branchId,
-      p_source: data.source,
-      ...(data.year ? { p_year: data.year } : {}),
-      ...(data.beforeAt ? { p_before_at: data.beforeAt } : {}),
-      ...(data.beforeId ? { p_before_id: data.beforeId } : {}),
-      p_limit: 60,
-    });
-    fail(r.error);
-    const rows = z.object({ photos: z.array(mediaPhotoRow) }).parse(r.data).photos;
-    return signPhotos(context.supabase, rows);
-  });
+  .inputValidator(
+    filterInput
+      .omit({ search: true })
+      .extend({ chapters: z.number().int().min(1).max(30).optional() }),
+  )
+  .handler(async ({ data, context }) =>
+    chapterPhotoPage(context.supabase, data, data.chapters ?? MEDIA_CHAPTERS_PAGE, "viewer"),
+  );
 
 export const listMediaTargets = createServerFn({ method: "GET" })
   .middleware([requireMember])
@@ -791,16 +835,15 @@ export const getMediaDownloadFiles = createServerFn({ method: "POST" })
     return { state: "ready", expires_at: result.expires_at ?? "", files };
   });
 
-/** The dashboard's "Latest photos": the newest photos of the member's branch (events and albums), or none. */
+/** The dashboard's "Latest photos": photos of the branch's newest events and albums (by date), or none. */
 export const getLatestMediaPhotos = createServerFn({ method: "GET" })
   .middleware([requireMember])
   .handler(async ({ context }) => {
     const home = await context.supabase.rpc("get_media_home", {});
     if (home.error) return null; // not a branch member (followers, NCs): no strip
     const branch = mediaHome.parse(home.data).branch;
-    const r = await context.supabase.rpc("get_media_photos", { p_branch: branch.id, p_limit: 12 });
-    fail(r.error);
-    const rows = z.object({ photos: z.array(mediaPhotoRow) }).parse(r.data).photos;
-    // The strip shows 12 tiles: only their 640 copies (a click opens the lightbox, which loads its chapter).
-    return { branchId: branch.id, photos: await signPhotos(context.supabase, rows, "tiles") };
+    // The newest events and albums by date, cover first, in 12 tiles: only their 640 copies (a click opens the
+    // lightbox, which loads its chapter).
+    const page = await chapterPhotoPage(context.supabase, { branchId: branch.id }, 6, "tiles", 12);
+    return { branchId: branch.id, photos: page.photos };
   });

@@ -440,7 +440,9 @@
     "chooseVolunteerOrTrustee": "Choose Volunteer or Trustee.",
     "trusteeSwitchOnly": "Branch Managers can only switch members between Volunteer and Trustee.",
     "bmRoleChoice": "Branch Managers can choose Follower, Volunteer or Trustee.",
-    "volunteerNoteTooLong": "The note can be at most 500 characters."
+    "volunteerNoteTooLong": "The note can be at most 500 characters.",
+    "cannotTakeTask": "You cannot take or join this task.",
+    "cannotLeaveTask": "You cannot leave this task."
   },
   "events": {
     "title": "Calendar & Events",
@@ -692,7 +694,18 @@
       "postcodeOnlineHint": "Online events are not shown on the map.",
       "postcodeNotLocated": "The postcode was saved, but it could not be found on the map. The map uses the branch's location instead."
     },
-    "meetingDetails": "Details"
+    "meetingDetails": "Details",
+    "coverFromMedia": {
+      "open": "Choose from Media",
+      "title": "Choose a cover from Media",
+      "note": "This photo will be visible on the public event page.",
+      "search": "Search by event or album",
+      "empty": "No photos found.",
+      "loadMore": "Show more events",
+      "showAll": "Show all {{count}} photos",
+      "choose": "Use photo {{n}} of {{count}} from {{title}} as the cover",
+      "copying": "Copying the photo…"
+    }
   },
   "recycleBin": {
     "note": "Items are permanently deleted after 30 days.",
@@ -718,7 +731,9 @@
       "branch": "Branch",
       "region": "Region",
       "task": "Task",
-      "meeting": "Meeting"
+      "meeting": "Meeting",
+      "task_file": "Task file",
+      "meeting_file": "Meeting file"
     },
     "item": "Item",
     "branchRegion": "Branch / Region",
@@ -1392,13 +1407,14 @@
       "hint": "PDF, Word, PowerPoint, Excel or images (JPEG, PNG, WebP); up to 25 MB each, 20 files per meeting.",
       "download": "Download",
       "delete": "Delete {{name}}",
-      "deleted": "File deleted.",
+      "deleted": "File moved to the Recycle Bin.",
       "uploaded_one": "{{count}} file uploaded.",
       "uploaded_other": "{{count}} files uploaded.",
       "rejected": "{{name}}: {{reason}}",
       "tooMany": "A meeting can have at most 20 files.",
       "badType": "This file type is not allowed.",
-      "tooLarge": "The file is larger than 25 MB."
+      "tooLarge": "The file is larger than 25 MB.",
+      "by": "Added by {{name}}"
     },
     "dashboard": {
       "title": "Upcoming meetings",
@@ -1629,7 +1645,9 @@
       "media_download_declined": "{{actor}} declined your download request. Reason: {{reason}}",
       "media_photo_nudge": "Share your photos from “{{title}}”",
       "member_joined": "{{title}} joined {{branch}}. Choose their role.",
-      "role_changed": "Your role in {{branch}} is now {{role}}."
+      "role_changed": "Your role in {{branch}} is now {{role}}.",
+      "task_joined": "{{actor}} joined your task “{{title}}”",
+      "task_joined_take": "{{actor}} took the task “{{title}}”"
     },
     "taskStatus": {
       "todo": "To do",
@@ -2001,9 +2019,40 @@
       "you": "You",
       "label": "Assigned to: {{names}}"
     },
+    "decisionInfo": {
+      "open": "Decision behind “{{title}}”",
+      "meeting": "Meeting: {{title}}, {{date}}"
+    },
     "alsoIn": "Also in: {{meetings}}",
     "created": "Created {{date}}",
-    "createdBy": "Created {{date}} by {{name}}"
+    "createdBy": "Created {{date}} by {{name}}",
+    "take": {
+      "take": "Take this task",
+      "join": "Join",
+      "leave": "Leave",
+      "taken": "You took this task.",
+      "joined": "You joined this task.",
+      "left": "You left this task.",
+      "takeHint": "Nobody is on this task yet.",
+      "joinHint": "Others are on this task. Join to help."
+    },
+    "files": {
+      "title": "Files",
+      "empty": "No files yet.",
+      "upload": "Attach files",
+      "working": "Uploading…",
+      "hint": "PDF, Word, PowerPoint, Excel or images (JPEG, PNG, WebP); up to 25 MB each, 20 files per task.",
+      "download": "Download",
+      "delete": "Delete {{name}}",
+      "deleted": "File moved to the Recycle Bin.",
+      "uploaded_one": "{{count}} file uploaded.",
+      "uploaded_other": "{{count}} files uploaded.",
+      "tooMany": "A task can have at most 20 files.",
+      "by": "Added by {{name}}",
+      "count_one": "{{count}} file",
+      "count_other": "{{count}} files",
+      "loadError": "The files could not be loaded."
+    }
   },
   "landing": {
     "skip": "Skip to content",
@@ -2393,7 +2442,8 @@
       "media_download_declined": "Your request has been answered",
       "media_photo_nudge": "Share your photos from yesterday's event",
       "member_joined": "Someone joined your branch",
-      "role_changed": "Your role has changed"
+      "role_changed": "Your role has changed",
+      "task_joined": "Someone took or joined a task"
     },
     "bodies": {
       "default": "Open the Volunteer Hub to see it.",

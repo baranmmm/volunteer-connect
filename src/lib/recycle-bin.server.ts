@@ -80,3 +80,46 @@ export async function purgeMeeting(client: SupabaseClient<Database>, id: string)
     throw new Error("Meeting deletion cleanup failed");
   return { meetings: 1, files: result.paths.length };
 }
+
+/**
+ * Deleted tasks with files (20261224090000): Storage first, then the row. purge_task (service role) lists the stored
+ * files of a task whose purge was requested (or which is past its 30 days); with _finalize it deletes the row.
+ */
+export async function purgeTask(client: SupabaseClient<Database>, id: string) {
+  const prepared = await client.rpc("purge_task", { _id: id });
+  if (prepared.error) throw new Error(prepared.error.message);
+  const result = eventDeletionResult.parse(prepared.data);
+  if (result.deleted) return { tasks: 0, files: 0 };
+  for (let offset = 0; offset < result.paths.length; offset += 100) {
+    const removed = await client.storage
+      .from("task-files")
+      .remove(result.paths.slice(offset, offset + 100));
+    if (removed.error) throw new Error("Task deletion cleanup failed");
+  }
+  const finished = await client.rpc("purge_task", { _id: id, _finalize: true });
+  if (finished.error || !eventDeletionResult.parse(finished.data).deleted)
+    throw new Error("Task deletion cleanup failed");
+  return { tasks: 1, files: result.paths.length };
+}
+
+/** A deleted task or meeting file: Storage first, then the row (purge_work_file, service role). */
+export async function purgeWorkFile(
+  client: SupabaseClient<Database>,
+  type: "task_file" | "meeting_file",
+  id: string,
+) {
+  const prepared = await client.rpc("purge_work_file", { _type: type, _id: id });
+  if (prepared.error) throw new Error(prepared.error.message);
+  const result = eventDeletionResult.parse(prepared.data);
+  if (result.deleted) return { files: 0 };
+  if (result.paths.length) {
+    const removed = await client.storage
+      .from(type === "task_file" ? "task-files" : "meeting-files")
+      .remove(result.paths);
+    if (removed.error) throw new Error("File deletion cleanup failed");
+  }
+  const finished = await client.rpc("purge_work_file", { _type: type, _id: id, _finalize: true });
+  if (finished.error || !eventDeletionResult.parse(finished.data).deleted)
+    throw new Error("File deletion cleanup failed");
+  return { files: result.paths.length };
+}

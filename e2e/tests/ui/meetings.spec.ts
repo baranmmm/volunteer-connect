@@ -619,7 +619,7 @@ test.describe("Meetings", () => {
     await expect(page.getByTestId("meeting-invited")).toBeVisible();
   });
 
-  test("files: the creator uploads a PDF; the invitee downloads it through a signed link but cannot change files", async ({ freshUser, freshBranch, pageAs }) => {
+  test("files: the creator uploads a PDF; the invitee downloads it through a signed link, may upload but cannot delete the creator's file", async ({ freshUser, freshBranch, pageAs }) => {
     const { branch, manager, volunteer } = await branchTeam(freshBranch, freshUser, "meetings-files");
     const id = await createMeetingAs(manager, meetingAt(branch, "files", { invitee_ids: [volunteer.id] }));
     const page = await pageAs(manager);
@@ -640,8 +640,8 @@ test.describe("Meetings", () => {
     await openMeeting(asInvitee, id);
     const shared = asInvitee.locator(`[data-testid="meeting-file"][data-file-id="${fileId}"]`);
     await expect(shared).toBeVisible();
-    await expect(asInvitee.getByTestId("meeting-file-upload")).toHaveCount(0);
-    await expect(asInvitee.getByTestId("meeting-file-input")).toHaveCount(0);
+    // Invitees upload too (20261224090000), but delete only their own files.
+    await expect(asInvitee.getByTestId("meeting-file-upload")).toBeVisible();
     await expect(shared.getByTestId("meeting-file-delete")).toHaveCount(0);
     const href = (await shared.getByTestId("meeting-file-download").getAttribute("href"))!;
     expect(href).toMatch(/\/storage\/v1\/object\/sign\/meeting-files\/.+\?token=/);

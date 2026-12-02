@@ -74,10 +74,8 @@ export function useMediaPhotos(
           beforeId: pageParam?.id ?? null,
         },
       }),
-    getNextPageParam: (last) => {
-      const p = last.at(-1);
-      return last.length === 60 && p ? { at: p.created_at, id: p.id } : undefined;
-    },
+    // Pages are chapters (newest events first, all their photos); the next page starts after the last chapter.
+    getNextPageParam: (last) => last.next ?? undefined,
     staleTime: FRESH,
   });
 }

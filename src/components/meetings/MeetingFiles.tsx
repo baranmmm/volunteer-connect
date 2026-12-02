@@ -4,23 +4,24 @@ import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { Download, FileText, Image as ImageIcon, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
-import { MEETING_FILE_ACCEPT, MEETING_FILE_BUCKET, type MeetingDetail } from "@/lib/meetings";
+import { MEETING_FILE_ACCEPT, type MeetingDetail } from "@/lib/meetings";
 import { deleteMeetingFile, reserveMeetingFile } from "@/lib/meetings.functions";
 import { uploadMeetingFiles } from "./meeting-upload";
 
 /**
- * Meeting files: uploads go through uploadMeetingFiles (reserved slot, then the browser upload). Deleting removes the
- * Storage object before the row.
+ * Meeting files: uploads go through uploadMeetingFiles (reserved slot, then the browser upload). The meeting's editors
+ * and its invitees upload (can_upload_files); the uploader and the editors delete (can_delete). A deleted file goes to
+ * the Recycle Bin.
  */
 export function MeetingFiles({ meeting }: { meeting: MeetingDetail }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const reserve = useServerFn(reserveMeetingFile),
     removeRow = useServerFn(deleteMeetingFile);
-  const editable = meeting.can_edit;
+  const canUpload = meeting.can_upload_files ?? meeting.can_edit;
+  const canDelete = (f: MeetingDetail["files"][number]) => f.can_delete ?? meeting.can_edit;
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -47,10 +48,6 @@ export function MeetingFiles({ meeting }: { meeting: MeetingDetail }) {
   async function remove(file: MeetingDetail["files"][number]) {
     setBusy(true);
     try {
-      const { error } = await supabase.storage
-        .from(MEETING_FILE_BUCKET)
-        .remove([file.storage_path]);
-      if (error) throw error;
       await removeRow({ data: { id: file.id } });
       toast.success(t("meetings.files.deleted"));
     } catch (e) {
@@ -71,7 +68,7 @@ export function MeetingFiles({ meeting }: { meeting: MeetingDetail }) {
         <h2 id="meeting-files-title" className="text-xl font-semibold">
           {t("meetings.files.title")}
         </h2>
-        {editable && (
+        {canUpload && (
           <>
             <input
               ref={inputRef}
@@ -100,7 +97,9 @@ export function MeetingFiles({ meeting }: { meeting: MeetingDetail }) {
           </>
         )}
       </div>
-      {editable && <p className="mt-1 text-xs text-muted-foreground">{t("meetings.files.hint")}</p>}
+      {canUpload && (
+        <p className="mt-1 text-xs text-muted-foreground">{t("meetings.files.hint")}</p>
+      )}
       {errors.length > 0 && (
         <ul
           role="alert"
@@ -130,12 +129,22 @@ export function MeetingFiles({ meeting }: { meeting: MeetingDetail }) {
                 className="flex min-w-0 items-center gap-3 rounded-lg border p-3"
               >
                 <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                <span
-                  className="min-w-0 flex-1 truncate text-sm"
-                  title={f.original_name}
-                  data-testid="meeting-file-name"
-                >
-                  {f.original_name}
+                <span className="min-w-0 flex-1">
+                  <span
+                    className="block truncate text-sm"
+                    title={f.original_name}
+                    data-testid="meeting-file-name"
+                  >
+                    {f.original_name}
+                  </span>
+                  {f.created_by_name && (
+                    <span
+                      className="block truncate text-xs text-muted-foreground"
+                      data-testid="meeting-file-by"
+                    >
+                      {t("meetings.files.by", { name: f.created_by_name })}
+                    </span>
+                  )}
                 </span>
                 {f.url && (
                   <Button asChild variant="outline" size="sm" className="h-10 shrink-0">
@@ -150,7 +159,7 @@ export function MeetingFiles({ meeting }: { meeting: MeetingDetail }) {
                     </a>
                   </Button>
                 )}
-                {editable && (
+                {canDelete(f) && (
                   <Button
                     size="icon"
                     variant="ghost"

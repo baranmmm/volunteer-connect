@@ -26,9 +26,12 @@ import { EventDialog } from "@/components/events/EventDialog";
 import { TaskPriorityBadge, TaskStatusBadge } from "./TaskBadges";
 import { TaskFormDialog } from "./TaskFormDialog";
 import { TaskNotes } from "./TaskNotes";
+import { TaskFiles } from "./TaskFiles";
+import { TaskTakeJoin } from "./TaskTakeJoin";
 import { useSetTaskStatus } from "./use-task-status";
 import { useTaskArchive } from "./use-task-archive";
 import { ReminderLines } from "./ReminderFields";
+import { DecisionDetails, useTaskDecisions } from "./TaskDecisionInfo";
 import { TaskMyReminders } from "./TaskMyReminders";
 import { useWorkScopes } from "@/components/work/use-work-scopes";
 import { createdDay, formatDay, scopeText, selectClass } from "./task-display";
@@ -134,6 +137,9 @@ function PanelDetail({
   const { session } = useAuth();
   const queryClient = useQueryClient();
   const setStatus = useSetTaskStatus();
+  // The decision behind the task: its text, the meeting (title, date) and "Also in" (same read as the list's icon).
+  const { decisions } = useTaskDecisions(!!task.decision_id);
+  const decision = task.decision_id ? decisions.get(task.decision_id) : undefined;
   const mute = useServerFn(setTaskReminderMute);
   const remove = useServerFn(deleteTask);
   const archive = useTaskArchive();
@@ -301,10 +307,16 @@ function PanelDetail({
             >
               {task.meeting_title ?? t("tasks.panel.meetingFallback")}
             </Link>
-            {task.decision_text && (
-              <p className="mt-1 text-sm text-muted-foreground" data-testid="task-panel-decision">
-                {t("tasks.panel.decision", { text: task.decision_text })}
-              </p>
+            {decision ? (
+              <div className="mt-1 text-muted-foreground" data-testid="task-panel-decision">
+                <DecisionDetails decision={decision} testId="task-panel-decision" />
+              </div>
+            ) : (
+              task.decision_text && (
+                <p className="mt-1 text-sm text-muted-foreground" data-testid="task-panel-decision">
+                  {t("tasks.panel.decision", { text: task.decision_text })}
+                </p>
+              )
             )}
           </Row>
         )}
@@ -314,6 +326,7 @@ function PanelDetail({
           </Row>
         )}
       </dl>
+      {!task.group_id && <TaskTakeJoin task={task} />}
       {assigned && <TaskMyReminders task={task} />}
       {assigned && (
         <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border p-3">
@@ -364,6 +377,7 @@ function PanelDetail({
           )}
         </div>
       )}
+      <TaskFiles taskId={task.id} canUpload={task.can_add_file ?? false} />
       <TaskNotes taskId={task.id} canWrite={canAddNote(task)} highlightId={highlightNote} />
       {task.can_edit && (
         <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">

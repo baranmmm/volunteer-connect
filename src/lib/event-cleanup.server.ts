@@ -1,6 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { purgeEventRequest, purgeMeeting, purgeRecycleItem } from "./recycle-bin.server";
+import {
+  purgeEventRequest,
+  purgeMeeting,
+  purgeRecycleItem,
+  purgeTask,
+  purgeWorkFile,
+} from "./recycle-bin.server";
 
 export const CLEANUP_EVENT_BATCH = 25;
 export const CLEANUP_FILE_BATCH = 100;
@@ -83,6 +89,39 @@ export async function cleanupDeletedEvents(client: SupabaseClient<Database>, now
         counts.files += (await purgeMeeting(client, meeting.id)).files;
       } catch {
         failed = true;
+      }
+    }
+    // Tasks past their 30 days (their files first, bucket task-files), and deleted task and meeting files past theirs.
+    const expiredTasks = await client
+      .from("tasks")
+      .select("id")
+      .lt("deleted_at", cutoff)
+      .order("deleted_at")
+      .order("id")
+      .limit(CLEANUP_EVENT_BATCH);
+    if (expiredTasks.error) failed = true;
+    for (const task of expiredTasks.data ?? []) {
+      try {
+        counts.files += (await purgeTask(client, task.id)).files;
+      } catch {
+        failed = true;
+      }
+    }
+    for (const type of ["task_file", "meeting_file"] as const) {
+      const expiredFiles = await client
+        .from(type === "task_file" ? "task_files" : "meeting_files")
+        .select("id")
+        .lt("deleted_at", cutoff)
+        .order("deleted_at")
+        .order("id")
+        .limit(CLEANUP_FILE_BATCH);
+      if (expiredFiles.error) failed = true;
+      for (const file of expiredFiles.data ?? []) {
+        try {
+          counts.files += (await purgeWorkFile(client, type, file.id)).files;
+        } catch {
+          failed = true;
+        }
       }
     }
     const work = await client.rpc("purge_expired_work_items");

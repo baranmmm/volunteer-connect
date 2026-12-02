@@ -1,7 +1,7 @@
-// The Tasks page's automatic grouping ("Group by"): Meeting (the default: meeting > decision > tasks, then an
-// "Events" section and "Other tasks"), Assignee, Due date or None. Pure (no React, no storage access besides the small
-// remembered-state helpers), so it is unit tested. An "@all" task group arrives as one row (collapseGroups) and stays
-// one row: under its meeting's decision, event or Other tasks, in its due bucket, and under "All members" when
+// The Tasks page's automatic grouping ("Group by"): Meeting (the default: meeting > its tasks in agenda/decision order,
+// then an "Events" section and "Other tasks"), Assignee, Due date or None. Pure (no React, no storage access besides
+// the small remembered-state helpers), so it is unit tested. An "@all" task group arrives as one row (collapseGroups)
+// and stays one row: under its meeting, event or Other tasks, in its due bucket, and under "All members" when
 // grouping by assignee.
 import { z } from "zod";
 import { TASK_STATUSES, addDays, type Task } from "@/lib/tasks";
@@ -53,13 +53,11 @@ export const DUE_BUCKETS: readonly DueBucket[] = [
 
 /**
  * A section of the Tasks page: its header (kind + label parts), its own task rows, its nested sections (Meeting
- * grouping: a meeting's decisions and its "Other tasks", the events in "Events") and the done/total progress of
- * everything inside.
+ * grouping: the events in "Events") and the done/total progress of everything inside.
  */
 export type TaskSection = {
   key: string;
   kind:
-    | "decision"
     | "meeting"
     | "events"
     | "event"
@@ -69,17 +67,17 @@ export type TaskSection = {
     | "allMembers"
     | "due"
     | "all";
-  /** decision: its text (the agenda item when the text could not be read); meeting/event: the title; person: the
-   * name; due: the bucket. */
+  /** meeting/event: the title; person: the name; due: the bucket. */
   title: string;
-  /** decision: the later meetings it was carried into (its tasks show there too), noted once on its header. */
-  alsoIn?: AlsoIn[] | undefined;
   /** meeting/event: the London day "YYYY-MM-DD" (null when unknown). */
   date?: string | null | undefined;
   /** meeting: the newest meeting (the only one open by default). */
   newest?: boolean | undefined;
-  /** The task rows directly in this section (a meeting with decisions holds none: see meetingTree). */
+  /** The task rows directly in this section. */
   tasks: Task[];
+  /** meeting: each task's agenda/decision rank (task id → rank; tasks from no decision come last). The rows follow
+   * this order first, then the chosen sort, so the tasks of one decision stay together. */
+  order?: Map<string, number> | undefined;
   /** Nested sections, shown before this section's own rows. */
   children: TaskSection[];
   /** Done and total of every task inside, nested sections included. */
@@ -130,7 +128,7 @@ function section(
   key: string,
   kind: TaskSection["kind"],
   title: string,
-  extra: Partial<Pick<TaskSection, "date" | "alsoIn">> = {},
+  extra: Partial<Pick<TaskSection, "date">> = {},
 ): TaskSection {
   return { key, kind, title, ...extra, tasks: [], children: [], done: 0, total: 0 };
 }
@@ -180,28 +178,37 @@ export function taskPlace(
   return { kind: "other" };
 }
 
-/** A later meeting a decision was carried into ("Also in: Weekly Dialogue Meeting, 2 Dec" on its header). */
+/** A later meeting a decision was carried into ("Also in: Weekly Dialogue Meeting, 2 Dec"). */
 export type AlsoIn = NonNullable<TaskSources["decisions"][number]["also_in"]>[number];
+export type DecisionSource = TaskSources["decisions"][number];
+
+/** The decisions by id, for the per-task decision info (row icon and task panel). */
+export function decisionsById(sources: TaskSources): Map<string, DecisionSource> {
+  return new Map(sources.decisions.map((d) => [d.id, d]));
+}
 
 /**
- * The Meeting grouping, nested:
- * - one section per meeting (newest first; title and date), holding one sub-section per decision (agenda order;
- *   its text, and the later meetings it was carried into) and then "Other tasks" for the meeting's tasks that come
- *   from no decision (a meeting without decided tasks keeps its tasks as plain rows);
+ * The Meeting grouping:
+ * - one section per meeting (newest first; title and date) holding its tasks directly, in agenda/decision order
+ *   (`order`: the decisions arrive agenda-ordered), the meeting's tasks from no decision last;
  * - "Events" (one section per event, newest first, undated last) for tasks linked to an event but no meeting;
  * - "Other tasks".
  * Rows keep their incoming order (groupTaskSections sorts them). Empty sections are dropped.
  */
+/** The rank of a meeting's task that comes from no decision: after every decision. */
+const NO_DECISION = Number.MAX_SAFE_INTEGER;
+
 export function meetingTree(
   tasks: readonly Task[],
   sources: TaskSources,
   labels: { events: string; other: string },
 ) {
-  type MeetingAcc = { section: TaskSection; start: string | null; items: Map<string, TaskSection> };
+  type MeetingAcc = { section: TaskSection; start: string | null };
   const meetings = new Map<string, MeetingAcc>();
   const events = new Map<string, TaskSection>();
   const eventStarts = new Map<string, string | null>();
   const other = section("other", "other", labels.other);
+  const rank = new Map(sources.decisions.map((d, i) => [d.id, i]));
   const meetingInfo = (id: string) => {
     const m = sources.meetings.find((x) => x.id === id);
     if (m) return { title: m.title, start: m.starts_at };
@@ -213,9 +220,11 @@ export function meetingTree(
     if (!acc) {
       const info = meetingInfo(id);
       acc = {
-        section: section(`meeting:${id}`, "meeting", info.title, { date: sourceDay(info.start) }),
+        section: {
+          ...section(`meeting:${id}`, "meeting", info.title, { date: sourceDay(info.start) }),
+          order: new Map(),
+        },
         start: info.start,
-        items: new Map(),
       };
       meetings.set(id, acc);
     }
@@ -223,19 +232,11 @@ export function meetingTree(
   };
   for (const t of tasks) {
     const place = taskPlace(t, sources);
-    if (place.kind === "decision") {
-      const acc = meetingAcc(place.meetingId);
-      let item = acc.items.get(place.decisionId);
-      if (!item) {
-        const d = sources.decisions.find((x) => x.id === place.decisionId)!;
-        item = section(`decision:${d.id}`, "decision", d.text?.trim() || d.agenda_item, {
-          alsoIn: d.also_in ?? [],
-        });
-        acc.items.set(place.decisionId, item);
-      }
-      add(item, t);
-    } else if (place.kind === "meeting") add(meetingAcc(place.meetingId).section, t);
-    else if (place.kind === "event") {
+    if (place.kind === "decision" || place.kind === "meeting") {
+      const s = meetingAcc(place.meetingId).section;
+      s.order!.set(t.id, place.kind === "decision" ? rank.get(place.decisionId)! : NO_DECISION);
+      add(s, t);
+    } else if (place.kind === "event") {
       let ev = events.get(place.eventId);
       if (!ev) {
         const e = sources.events.find((x) => x.id === place.eventId)!;
@@ -246,9 +247,6 @@ export function meetingTree(
       add(ev, t);
     } else add(other, t);
   }
-  // Agenda order: the decisions arrive agenda-ordered.
-  const agendaRank = (key: string) =>
-    sources.decisions.findIndex((d) => `decision:${d.id}` === key);
   const meetingSections = [...meetings.values()]
     .sort(
       (a, b) =>
@@ -257,23 +255,8 @@ export function meetingTree(
         a.section.key.localeCompare(b.section.key),
     )
     .map((acc, i) => {
-      const items = [...acc.items.values()].sort((a, b) => agendaRank(a.key) - agendaRank(b.key));
-      // Beside decisions, the meeting's own tasks are a last "Other tasks" sub-section.
-      if (items.length && acc.section.tasks.length) {
-        const rest = section(
-          `meeting-other:${acc.section.key.slice("meeting:".length)}`,
-          "other",
-          labels.other,
-        );
-        for (const t of acc.section.tasks) add(rest, t);
-        acc.section.tasks = [];
-        acc.section.done = 0;
-        acc.section.total = 0;
-        items.push(rest);
-      }
-      const s = withChildren(acc.section, items);
-      s.newest = i === 0;
-      return s;
+      acc.section.newest = i === 0;
+      return acc.section;
     });
   const eventSections = [...events.values()].sort(
     (a, b) =>
@@ -321,7 +304,14 @@ export function groupTaskSections(
 
 function sortSections(sections: TaskSection[], sort: TaskRowSort): TaskSection[] {
   for (const s of sections) {
-    s.tasks = sortTaskRows(s.tasks, sort);
+    const order = s.order;
+    const bySort = compareTasks(sort);
+    s.tasks = order
+      ? [...s.tasks].sort(
+          (a, b) =>
+            (order.get(a.id) ?? NO_DECISION) - (order.get(b.id) ?? NO_DECISION) || bySort(a, b),
+        )
+      : sortTaskRows(s.tasks, sort);
     sortSections(s.children, sort);
   }
   return sections;
@@ -381,18 +371,16 @@ function groupUnsorted(
 
 /**
  * Whether a section is collapsed: the user's own choice when there is one; otherwise a meeting other than the newest
- * one starts collapsed, a decision starts collapsed on a phone (`narrow`) and open on wider screens, and a section
- * whose tasks are all done starts collapsed (not in the Archived view, where every task is done).
+ * one starts collapsed, and a section whose tasks are all done starts collapsed (not in the Archived view, where every
+ * task is done).
  */
 export function isCollapsed(
   s: Pick<TaskSection, "key" | "done" | "total"> & Partial<Pick<TaskSection, "kind" | "newest">>,
   remembered: Record<string, boolean>,
   autoCollapse = true,
-  narrow = false,
 ) {
   if (s.key in remembered) return remembered[s.key]!;
   if (s.kind === "meeting" && !s.newest) return true;
-  if (s.kind === "decision" && narrow) return true;
   return autoCollapse && s.total > 0 && s.done === s.total;
 }
 

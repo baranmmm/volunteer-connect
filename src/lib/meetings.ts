@@ -59,6 +59,10 @@ export const meetingFile = z.object({
   storage_path: z.string(),
   original_name: z.string(),
   created_at: z.string(),
+  /** The uploader (20261224090000); they and the meeting's editors may delete the file. */
+  created_by: z.string().uuid().nullable().optional(),
+  created_by_name: z.string().nullable().optional(),
+  can_delete: z.boolean().optional(),
 });
 export const MEETING_REPEAT_FREQS = ["weekly", "monthly"] as const;
 export type MeetingRepeatFreq = (typeof MEETING_REPEAT_FREQS)[number];
@@ -93,6 +97,8 @@ export const meetingDetail = meeting.extend({
   invitees: z.array(person),
   agenda: z.array(agendaItem),
   files: z.array(meetingFile.extend({ url: z.string().nullable().optional() })),
+  /** Upload files: the meeting's editors and its invitees (not trustees). Absent before 20261224090000. */
+  can_upload_files: z.boolean().optional(),
   series: meetingSeries.nullable(),
   from_last: fromLastMeeting.nullable(),
 });

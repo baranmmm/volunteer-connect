@@ -14,6 +14,7 @@ Database: `supabase/migrations/20261128090000_notification_settings_self_reminde
 | Event | Who is notified | Kind | Type |
 |---|---|---|---|
 | A task is assigned to me (on create or when added) | The new assignee | `task_assigned` | `task_assigned` |
+| Someone takes or joins a task I created or am on | The creator and the other assignees | `task_joined` | `task_assigned` (email in the daily summary) |
 | I am @mentioned in a task note | The mentioned person | `task_note_mention` | `mention` |
 | Requests wait for my review | Each reviewer, one grouped notice | `review_waiting` | `review` |
 | A task I created moves to Blocked or Done (by someone else) | The creator | `task_status_changed` | `task_status` |
