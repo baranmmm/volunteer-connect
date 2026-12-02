@@ -89,13 +89,13 @@ test.describe("Meetings (database rules)", () => {
     expect(((await workRpc(volunteer, "get_task", { p_id: task })).data as { meeting_id: string }).meeting_id).toBe(meeting);
   });
 
-  test("files: editors upload to a reserved slot; invitees download through a signed URL; others cannot", async ({ freshUser, freshBranch }) => {
+  test("files: editors and invitees upload to their reserved slot; invitees download through a signed URL; others cannot; deleting moves a file to the Recycle Bin", async ({ freshUser, freshBranch }) => {
     const branch = await freshBranch("meeting-files");
     const manager = await freshUser({ role: "branch_manager", branch });
     const invitee = await freshUser({ role: "volunteer", branch });
     const outsider = await freshUser({ role: "volunteer", branch });
     const meeting = await createMeetingAs(manager, { scope: "branch", branch_id: branch, title: title("files"), starts_at: inDays(9), ends_at: inDays(9, 1), invitee_ids: [invitee.id] });
-    expect((await workRpc(invitee, "add_meeting_file", { p_meeting: meeting, p_extension: "pdf", p_original_name: "x.pdf" })).error?.message).toBe("Not allowed");
+    expect((await workRpc(outsider, "add_meeting_file", { p_meeting: meeting, p_extension: "pdf", p_original_name: "x.pdf" })).error?.message).toBe("Not allowed");
     const slot = (await workRpc(manager, "add_meeting_file", { p_meeting: meeting, p_extension: "pdf", p_original_name: "Minutes.pdf" })).data as { id: string; storage_path: string };
     const asManager = await clientAs(manager.email);
     // Only reserved paths can be written.
@@ -110,10 +110,22 @@ test.describe("Meetings (database rules)", () => {
     const asOutsider = await clientAs(outsider.email);
     expect((await asOutsider.storage.from(MEETING_BUCKET).createSignedUrl(slot.storage_path, 300)).error).not.toBeNull();
     expect((await asOutsider.storage.from(MEETING_BUCKET).download(slot.storage_path)).error).not.toBeNull();
-    // Removing: the row only after the stored object is gone.
-    expect((await workRpc(manager, "delete_meeting_file", { p_id: slot.id })).error?.message).toBe("Remove stored file first");
-    expect((await asManager.storage.from(MEETING_BUCKET).remove([slot.storage_path])).error).toBeNull();
-    expect((await workRpc(manager, "delete_meeting_file", { p_id: slot.id })).error).toBeNull();
+    // An invitee uploads to their own slot (20261224090000); the uploader and the editors delete.
+    const own = (await workRpc(invitee, "add_meeting_file", { p_meeting: meeting, p_extension: "pdf", p_original_name: "Notes.pdf" })).data as { id: string; storage_path: string };
+    expect((await asInvitee.storage.from(MEETING_BUCKET).upload(own.storage_path, PDF, { contentType: "application/pdf" })).error).toBeNull();
+    const files = ((await workRpc(invitee, "get_meeting", { p_id: meeting })).data as { can_upload_files: boolean; files: { id: string; can_delete: boolean }[] });
+    expect(files.can_upload_files).toBe(true);
+    expect(Object.fromEntries(files.files.map((f) => [f.id, f.can_delete]))).toEqual({ [slot.id]: false, [own.id]: true });
+    expect((await workRpc(invitee, "delete_meeting_file", { p_id: slot.id })).error?.message).toBe("Not allowed");
+    // Clients cannot remove stored objects; deleting moves the file to the Recycle Bin (nobody can read it there).
+    await asManager.storage.from(MEETING_BUCKET).remove([slot.storage_path]);
+    expect((await adminClient().storage.from(MEETING_BUCKET).list(meeting)).data!.map((o) => o.name).sort()).toHaveLength(2);
+    expect((await workRpc(invitee, "delete_meeting_file", { p_id: own.id })).error).toBeNull();
+    expect((await asInvitee.storage.from(MEETING_BUCKET).createSignedUrl(own.storage_path, 300)).error).not.toBeNull();
+    const bin = ((await workRpc(manager, "list_recycle_bin", { _type: "meeting", _search: "", _offset: 0 })).data ?? []) as { id: string; type: string }[];
+    expect(bin.filter((i) => i.id === own.id)).toEqual([expect.objectContaining({ type: "meeting_file" })]);
+    expect((await workRpc(manager, "restore_item", { _type: "meeting_file", _id: own.id })).error).toBeNull();
+    expect((await asInvitee.storage.from(MEETING_BUCKET).createSignedUrl(own.storage_path, 300)).error).toBeNull();
   });
 
   test("recurring weekly × 3: three meetings, each with its own members-only calendar entry seen by invitees only, never public", async ({ freshUser, freshBranch }) => {

@@ -8,6 +8,7 @@ import { adminClient, clientAs, clientAsAal2 } from "./SupabaseClient";
 export const TASK_TITLE_PREFIX = "E2E Task ";
 export const MEETING_TITLE_PREFIX = "E2E Meeting ";
 export const MEETING_BUCKET = "meeting-files";
+export const TASK_FILE_BUCKET = "task-files";
 
 type Who = { email: string; totpSecret?: string };
 const as = (who: Who): Promise<SupabaseClient> => (who.totpSecret ? clientAsAal2(who.email, who.totpSecret) : clientAs(who.email));
@@ -62,8 +63,8 @@ export function inDays(days: number, hours = 0) {
   return d.toISOString();
 }
 
-async function removeMeetingFiles(meetingIds: string[]) {
-  const storage = adminClient().storage.from(MEETING_BUCKET);
+async function removeMeetingFiles(meetingIds: string[], bucket = MEETING_BUCKET) {
+  const storage = adminClient().storage.from(bucket);
   for (const id of meetingIds) {
     const { data } = await storage.list(id, { limit: 100 });
     const paths = (data ?? []).map((o) => `${id}/${o.name}`);
@@ -80,6 +81,7 @@ export async function deleteWork(ids: { tasks?: string[]; meetings?: string[]; r
     if (r.error) throw new Error(`delete notices: ${r.error.message}`);
   }
   if (ids.tasks?.length) {
+    await removeMeetingFiles(ids.tasks, TASK_FILE_BUCKET);
     const r = await db.from("tasks").delete().in("id", ids.tasks);
     if (r.error) throw new Error(`delete tasks: ${r.error.message}`);
   }
