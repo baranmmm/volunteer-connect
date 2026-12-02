@@ -1989,7 +1989,6 @@
       "you": "You",
       "label": "Assigned to: {{names}}"
     },
-    "decisionLine": "Decision: {{text}}",
     "alsoIn": "Also in: {{meetings}}",
     "created": "Created {{date}}",
     "createdBy": "Created {{date}} by {{name}}"

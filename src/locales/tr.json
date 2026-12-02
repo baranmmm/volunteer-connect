@@ -1989,7 +1989,6 @@
       "you": "Sen",
       "label": "Atananlar: {{names}}"
     },
-    "decisionLine": "Karar: {{text}}",
     "alsoIn": "Şu toplantılarda da: {{meetings}}",
     "created": "Oluşturulma: {{date}}",
     "createdBy": "{{date}} tarihinde {{name}} oluşturdu"

@@ -22,12 +22,7 @@ import {
   type Task,
   type TaskStatus,
 } from "@/lib/tasks";
-import {
-  isCollapsed,
-  type DecisionInfo,
-  type TaskGrouping,
-  type TaskSection,
-} from "@/lib/task-grouping";
+import { isCollapsed, type TaskGrouping, type TaskSection } from "@/lib/task-grouping";
 import { dateLocale, formatDate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -57,7 +52,7 @@ import { TaskGroupMembers, TaskGroupProgress } from "./TaskGroupParts";
  * `showScope`: scope labels (branch, region, national) are shown only to someone who can work in more than one place
  * (useWorkScopes().single is false); with a single scope every task comes from there.
  *
- * Every view uses compact rows: title (and the decision it comes from), link icons (meeting, event), the created date
+ * Every view uses compact rows: title, link icons (meeting, event), the created date
  * (wide screens), due date, assignee names and the status. The
  * caller's own tasks stand out by an accent bar on the left, a light tint and a bold title (screen readers hear
  * "your task"); the calendar adds a small icon.
@@ -81,47 +76,6 @@ export function CreatedText({ task, today }: { task: Pick<Task, "created_at">; t
     >
       {t("tasks.created", { date })}
     </span>
-  );
-}
-
-/**
- * "Decision: …" under a task created from a meeting decision, then "Also in: Weekly meeting, 2 Dec" when the decision
- * was carried into later meetings (the task shows under the copies too, but is listed once, under its own meeting).
- * One line each, the full text on hover and focus.
- */
-function DecisionLine({ info, testId }: { info: DecisionInfo | undefined; testId: string }) {
-  const { t } = useTranslation();
-  if (!info) return null;
-  const cls =
-    "block min-w-0 truncate text-xs font-normal text-muted-foreground group-focus-visible:whitespace-normal dark:text-inherit";
-  const line = info.text ? t("tasks.decisionLine", { text: info.text }) : null;
-  const also = info.alsoIn.length
-    ? t("tasks.alsoIn", {
-        meetings: info.alsoIn
-          .map(
-            (m) => `${m.meeting}, ${formatDate(m.starts_at, { day: "numeric", month: "short" })}`,
-          )
-          .join("; "),
-      })
-    : null;
-  return (
-    <>
-      {line && (
-        <span data-testid={testId} title={line} className={cls}>
-          {line}
-        </span>
-      )}
-      {also && (
-        <span
-          data-testid={`${testId}-also-in`}
-          data-count={info.alsoIn.length}
-          title={also}
-          className={cls}
-        >
-          {also}
-        </span>
-      )}
-    </>
   );
 }
 
@@ -280,7 +234,6 @@ function LoudPriority({ task }: { task: Task }) {
 // Sections (Group by): a collapsible header with done/total and a mini progress bar
 
 const SECTION_ICONS = {
-  agenda: Users,
   meeting: Users,
   events: CalendarDays,
   event: CalendarDays,
@@ -306,14 +259,23 @@ function SectionHeader({
   const label = sectionLabel(t, section);
   const text = section.kind === "due" ? label : section.title;
   const Icon =
-    section.kind === "agenda" ||
-    section.kind === "meeting" ||
-    section.kind === "events" ||
-    section.kind === "event"
+    section.kind === "meeting" || section.kind === "events" || section.kind === "event"
       ? SECTION_ICONS[section.kind]
       : null;
   const pct = section.total ? Math.round((section.done / section.total) * 100) : 0;
   const Heading = depth === 0 ? "h2" : depth === 1 ? "h3" : "h4";
+  // A decision: its text on up to two lines while collapsed (all of it when open), and once, the later meetings it
+  // was carried into.
+  const decision = section.kind === "decision";
+  const alsoIn = section.alsoIn?.length
+    ? t("tasks.alsoIn", {
+        meetings: section.alsoIn
+          .map(
+            (m) => `${m.meeting}, ${formatDate(m.starts_at, { day: "numeric", month: "short" })}`,
+          )
+          .join("; "),
+      })
+    : null;
   return (
     <Heading className={cn("min-w-0", className)}>
       <button
@@ -338,12 +300,34 @@ function SectionHeader({
         <span
           data-testid="tasks-section-label"
           className={cn(
-            "min-w-0 flex-1 truncate text-sm",
+            "min-w-0 flex-1 text-sm",
             depth === 0 ? "font-semibold" : "font-medium",
+            !decision && "truncate",
+            decision && "whitespace-normal break-words py-1",
           )}
           title={label}
         >
-          {text}
+          {decision ? (
+            <>
+              <span
+                data-testid="tasks-section-decision-text"
+                className={cn("block", collapsed && "line-clamp-2")}
+              >
+                {text}
+              </span>
+              {alsoIn && (
+                <span
+                  data-testid="tasks-section-also-in"
+                  data-count={section.alsoIn!.length}
+                  className="block text-xs font-normal text-muted-foreground"
+                >
+                  {alsoIn}
+                </span>
+              )}
+            </>
+          ) : (
+            text
+          )}
           {section.date && (
             <span
               data-testid="tasks-section-date"
@@ -391,8 +375,8 @@ type SectionProps = {
   grouping: TaskGrouping;
   /** All-done sections start collapsed (off in the Archived view). */
   autoCollapse: boolean;
-  /** Decision id → text and later meetings, for the "Decision: …" and "Also in: …" lines. */
-  decisions: Map<string, DecisionInfo>;
+  /** A phone-width screen: decisions start collapsed there (open on wider screens). */
+  narrow: boolean;
 };
 
 /** The status of a task as a small menu: a pill (list rows) or a "…" button (board cards). */
@@ -476,7 +460,7 @@ export function KanbanView({
   onToggle,
   grouping,
   autoCollapse,
-  decisions,
+  narrow,
 }: ViewProps & SectionProps) {
   const { t } = useTranslation();
   const setStatus = useSetTaskStatus();
@@ -528,7 +512,6 @@ export function KanbanView({
             <TaskCard
               key={task.id}
               task={task}
-              decision={task.decision_id ? decisions.get(task.decision_id) : undefined}
               showScope={showScope}
               today={today}
               onOpen={onOpen}
@@ -547,7 +530,7 @@ export function KanbanView({
   const totals = TASK_STATUSES.map((s) => tasks.filter((x) => x.status === s));
   // One swimlane per section; nested sections (a meeting's agenda items, the events) inside their parent's lane.
   const lane = (section: TaskSection, depth: number): ReactNode => {
-    const collapsed = grouping !== "none" && isCollapsed(section, remembered, autoCollapse);
+    const collapsed = grouping !== "none" && isCollapsed(section, remembered, autoCollapse, narrow);
     const bodyId = sectionDomId("tasks-lane", section.key);
     return (
       <section
@@ -621,7 +604,6 @@ export function KanbanView({
  */
 function TaskCard({
   task,
-  decision,
   showScope,
   today,
   onOpen,
@@ -630,7 +612,6 @@ function TaskCard({
   onStatus,
 }: {
   task: Task;
-  decision: DecisionInfo | undefined;
   showScope: boolean;
   today: string;
   onOpen: (id: string) => void;
@@ -680,7 +661,6 @@ function TaskCard({
             {task.title}
           </span>
           {task.mine && <MineText />}
-          <DecisionLine info={decision} testId="task-card-decision" />
         </button>
         {changeable && (
           <StatusMenu task={task} onStatus={onStatus} testId="task-card-menu" variant="more" />
@@ -867,11 +847,11 @@ export function ListView({
   onToggle,
   grouping,
   autoCollapse,
-  decisions,
+  narrow,
 }: ViewProps & SectionProps) {
   const setStatus = useSetTaskStatus();
   const render = (section: TaskSection, depth: number): ReactNode => {
-    const collapsed = grouping !== "none" && isCollapsed(section, remembered, autoCollapse);
+    const collapsed = grouping !== "none" && isCollapsed(section, remembered, autoCollapse, narrow);
     const bodyId = sectionDomId("tasks-section", section.key);
     return (
       <section
@@ -926,7 +906,6 @@ export function ListView({
                         today={today}
                         showScope={showScope}
                         onOpen={onOpen}
-                        decision={task.decision_id ? decisions.get(task.decision_id) : undefined}
                         onStatus={(st) => void setStatus(task.id, st)}
                       />
                     ),
@@ -946,20 +925,18 @@ export function ListView({
   );
 }
 
-/** One compact task row: title (and decision line), scope, link icons, created, due, assignees, the status menu. */
+/** One compact task row: title, scope, link icons, created, due, assignees, the status menu. */
 function TaskListRow({
   task,
   today,
   showScope,
   onOpen,
-  decision,
   onStatus,
 }: {
   task: Task;
   today: string;
   showScope: boolean;
   onOpen: (id: string) => void;
-  decision: DecisionInfo | undefined;
   onStatus: (s: TaskStatus) => void;
 }) {
   const { t } = useTranslation();
@@ -991,7 +968,6 @@ function TaskListRow({
             {task.title}
             {task.mine && <MineText />}
           </span>
-          <DecisionLine info={decision} testId="tasks-list-row-decision" />
         </span>
         {showScope && (
           <span
