@@ -76,17 +76,25 @@ nothing.
   try/catch). Without storage the default is Kanban.
 - **Default view: every task.** `/tasks` shows every task you can see. The "My tasks" chip narrows the list to tasks
   assigned to you; it starts **off** on every visit.
-- **Compact rows.** Kanban cards, list rows and calendar items are compact: the title on one line, then (cards) one
-  small line with the link icons (meeting, event), high/urgent priority, the due date, notes, the assignees' initials
-  (at most two, then "+N"; names in the tooltip and for screen readers) and the status pill. On Kanban the pill is a
-  small select in the status colours (the keyboard alternative to dragging). Low and medium priority are not shown on
-  rows (the panel and the priority filter still have them).
-- **Mine and others.** Your own tasks (assigned to you) stand out in every view: an accent left border, a light
-  primary tint over the status tint, a bold title and a filled "Mine" marker (an icon-only marker with screen-reader
-  text in the calendar, where your tasks also come first on each day). They come first in each Kanban column. Other people's tasks are quieter: muted title text and no shadow, back to full
-  strength on hover and keyboard focus (`focus-within`). No opacity is used, because at 0.75 the muted and red text
-  fell below 4.5:1; `src/test/task-status-colors.test.ts` checks the muted text and every text colour on the mine tint
-  (`TASK_MINE`, `TASK_OTHER`, `TASK_OTHER_TEXT` in `task-status-colors.ts`).
+- **Compact rows.** Kanban cards, list rows and calendar items are compact. Cards: the title, then one small line
+  with the link icons (meeting, event), high/urgent priority, the due date, notes, the assignees and a "…" status menu.
+  Low and medium priority are not shown on rows (the panel and the priority filter still have them).
+- **List rows** (every grouping: meeting, assignee, due date, none): the title column is flexible and holds the title,
+  the decision icon (a task from a meeting decision; hover or tap shows the decision text, the meeting with its date
+  and "Also in: …" when the decision was carried; the task panel shows the same), the event icon, high/urgent priority
+  and the note count. On desktop the details sit in fixed-width columns, **Due**, **Assignees** and **Status**, that
+  line up from row to row (an empty cell when there is no value); the list is at most 64rem wide so the details stay
+  near the titles. On phones the details wrap under the title on one muted line (due · assignees) with the status pill
+  on the right. Rows show no created date (the panel has "Created … by …"). Under a section header the rows are
+  indented further than the header's text. The only progress bar is on a meeting's header (done/total); other headers
+  show done/total as text and @all group rows show their counts without a bar.
+- **Mine and others.** In the list, your own tasks carry a small "You" badge in the Assignees column (the other
+  assignees follow it); the title is not bold and there is no accent bar. On Kanban cards your tasks keep the accent
+  left border, light primary tint and bold title, and come first in each column; the calendar keeps an icon-only
+  marker with screen-reader text, your tasks first on each day. Other people's cards are quieter: muted title text
+  and no shadow, back to full strength on hover and keyboard focus (`focus-within`). No opacity is used, because at
+  0.75 the muted and red text fell below 4.5:1; `src/test/task-status-colors.test.ts` checks the muted text and every
+  text colour on the mine tint (`TASK_MINE`, `TASK_OTHER`, `TASK_OTHER_TEXT` in `task-status-colors.ts`).
 - **Scope labels.** Cards, list rows, calendar items (screen-reader text and tooltip) and the panel show the scope
   (branch, region or national) only to someone with more than one scope (Regional Directors). With one scope every
   task comes from there, so the labels are hidden.
@@ -291,7 +299,7 @@ All kebab-case, never derived from text. Lists expose `data-task-id` / `data-req
 - **Kanban**:
   - Board: `tasks-kanban`, `tasks-kanban-column` (data-status), `tasks-kanban-count`, `tasks-kanban-archive-done` (data-count, Done column)
   - Cards: `task-card` (data-task-id, data-status, data-overdue, data-mine, data-archived), `task-card-open`, `task-card-mine`, `task-card-scope` (data-scope; more than one scope only), `task-card-notes` (data-count), `task-card-assignees` (data-count), `task-card-status` (the status pill select, the keyboard alternative to dragging), `task-card-unarchive`, `task-due` (data-overdue), `task-link-meeting`, `task-link-event`
-- **List**: `tasks-list`, `tasks-list-group` (data-group: a status, a user id, `mine` / `others`), `tasks-list-archive-done`, `tasks-list-row` (data-task-id, data-status, data-overdue, data-mine, data-archived), `tasks-list-row-mine`, `tasks-list-row-assignees` (data-count), `tasks-list-row-scope` (data-scope; more than one scope only), `task-card-unarchive`
+- **List**: `tasks-list`, `tasks-list-group` (data-group: a status, a user id, `mine` / `others`), `tasks-list-archive-done`, `tasks-list-item` (the row, data-mine), `tasks-list-row` (the open button: data-task-id, data-status, data-overdue, data-mine, data-archived) with `tasks-list-row-title`, `tasks-list-row-due-cell`, `tasks-list-row-who` (Assignees column) with `tasks-list-row-you` and `tasks-list-row-assignees` (data-count; the other assignees), `tasks-list-row-status`, `tasks-list-row-scope` (data-scope; more than one scope only), `task-card-unarchive`; decision icon `tasks-row-decision-info` (data-decision-id) with `tasks-row-decision-popover` (`tasks-row-decision-text`, `-meeting`, `-also-in` with data-count); sections `tasks-section` (data-section-key, data-kind, data-depth, data-collapsed) with `tasks-section-toggle`, `tasks-section-label`, `tasks-section-date`, `tasks-section-progress` (data-done, data-total), `tasks-section-progress-bar` (meetings only), `tasks-section-rows`
 - **Calendar**:
   - `tasks-calendar` (data-month), `tasks-calendar-previous|next`, `tasks-calendar-title`
   - `tasks-calendar-day` (data-day), `tasks-calendar-item` (data-task-id, data-overdue, data-mine), `tasks-calendar-item-mine`, `tasks-calendar-item-scope` (screen-reader text; more than one scope only)
@@ -299,7 +307,7 @@ All kebab-case, never derived from text. Lists expose `data-task-id` / `data-req
 - **Side panel**:
   - `task-panel` (data-task-id), `task-panel-detail` (data-status, data-archived), `task-panel-not-found`
   - Fields: `task-panel-title`, `task-panel-description`, `task-panel-status`, `task-panel-due`, `task-panel-scope` (more than one scope only), `task-panel-creator`, `task-panel-assignees`
-  - Links: `task-panel-event-link`, `task-panel-meeting-link`, `task-panel-decision`
+  - Links: `task-panel-event-link`, `task-panel-meeting-link`, `task-panel-decision` (with `task-panel-decision-text`, `-meeting`, `-also-in` once the decision is loaded)
   - My reminders: `task-panel-my-reminders` (data-on), `task-panel-my-reminders-add`, `-need-due`, `-summary`, `-edit`, `-form` (with the form's option ids under this prefix: `task-panel-my-reminders-remind-before-1|2|3|7`, `-remind-custom`, `-repeat-kind`, `-repeat-every`, `-repeat-start`, `-overdue-toggle`, `-overdue-every`, `-<field>-error`), `-save`, `-cancel`, `-remove`, `-error`
   - Reminders and actions: `task-panel-reminders`, `task-panel-mute-reminders`, `task-panel-archive`, `task-panel-unarchive`, `task-panel-archived`, `task-panel-edit`, `task-panel-delete`
   - Notes: `task-notes` (data-count), `task-notes-empty`, `task-note` (data-note-id, data-mine), `task-note-author`, `task-note-edited`, `task-note-body`, `task-note-mentions`, `task-note-edit`, `task-note-delete`, `task-note-delete-dialog`, `task-note-delete-confirm`, `task-note-delete-cancel`

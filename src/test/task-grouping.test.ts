@@ -8,6 +8,7 @@ import {
   TASK_ROW_SORTS,
   compareTasks,
   createdDateOptions,
+  decisionsById,
   dueBucket,
   formatCreatedDate,
   groupTaskSections,
@@ -27,7 +28,7 @@ import {
   type TaskSources,
 } from "@/lib/task-grouping";
 
-// The Tasks page's "Group by": meeting (meeting > decision > tasks, then Events > event, then Other tasks),
+// The Tasks page's "Group by": meeting (meeting > tasks in agenda/decision order, then Events > event, then Other tasks),
 // assignee, due date, none; done/total, the default collapse (only the newest meeting open, all-done sections closed),
 // Expand/Collapse all, the Sort inside sections, the created date, and the remembered choices.
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -120,7 +121,7 @@ const SOURCES: TaskSources = {
 };
 
 describe("meeting hierarchy", () => {
-  it("meetings newest first > decisions in agenda order (then the meeting's Other tasks) > tasks; then Events > event; then Other tasks", () => {
+  it("meetings newest first > their tasks in agenda/decision order (the meeting's own tasks last); then Events > event; then Other tasks", () => {
     const tasks = [
       task(1, { event_id: EVENT }),
       task(2, { decision_id: uuid(204), meeting_id: M_NEW }),
@@ -129,6 +130,7 @@ describe("meeting hierarchy", () => {
       task(5),
       task(6, { decision_id: uuid(201), meeting_id: M_OLD }),
       task(7, { meeting_id: M_OLD }),
+      task(8, { decision_id: uuid(202), meeting_id: M_NEW }),
     ];
     const s = groupTaskSections(tasks, "meeting", SOURCES, TODAY, LABELS);
     expect(s.map((x) => x.key)).toEqual([
@@ -144,35 +146,17 @@ describe("meeting hierarchy", () => {
       date: "2026-11-20",
       newest: true,
       done: 1,
-      total: 3,
+      total: 4,
     });
-    // One sub-section per decision (two decisions of one agenda item are two sub-sections), in agenda order. A
-    // decision whose text could not be read is labelled with its agenda item.
-    expect(nov.children.map((x) => x.key)).toEqual([
-      `decision:${uuid(202)}`,
-      `decision:${uuid(203)}`,
-      `decision:${uuid(204)}`,
-    ]);
-    expect(nov.children[0]).toMatchObject({
-      kind: "decision",
-      title: "Iftar plan",
-      alsoIn: [],
-      done: 1,
-      total: 1,
-    });
-    expect(nov.children[1]!.tasks.map((x) => x.id)).toEqual([uuid(4)]);
-    expect(nov.tasks).toEqual([]);
-    // A meeting's task from no decision goes in a last "Other tasks" sub-section, after its decisions.
+    // No decision sub-sections: the tasks sit directly under the meeting, grouped by decision in agenda order (the
+    // Status sort only inside one decision: the open task 8 before the done task 3).
+    expect(nov.children).toEqual([]);
+    expect(nov.tasks.map((x) => x.id)).toEqual([uuid(8), uuid(3), uuid(4), uuid(2)]);
+    // A meeting's task from no decision comes after its decided tasks.
     const oct = s[1]!;
     expect(oct.newest).toBe(false);
-    expect(oct.children.map((x) => x.key)).toEqual([
-      `decision:${uuid(201)}`,
-      `meeting-other:${M_OLD}`,
-    ]);
-    expect(oct.children[0]).toMatchObject({ title: "Approve the budget", total: 1 });
-    expect(oct.children[1]).toMatchObject({ kind: "other", title: "Other", total: 1 });
-    expect(oct.children[1]!.tasks.map((x) => x.id)).toEqual([uuid(7)]);
-    expect(oct.tasks).toEqual([]);
+    expect(oct.children).toEqual([]);
+    expect(oct.tasks.map((x) => x.id)).toEqual([uuid(6), uuid(7)]);
     expect(oct).toMatchObject({ done: 0, total: 2 });
     const events = s[2]!;
     expect(events).toMatchObject({ kind: "events", title: "Events", total: 1 });
@@ -184,12 +168,7 @@ describe("meeting hierarchy", () => {
     expect(s.at(-1)).toMatchObject({ kind: "other", title: "Other", total: 1, children: [] });
     expect(sectionKeys(s)).toEqual([
       `meeting:${M_NEW}`,
-      `decision:${uuid(202)}`,
-      `decision:${uuid(203)}`,
-      `decision:${uuid(204)}`,
       `meeting:${M_OLD}`,
-      `decision:${uuid(201)}`,
-      `meeting-other:${M_OLD}`,
       "events",
       `event:${EVENT}`,
       "other",
@@ -225,7 +204,7 @@ describe("meeting hierarchy", () => {
     expect(taskPlace(t, SOURCES)).toEqual({ kind: "other" });
   });
 
-  it("a meeting without decided tasks keeps its tasks as plain rows; a carried decision notes its later meetings once", () => {
+  it("a meeting without decided tasks keeps its tasks as rows; a carried decision keeps its later meetings for the task's info", () => {
     const later = { meeting_id: uuid(398), meeting: "Weekly", starts_at: "2026-12-02T18:00:00Z" };
     const sources = {
       ...SOURCES,
@@ -250,12 +229,16 @@ describe("meeting hierarchy", () => {
       TODAY,
       LABELS,
     );
-    expect(carried[0]!.children).toHaveLength(1);
-    expect(carried[0]!.children[0]).toMatchObject({
-      key: `decision:${uuid(201)}`,
-      alsoIn: [later],
-      total: 2,
+    expect(carried[0]).toMatchObject({ key: `meeting:${M_OLD}`, total: 2, children: [] });
+    // The row icon and the task panel read the decision (text, meeting, date, Also in) by id.
+    const info = decisionsById(sources).get(uuid(201));
+    expect(info).toMatchObject({
+      text: "Approve the budget",
+      meeting: "October committee",
+      starts_at: "2026-10-01T17:00:00Z",
+      also_in: [later],
     });
+    expect(decisionsById(sources).get(uuid(299))).toBeUndefined();
   });
 
   it("an @all group is one row in its source group, counted once", () => {
@@ -311,9 +294,8 @@ describe("meeting hierarchy", () => {
     const rows = collapseGroups(members, [g]);
     const s = groupTaskSections(rows, "meeting", SOURCES, TODAY, LABELS);
     expect(s).toHaveLength(1);
-    expect(s[0]).toMatchObject({ key: `meeting:${M_NEW}`, total: 1, done: 0 });
-    expect(s[0]!.children[0]).toMatchObject({ key: `decision:${uuid(204)}`, total: 1, done: 0 });
-    expect(s[0]!.children[0]!.tasks[0]!.group?.id).toBe(uuid(500));
+    expect(s[0]).toMatchObject({ key: `meeting:${M_NEW}`, total: 1, done: 0, children: [] });
+    expect(s[0]!.tasks[0]!.group?.id).toBe(uuid(500));
     // By assignee, the group row sits under "All members", not under each member.
     const a = groupTaskSections(rows, "assignee", SOURCES, TODAY, LABELS);
     expect(a.map((x) => x.kind)).toEqual(["allMembers"]);
@@ -399,7 +381,7 @@ describe("collapsed sections", () => {
     expect(isCollapsed({ key: "a", done: 3, total: 3 }, {}, false)).toBe(false);
     expect(isCollapsed({ key: "a", done: 3, total: 3 }, { a: true }, false)).toBe(true);
   });
-  it("only the newest meeting starts open; its decisions open unless all done, and collapsed on a phone", () => {
+  it("only the newest meeting starts open; an all-done meeting starts closed", () => {
     const s = groupTaskSections(
       [
         task(1, { decision_id: uuid(202), meeting_id: M_NEW }),
@@ -414,14 +396,7 @@ describe("collapsed sections", () => {
     const [nov, oct] = s;
     expect(isCollapsed(nov!, {})).toBe(false);
     expect(isCollapsed(oct!, {})).toBe(true);
-    expect(isCollapsed(nov!.children[0]!, {})).toBe(false);
-    expect(isCollapsed(nov!.children[1]!, {})).toBe(true);
-    // Phones: decisions start collapsed; the user's choice still wins.
-    expect(isCollapsed(nov!.children[0]!, {}, true, true)).toBe(true);
-    expect(isCollapsed(nov!.children[0]!, { [nov!.children[0]!.key]: false }, true, true)).toBe(
-      false,
-    );
-    expect(isCollapsed(nov!, {}, true, true)).toBe(false);
+    expect(isCollapsed({ ...nov!, done: nov!.total }, {})).toBe(true);
     // The user's choice wins (an older meeting opened, the newest closed).
     expect(isCollapsed(oct!, { [oct!.key]: false })).toBe(false);
     expect(isCollapsed(nov!, { [nov!.key]: true })).toBe(true);
@@ -439,7 +414,6 @@ describe("collapsed sections", () => {
       "due:later": false,
       other: true,
       [`meeting:${M_NEW}`]: true,
-      [`decision:${uuid(202)}`]: true,
     });
     const open = setAllCollapsed(closed, s, false);
     for (const k of sectionKeys(s))
@@ -515,7 +489,7 @@ describe("sort inside sections", () => {
     expect(compareTasks("status")(a, b)).toBeGreaterThan(0);
     expect(compareTasks("newest")(task(10, { due_date: "2026-12-01" }), a)).toBeLessThan(0);
   });
-  it("applies at every level of the Meeting hierarchy and in the other groupings", () => {
+  it("applies inside each decision of a meeting (agenda order first) and in the other groupings", () => {
     const tree = groupTaskSections(
       [
         task(1, { decision_id: uuid(202), meeting_id: M_NEW, created_at: "2026-11-01T00:00:00Z" }),
@@ -529,8 +503,7 @@ describe("sort inside sections", () => {
       LABELS,
       "newest",
     );
-    expect(ids(tree[0]!.children[0]!.tasks)).toEqual([2, 1]);
-    expect(ids(tree[0]!.children[1]!.tasks)).toEqual([4, 3]);
+    expect(ids(tree[0]!.tasks)).toEqual([2, 1, 4, 3]);
     const flat = groupTaskSections(rows, "none", SOURCES, TODAY, LABELS, "oldest");
     expect(ids(flat[0]!.tasks)).toEqual([3, 5, 1, 4, 2]);
   });

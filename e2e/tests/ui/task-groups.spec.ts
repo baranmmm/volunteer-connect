@@ -238,18 +238,23 @@ test.describe("Task groups (@all)", () => {
       await expect(agendaItem.locator(`[data-testid="meeting-decision-task"][data-task-id="${task}"]`)).toBeVisible();
     }
 
-    // Tasks page: listed once (under its decision in the meeting where it was created); "Also in" naming the new
-    // meeting is on the decision's header, once, and not under the task.
+    // Tasks page: listed once (in the meeting where it was created); the task's decision icon names the new meeting
+    // under "Also in", and so does the task panel.
     await page.goto("/tasks");
-    const decisionSection = page.locator(`[data-testid="tasks-section"][data-section-key="decision:${decision}"]`);
-    const also = decisionSection.getByTestId("tasks-section-also-in");
-    await expect(also).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
+    const meetingSection = page.locator(`[data-testid="tasks-section"][data-section-key="meeting:${old}"]`);
+    await expect(meetingSection).toHaveAttribute("data-collapsed", /true|false/, { timeout: APP_LOAD_TIMEOUT });
+    if ((await meetingSection.getAttribute("data-collapsed")) === "true") await meetingSection.getByTestId("tasks-section-toggle").first().click();
+    const row = page.locator(`[data-testid="tasks-list-row"][data-task-id="${task}"]`);
+    await expect(row).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
+    const listItem = page.getByTestId("tasks-list-item").filter({ has: row });
+    await listItem.getByTestId("tasks-row-decision-info").click();
+    const also = page.getByTestId("tasks-row-decision-popover").getByTestId("tasks-row-decision-also-in");
     await expect(also).toHaveAttribute("data-count", "1");
     await expect(also).toContainText(newTitle);
-    if ((await decisionSection.getAttribute("data-collapsed")) === "true") await decisionSection.getByTestId("tasks-section-toggle").first().click();
-    const row = page.locator(`[data-testid="tasks-list-row"][data-task-id="${task}"]`);
-    await expect(row).toHaveCount(1);
-    await expect(page.getByTestId("tasks-list-row-decision-also-in")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await row.click();
+    const panelAlso = page.getByTestId("task-panel").getByTestId("task-panel-decision-also-in");
+    await expect(panelAlso).toContainText(newTitle, { timeout: APP_LOAD_TIMEOUT });
   });
 
   test("add from other meetings: an item already carried into an upcoming meeting is added to an extra meeting; search, shared task, not offered twice", async ({ freshUser, freshBranch, pageAs }) => {

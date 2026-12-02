@@ -2019,6 +2019,10 @@
       "you": "You",
       "label": "Assigned to: {{names}}"
     },
+    "decisionInfo": {
+      "open": "Decision behind “{{title}}”",
+      "meeting": "Meeting: {{title}}, {{date}}"
+    },
     "alsoIn": "Also in: {{meetings}}",
     "created": "Created {{date}}",
     "createdBy": "Created {{date}} by {{name}}",

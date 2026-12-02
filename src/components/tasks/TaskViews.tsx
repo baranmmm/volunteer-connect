@@ -22,8 +22,14 @@ import {
   type Task,
   type TaskStatus,
 } from "@/lib/tasks";
-import { isCollapsed, type TaskGrouping, type TaskSection } from "@/lib/task-grouping";
-import { dateLocale, formatDate } from "@/lib/i18n";
+import {
+  isCollapsed,
+  type DecisionSource,
+  type TaskGrouping,
+  type TaskSection,
+} from "@/lib/task-grouping";
+import { dateLocale } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,15 +53,16 @@ import {
 import { createdDay, formatDay, scopeText, sectionLabel } from "./task-display";
 import { AssigneeNames } from "./AssigneeNames";
 import { TaskGroupMembers, TaskGroupProgress } from "./TaskGroupParts";
+import { DecisionInfoButton } from "./TaskDecisionInfo";
 
 /**
  * `showScope`: scope labels (branch, region, national) are shown only to someone who can work in more than one place
  * (useWorkScopes().single is false); with a single scope every task comes from there.
  *
- * Every view uses compact rows: title, link icons (meeting, event), the created date
- * (wide screens), due date, assignee names and the status. The
- * caller's own tasks stand out by an accent bar on the left, a light tint and a bold title (screen readers hear
- * "your task"); the calendar adds a small icon.
+ * Every view uses compact rows. List rows: the title (with a decision icon when the task comes from a meeting decision,
+ * link icons, notes), then fixed-width Due, Assignees and Status columns on wider screens (one muted "due · assignees"
+ * line under the title on phones). The caller's own tasks carry a small "You" badge in the Assignees column; board
+ * cards keep the accent bar and bold title, and the calendar a small icon.
  */
 type ViewProps = {
   tasks: Task[];
@@ -264,18 +271,6 @@ function SectionHeader({
       : null;
   const pct = section.total ? Math.round((section.done / section.total) * 100) : 0;
   const Heading = depth === 0 ? "h2" : depth === 1 ? "h3" : "h4";
-  // A decision: its text on up to two lines while collapsed (all of it when open), and once, the later meetings it
-  // was carried into.
-  const decision = section.kind === "decision";
-  const alsoIn = section.alsoIn?.length
-    ? t("tasks.alsoIn", {
-        meetings: section.alsoIn
-          .map(
-            (m) => `${m.meeting}, ${formatDate(m.starts_at, { day: "numeric", month: "short" })}`,
-          )
-          .join("; "),
-      })
-    : null;
   return (
     <Heading className={cn("min-w-0", className)}>
       <button
@@ -296,38 +291,18 @@ function SectionHeader({
             !collapsed && "rotate-90",
           )}
         />
-        {Icon && <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+        {Icon && (
+          <Icon aria-hidden className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
+        )}
         <span
           data-testid="tasks-section-label"
           className={cn(
-            "min-w-0 flex-1 text-sm",
+            "min-w-0 flex-1 truncate text-sm",
             depth === 0 ? "font-semibold" : "font-medium",
-            !decision && "truncate",
-            decision && "whitespace-normal break-words py-1",
           )}
           title={label}
         >
-          {decision ? (
-            <>
-              <span
-                data-testid="tasks-section-decision-text"
-                className={cn("block", collapsed && "line-clamp-2")}
-              >
-                {text}
-              </span>
-              {alsoIn && (
-                <span
-                  data-testid="tasks-section-also-in"
-                  data-count={section.alsoIn!.length}
-                  className="block text-xs font-normal text-muted-foreground"
-                >
-                  {alsoIn}
-                </span>
-              )}
-            </>
-          ) : (
-            text
-          )}
+          {text}
           {section.date && (
             <span
               data-testid="tasks-section-date"
@@ -343,15 +318,16 @@ function SectionHeader({
           data-total={section.total}
           className="relative flex shrink-0 items-center gap-2 text-xs font-normal text-muted-foreground"
         >
-          <span
-            aria-hidden
-            className={cn(
-              "hidden h-1.5 overflow-hidden rounded-full bg-muted sm:block",
-              section.kind === "meeting" ? "w-16" : "w-10",
-            )}
-          >
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
-          </span>
+          {/* The only progress bar in the list: on a meeting's header. */}
+          {section.kind === "meeting" && (
+            <span
+              aria-hidden
+              data-testid="tasks-section-progress-bar"
+              className="block h-1.5 w-12 overflow-hidden rounded-full bg-muted sm:w-16"
+            >
+              <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+            </span>
+          )}
           <span aria-hidden>
             {section.done}/{section.total}
           </span>
@@ -375,8 +351,8 @@ type SectionProps = {
   grouping: TaskGrouping;
   /** All-done sections start collapsed (off in the Archived view). */
   autoCollapse: boolean;
-  /** A phone-width screen: decisions start collapsed there (open on wider screens). */
-  narrow: boolean;
+  /** The meeting decisions behind tasks (the per-task decision icon); empty while loading. */
+  decisions: ReadonlyMap<string, DecisionSource>;
 };
 
 /** The status of a task as a small menu: a pill (list rows) or a "…" button (board cards). */
@@ -441,7 +417,7 @@ function StatusMenu({
   );
 }
 
-/** Screen-reader text for the caller's own task (seen as the accent bar and bold title). */
+/** Screen-reader text for the caller's own task (seen as the accent bar and bold title, or the "You" badge). */
 function MineText() {
   const { t } = useTranslation();
   return <span className="sr-only">{` (${t("tasks.mineHint")})`}</span>;
@@ -460,7 +436,6 @@ export function KanbanView({
   onToggle,
   grouping,
   autoCollapse,
-  narrow,
 }: ViewProps & SectionProps) {
   const { t } = useTranslation();
   const setStatus = useSetTaskStatus();
@@ -528,9 +503,9 @@ export function KanbanView({
     );
   };
   const totals = TASK_STATUSES.map((s) => tasks.filter((x) => x.status === s));
-  // One swimlane per section; nested sections (a meeting's agenda items, the events) inside their parent's lane.
+  // One swimlane per section; nested sections (the events) inside their parent's lane.
   const lane = (section: TaskSection, depth: number): ReactNode => {
-    const collapsed = grouping !== "none" && isCollapsed(section, remembered, autoCollapse, narrow);
+    const collapsed = grouping !== "none" && isCollapsed(section, remembered, autoCollapse);
     const bodyId = sectionDomId("tasks-lane", section.key);
     return (
       <section
@@ -755,7 +730,36 @@ function GroupCard({
   );
 }
 
-/** A group row in the list: the progress, and a toggle that shows each member's task and status. */
+/**
+ * The list's columns: a flexible title column, then fixed-width Due, Assignees and Status columns on wider screens
+ * (an empty cell when there is no value), so they line up from row to row. On phones: the title and, under it, one
+ * muted line "due · assignees", with the status on the right.
+ */
+const ROW_GRID =
+  "grid min-h-10 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 py-1 pr-2 sm:grid-cols-[minmax(0,1fr)_8.5rem_10rem_7.5rem]";
+const CELL_TITLE = "col-start-1 row-start-1 flex min-w-0 items-center gap-1.5";
+const CELL_DETAILS =
+  "col-start-1 row-start-2 flex min-w-0 items-center gap-1 overflow-hidden text-xs text-muted-foreground sm:contents dark:text-inherit";
+const CELL_DUE = "min-w-0 shrink-0 sm:col-start-2 sm:row-start-1";
+const CELL_WHO = "flex min-w-0 items-center gap-1 sm:col-start-3 sm:row-start-1";
+const CELL_STATUS =
+  "relative z-10 col-start-2 row-span-2 row-start-1 flex min-w-0 items-center justify-end sm:col-start-4 sm:row-span-1";
+
+/** "You" in the Assignees column of the caller's own task. */
+function YouBadge() {
+  const { t } = useTranslation();
+  return (
+    <span
+      data-testid="tasks-list-row-you"
+      title={t("tasks.mineHint")}
+      className="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-1.5 py-px text-[11px] font-semibold text-primary dark:bg-primary/20 dark:text-inherit"
+    >
+      {t("tasks.assigneeNames.you")}
+    </span>
+  );
+}
+
+/** A group row in the list: a toggle that shows each member's task and status, then the same columns as a task row. */
 function GroupListRow({
   task,
   today,
@@ -773,7 +777,7 @@ function GroupListRow({
   const bodyId = `task-group-row-body-${group.id}`;
   return (
     <li
-      className={cn("min-w-0", TASK_OTHER)}
+      className="min-w-0"
       data-testid="task-group-row"
       data-group-id={group.id}
       data-status={task.status}
@@ -800,27 +804,42 @@ function GroupListRow({
           type="button"
           data-testid="task-group-row-open"
           onClick={() => onOpen(group.id)}
-          className="flex min-h-10 w-full min-w-0 flex-1 items-center gap-2 py-1 pr-3 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span
-            className={cn("min-w-0 flex-1 truncate text-sm font-normal", TASK_OTHER_TEXT)}
-            title={task.title}
-          >
-            {task.title}
-          </span>
-          {showScope && (
-            <span
-              className="hidden min-w-0 max-w-[12rem] shrink truncate text-xs text-muted-foreground lg:inline"
-              data-testid="tasks-list-row-scope"
-              data-scope={task.scope}
-            >
-              {scopeText(t, task)}
-            </span>
+          className={cn(
+            ROW_GRID,
+            "w-full flex-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           )}
-          <TaskGroupProgress group={group} compact className="hidden shrink-0 sm:flex" />
-          <TaskLinkIcons task={task} />
-          <DueText task={task} today={today} />
-          <TaskStatusBadge status={task.status} className="rounded-full px-2 py-0 text-[11px]" />
+        >
+          <span className={CELL_TITLE}>
+            <span className="min-w-0 truncate text-sm font-normal" title={task.title}>
+              {task.title}
+            </span>
+            <TaskLinkIcons task={task} />
+            {showScope && (
+              <span
+                className="hidden min-w-0 max-w-[12rem] shrink truncate text-xs text-muted-foreground lg:inline"
+                data-testid="tasks-list-row-scope"
+                data-scope={task.scope}
+              >
+                {scopeText(t, task)}
+              </span>
+            )}
+          </span>
+          <span className={CELL_DETAILS}>
+            <span className={CELL_DUE}>
+              <DueText task={task} today={today} />
+            </span>
+            {task.due_date && (
+              <span aria-hidden className="sm:hidden">
+                ·
+              </span>
+            )}
+            <span className={CELL_WHO}>
+              <TaskGroupProgress group={group} compact bar={false} />
+            </span>
+          </span>
+          <span className={cn(CELL_STATUS, "z-auto")}>
+            <TaskStatusBadge status={task.status} className="rounded-full px-2 py-0 text-[11px]" />
+          </span>
         </button>
       </div>
       <div id={bodyId} hidden={!open} className="px-3 pb-2 pl-10">
@@ -847,11 +866,11 @@ export function ListView({
   onToggle,
   grouping,
   autoCollapse,
-  narrow,
+  decisions,
 }: ViewProps & SectionProps) {
   const setStatus = useSetTaskStatus();
   const render = (section: TaskSection, depth: number): ReactNode => {
-    const collapsed = grouping !== "none" && isCollapsed(section, remembered, autoCollapse, narrow);
+    const collapsed = grouping !== "none" && isCollapsed(section, remembered, autoCollapse);
     const bodyId = sectionDomId("tasks-section", section.key);
     return (
       <section
@@ -884,10 +903,12 @@ export function ListView({
                 </div>
               )}
               {section.tasks.length > 0 && (
+                // Under a header the rows are indented further than the header's text (chevron, icon).
                 <ul
+                  data-testid="tasks-section-rows"
                   className={cn(
                     "min-w-0 divide-y overflow-hidden rounded-xl border bg-card",
-                    section.children.length > 0 && "ml-2 sm:ml-3",
+                    grouping !== "none" && "ml-6 sm:ml-12",
                   )}
                 >
                   {section.tasks.map((task) =>
@@ -905,6 +926,7 @@ export function ListView({
                         task={task}
                         today={today}
                         showScope={showScope}
+                        decision={task.decision_id ? decisions.get(task.decision_id) : undefined}
                         onOpen={onOpen}
                         onStatus={(st) => void setStatus(task.id, st)}
                       />
@@ -919,55 +941,69 @@ export function ListView({
     );
   };
   return (
-    <div data-testid="tasks-list" data-grouping={grouping} className="min-w-0 space-y-3">
+    <div data-testid="tasks-list" data-grouping={grouping} className="min-w-0 max-w-5xl space-y-3">
       {sections.map((section) => render(section, 0))}
     </div>
   );
 }
 
-/** One compact task row: title, scope, link icons, created, due, assignees, the status menu. */
+/**
+ * One task row: the title (the whole row opens the task: a stretched button), the decision icon, link icons and
+ * notes; Due, Assignees ("You" badge for the caller) and Status in fixed columns (phones: "due · assignees" under the
+ * title). No created date (it is in the task panel).
+ */
 function TaskListRow({
   task,
   today,
   showScope,
+  decision,
   onOpen,
   onStatus,
 }: {
   task: Task;
   today: string;
   showScope: boolean;
+  decision: DecisionSource | undefined;
   onOpen: (id: string) => void;
   onStatus: (s: TaskStatus) => void;
 }) {
   const { t } = useTranslation();
+  const { session } = useAuth();
+  const me = session?.user.id;
+  // The caller shows as the "You" badge; the Assignees names list the others.
+  const others = task.mine ? task.assignees.filter((p) => p.id !== me) : task.assignees;
+  const hasWho = task.mine || task.assignees.length > 0;
   return (
     <li
       data-testid="tasks-list-item"
-      className={cn("flex min-w-0 items-center gap-1 pr-2", task.mine ? TASK_MINE : TASK_OTHER)}
+      data-mine={task.mine}
+      className={cn(ROW_GRID, "relative pl-3 hover:bg-muted/60 focus-within:bg-muted/60")}
     >
-      <button
-        type="button"
-        data-testid="tasks-list-row"
-        data-task-id={task.id}
-        data-status={task.status}
-        data-overdue={isOverdue(task, today)}
-        data-mine={task.mine}
-        data-archived={!!task.archived_at}
-        onClick={() => onOpen(task.id)}
-        className="group flex min-h-10 w-full min-w-0 flex-1 items-center gap-2 py-1 pl-3 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className="min-w-0 flex-1">
-          <span
-            data-testid="tasks-list-row-title"
-            className={cn(
-              "relative block min-w-0 truncate text-sm",
-              task.mine ? "font-bold" : cn("font-normal", TASK_OTHER_TEXT),
-            )}
-            title={task.title}
-          >
+      <span className={CELL_TITLE}>
+        <button
+          type="button"
+          data-testid="tasks-list-row"
+          data-task-id={task.id}
+          data-status={task.status}
+          data-overdue={isOverdue(task, today)}
+          data-mine={task.mine}
+          data-archived={!!task.archived_at}
+          onClick={() => onOpen(task.id)}
+          className="min-w-0 text-left text-sm font-normal after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+        >
+          <span data-testid="tasks-list-row-title" className="block truncate" title={task.title}>
             {task.title}
-            {task.mine && <MineText />}
           </span>
+          {task.mine && <MineText />}
+        </button>
+        {decision && <DecisionInfoButton decision={decision} taskTitle={task.title} />}
+        <span className="hidden sm:contents">
+          {!decision && <TaskLinkIcons task={task} />}
+          {decision && task.event_id && (
+            <TaskLinkIcons task={{ meeting_id: null, event_id: task.event_id }} />
+          )}
+          <LoudPriority task={task} />
+          <NoteCount task={task} />
         </span>
         {showScope && (
           <span
@@ -979,34 +1015,41 @@ function TaskListRow({
             {scopeText(t, task)}
           </span>
         )}
-        <span className="hidden sm:contents">
-          <TaskLinkIcons task={task} />
-          <LoudPriority task={task} />
-          <NoteCount task={task} />
-        </span>
-        <CreatedText task={task} today={today} />
-        <DueText task={task} today={today} />
-        {task.assignees.length ? (
-          <AssigneeNames people={task.assignees} testId="tasks-list-row-assignees" />
-        ) : (
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            {t("tasks.unassigned")}
+        {task.archived_at && canArchive(task) && (
+          <span className="relative z-10 ml-auto shrink-0">
+            <UnarchiveButton task={task} />
           </span>
         )}
-      </button>
-      {task.can_set_status && !task.archived_at ? (
-        <StatusMenu task={task} onStatus={onStatus} testId="tasks-list-row-status" variant="pill" />
-      ) : (
-        <TaskStatusBadge
-          status={task.status}
-          className="shrink-0 rounded-full px-2 py-0 text-[11px]"
-        />
-      )}
-      {task.archived_at && canArchive(task) && (
-        <div className="shrink-0">
-          <UnarchiveButton task={task} />
-        </div>
-      )}
+      </span>
+      <span className={CELL_DETAILS}>
+        <span className={CELL_DUE} data-testid="tasks-list-row-due-cell">
+          <DueText task={task} today={today} />
+        </span>
+        {task.due_date && hasWho && (
+          <span aria-hidden className="sm:hidden">
+            ·
+          </span>
+        )}
+        <span className={CELL_WHO} data-testid="tasks-list-row-who">
+          {task.mine && <YouBadge />}
+          {others.length > 0 && <AssigneeNames people={others} testId="tasks-list-row-assignees" />}
+        </span>
+      </span>
+      <span className={CELL_STATUS}>
+        {task.can_set_status && !task.archived_at ? (
+          <StatusMenu
+            task={task}
+            onStatus={onStatus}
+            testId="tasks-list-row-status"
+            variant="pill"
+          />
+        ) : (
+          <TaskStatusBadge
+            status={task.status}
+            className="shrink-0 rounded-full px-2 py-0 text-[11px]"
+          />
+        )}
+      </span>
     </li>
   );
 }

@@ -39,10 +39,13 @@ import { useTaskGroup } from "./use-task-groups";
 export function TaskGroupProgress({
   group,
   compact = false,
+  bar = true,
   className,
 }: {
   group: TaskGroupData;
   compact?: boolean;
+  /** The done/total bar (board card, group panel). The Tasks list shows no bar on group rows. */
+  bar?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -64,25 +67,27 @@ export function TaskGroupProgress({
         <Users className="size-3.5" aria-hidden />
         {t("tasks.groups.allMembers", { count: total })}
       </span>
-      <span
-        role="progressbar"
-        aria-label={t("tasks.groups.progress", { done, total })}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={done}
-        data-testid="task-group-progress"
-        data-done={done}
-        data-total={total}
-        className={cn(
-          "relative inline-block h-1.5 shrink-0 overflow-hidden rounded-full bg-muted",
-          compact ? "w-12" : "w-20",
-        )}
-      >
+      {bar && (
         <span
-          className="absolute inset-y-0 left-0 rounded-full bg-primary"
-          style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }}
-        />
-      </span>
+          role="progressbar"
+          aria-label={t("tasks.groups.progress", { done, total })}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={done}
+          data-testid="task-group-progress"
+          data-done={done}
+          data-total={total}
+          className={cn(
+            "relative inline-block h-1.5 shrink-0 overflow-hidden rounded-full bg-muted",
+            compact ? "w-12" : "w-20",
+          )}
+        >
+          <span
+            className="absolute inset-y-0 left-0 rounded-full bg-primary"
+            style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }}
+          />
+        </span>
+      )}
       <span
         className="min-w-0 truncate text-xs text-muted-foreground dark:text-inherit"
         data-testid="task-group-counts"
