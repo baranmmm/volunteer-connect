@@ -24,6 +24,11 @@ export function notificationText(n: Notification, t: TFunction, lang: Lang = cur
           : "notifications.kinds.review_waiting_branches";
     return t(key, { count: p.total ?? 0, branches: branchList(branches, lang) });
   }
+  if (n.kind === "role_changed")
+    return t("notifications.kinds.role_changed", {
+      role: t(`common.roles.${p.role ?? "follower"}`, { defaultValue: p.role ?? "" }),
+      branch: p.branch ?? n.title,
+    });
   if (n.kind === "email_budget_warning")
     return t("notifications.kinds.email_budget_warning", {
       sent: p.sent ?? 0,

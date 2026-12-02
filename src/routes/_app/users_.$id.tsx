@@ -65,7 +65,8 @@ function UserDetails() {
   const nc = isNationalCoordinator(roles);
   const director = canEditRoleOrBranch(profile?.status, roles) || nc;
   const manager = isManager || nc;
-  // Branch Managers switch a member of their branch between Volunteer and Trustee (set_user_role checks it again).
+  // Branch Managers choose Follower, Volunteer or Trustee for the people of their branch, followers included
+  // (set_user_role checks it again).
   const branchManager =
     !director && profile?.status === "active" && roles.includes("branch_manager");
   const members = useQuery({
@@ -131,9 +132,13 @@ function UserDetails() {
   const block = deleteBlockReason(m.status);
   const branchOptions = (branches.data ?? []).map((b) => ({ value: b.id, label: b.name }));
   const targetRole = primaryRole(m.roles);
-  const switchable = targetRole === "volunteer" || targetRole === "trustee";
+  const switchable =
+    targetRole === "follower" || targetRole === "volunteer" || targetRole === "trustee";
   const canChangeRole = director || (branchManager && switchable);
+  // A follower seen by a Branch Manager: only the role can change (status, delete and history are for members).
+  const bmFollower = branchManager && targetRole === "follower";
   const roleOptions = [
+    ...(branchManager ? [{ value: "follower", label: t("common.roles.follower") }] : []),
     { value: "volunteer", label: t("common.roles.volunteer") },
     { value: "trustee", label: t("common.roles.trustee") },
     ...(director ? [{ value: "branch_manager", label: t("common.roles.branch_manager") }] : []),
@@ -166,6 +171,7 @@ function UserDetails() {
     try {
       if (edit === "role") {
         if (
+          value !== "follower" &&
           value !== "volunteer" &&
           value !== "trustee" &&
           value !== "branch_manager" &&
@@ -242,7 +248,7 @@ function UserDetails() {
           {t("userDetails.actions")}
         </h2>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
-          {m.status === "pending" && (
+          {m.status === "pending" && !bmFollower && (
             <>
               <Button
                 data-testid="user-details-approve-button"
@@ -265,15 +271,17 @@ function UserDetails() {
               </Button>
             </>
           )}
-          <Button
-            variant="outline"
-            className="h-11"
-            data-testid="user-details-history-button"
-            onClick={() => setHistoryOpen(true)}
-          >
-            <History className="mr-2 h-4 w-4" />
-            {t("userDetails.history")}
-          </Button>
+          {!bmFollower && (
+            <Button
+              variant="outline"
+              className="h-11"
+              data-testid="user-details-history-button"
+              onClick={() => setHistoryOpen(true)}
+            >
+              <History className="mr-2 h-4 w-4" />
+              {t("userDetails.history")}
+            </Button>
+          )}
           {canChangeRole && (
             <Button
               variant="outline"
@@ -308,52 +316,54 @@ function UserDetails() {
               )}
             </>
           )}
-          <div className="flex flex-col gap-2 border-t pt-3 sm:ml-2 sm:flex-row sm:items-start sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-            {m.status === "active" && (
-              <Button
-                variant="outline"
-                className="h-11 border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
-                disabled={busy}
-                data-testid="user-details-deactivate-button"
-                onClick={() => changeStatus("inactive", t("userDetails.deactivated"))}
-              >
-                {t("userDetails.deactivate")}
-              </Button>
-            )}
-            {m.status === "inactive" && (
-              <Button
-                variant="outline"
-                className="h-11"
-                disabled={busy}
-                data-testid="user-details-reactivate-button"
-                onClick={() => changeStatus("active", t("userDetails.reactivated"))}
-              >
-                {t("userDetails.reactivate")}
-              </Button>
-            )}
-            <div className="flex flex-col gap-1">
-              <Button
-                variant="destructive"
-                className="h-11"
-                disabled={!!block}
-                aria-describedby={block ? "delete-hint" : undefined}
-                data-testid="user-details-delete-button"
-                onClick={() => setDeleting(true)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                {t("userDetails.deleteUser")}
-              </Button>
-              {block && (
-                <p
-                  data-testid="user-details-delete-hint"
-                  id="delete-hint"
-                  className="text-xs text-muted-foreground"
+          {!bmFollower && (
+            <div className="flex flex-col gap-2 border-t pt-3 sm:ml-2 sm:flex-row sm:items-start sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+              {m.status === "active" && (
+                <Button
+                  variant="outline"
+                  className="h-11 border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  disabled={busy}
+                  data-testid="user-details-deactivate-button"
+                  onClick={() => changeStatus("inactive", t("userDetails.deactivated"))}
                 >
-                  {t("userDetails.deactivateFirst")}
-                </p>
+                  {t("userDetails.deactivate")}
+                </Button>
               )}
+              {m.status === "inactive" && (
+                <Button
+                  variant="outline"
+                  className="h-11"
+                  disabled={busy}
+                  data-testid="user-details-reactivate-button"
+                  onClick={() => changeStatus("active", t("userDetails.reactivated"))}
+                >
+                  {t("userDetails.reactivate")}
+                </Button>
+              )}
+              <div className="flex flex-col gap-1">
+                <Button
+                  variant="destructive"
+                  className="h-11"
+                  disabled={!!block}
+                  aria-describedby={block ? "delete-hint" : undefined}
+                  data-testid="user-details-delete-button"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  {t("userDetails.deleteUser")}
+                </Button>
+                {block && (
+                  <p
+                    data-testid="user-details-delete-hint"
+                    id="delete-hint"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {t("userDetails.deactivateFirst")}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 

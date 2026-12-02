@@ -1006,6 +1006,14 @@ const DIGEST_LINES: Record<string, { en: [string, string]; tr: string }> = {
     en: ["{n} volunteer application declined", "{n} volunteer applications declined"],
     tr: "{n} gönüllü başvurusu reddedildi",
   },
+  member_joined: {
+    en: ["{n} person joined your branch", "{n} people joined your branch"],
+    tr: "Şubenize {n} kişi katıldı",
+  },
+  role_changed: {
+    en: ["{n} change to your role", "{n} changes to your role"],
+    tr: "Rolünüzde {n} değişiklik",
+  },
 };
 const DIGEST_OTHER = {
   en: ["{n} other update", "{n} other updates"] as [string, string],

@@ -171,7 +171,8 @@
     "viewDetails": "Ayrıntıları görün",
     "viewDetailsFor": "{{name}} için ayrıntıları görün",
     "volunteerCounts": "Şubelere göre gönüllüler",
-    "branchCount": "{{branch}} ({{region}}): {{volunteers}} gönüllü, {{trustees}} mütevelli, {{followers}} takipçi"
+    "branchCount": "{{branch}} ({{region}}): {{volunteers}} gönüllü, {{trustees}} mütevelli, {{followers}} takipçi",
+    "newBadge": "Yeni"
   },
   "userDetails": {
     "confirmEventTitle": "Onaylamak için etkinlik başlığını yazın: {{title}}",
@@ -437,7 +438,9 @@
     "taskGroupLastMember": "Bir görev grubunda en az bir üye olmalı. Bunun yerine grubu silin.",
     "carryOverItem": "Bu gündem maddesi artık aktarılamıyor. Sayfayı yenileyip tekrar deneyin.",
     "chooseVolunteerOrTrustee": "Gönüllü veya Mütevelli seç.",
-    "trusteeSwitchOnly": "Şube Yöneticileri üyeleri yalnızca Gönüllü ve Mütevelli arasında değiştirebilir."
+    "trusteeSwitchOnly": "Şube Yöneticileri üyeleri yalnızca Gönüllü ve Mütevelli arasında değiştirebilir.",
+    "bmRoleChoice": "Şube Yöneticileri Takipçi, Gönüllü veya Mütevelli rolünü seçebilir.",
+    "volunteerNoteTooLong": "Not en fazla 500 karakter olabilir."
   },
   "events": {
     "title": "Takvim ve Etkinlikler",
@@ -1135,7 +1138,14 @@
     "stripPending": "Gönüllülük başvurun onay bekliyor",
     "stripDeclined": "{{branch}} şubesine gönüllülük başvurun onaylanmadı.",
     "approveAs": "Şu rolle onayla",
-    "approvedTrustee": "Başvuru onaylandı: başvuran artık mütevelli."
+    "approvedTrustee": "Başvuru onaylandı: başvuran artık mütevelli.",
+    "requestSent": "İstek gönderildi, Şube Yöneticiniz size dönüş yapacak.",
+    "requestCancelled": "İstek iptal edildi.",
+    "cancelRequest": "İsteği iptal et",
+    "requestSentToast": "İstek gönderildi.",
+    "noteLabel": "Kısa bir not (isteğe bağlı)",
+    "noteHelp": "{{count}} karakter kaldı",
+    "iWouldLikeToVolunteer": "Gönüllü olmak istiyorum"
   },
   "donate": {
     "title": "Çalışmalarımızı destekleyin",
@@ -1617,7 +1627,9 @@
       "media_download_approved_one": "{{actor}} indirme isteğinizi onayladı ({{count}} fotoğraf). Bağlantı 24 saat geçerli.",
       "media_download_approved_other": "{{actor}} indirme isteğinizi onayladı ({{count}} fotoğraf). Bağlantı 24 saat geçerli.",
       "media_download_declined": "{{actor}} indirme isteğinizi reddetti. Gerekçe: {{reason}}",
-      "media_photo_nudge": "“{{title}}” fotoğraflarınızı paylaşın"
+      "media_photo_nudge": "“{{title}}” fotoğraflarınızı paylaşın",
+      "member_joined": "{{title}} {{branch}} şubesine katıldı. Rolünü seçin.",
+      "role_changed": "{{branch}} şubesindeki rolünüz artık {{role}}."
     },
     "taskStatus": {
       "todo": "Yapılacak",
@@ -2379,7 +2391,9 @@
       "media_upload_declined": "İsteğiniz yanıtlandı",
       "media_download_approved": "İsteğiniz yanıtlandı",
       "media_download_declined": "İsteğiniz yanıtlandı",
-      "media_photo_nudge": "Dünkü etkinlikten fotoğraflarınızı paylaşın"
+      "media_photo_nudge": "Dünkü etkinlikten fotoğraflarınızı paylaşın",
+      "member_joined": "Şubenize biri katıldı",
+      "role_changed": "Rolünüz değişti"
     },
     "bodies": {
       "default": "Görmek için Gönüllü Merkezi'ni açın.",

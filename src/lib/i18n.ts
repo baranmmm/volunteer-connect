@@ -313,6 +313,9 @@ const ERROR_KEYS: Record<string, string> = {
   "Not signed in": "errors.notSignedIn",
   "Only active Regional Directors can change roles": "errors.directorOnlyRoles",
   "Branch Managers can only switch between Volunteer and Trustee": "errors.trusteeSwitchOnly",
+  // 20261223090000: Branch Managers choose Follower, Volunteer or Trustee; the one-step volunteer note.
+  "Branch Managers can choose Follower, Volunteer or Trustee": "errors.bmRoleChoice",
+  "The note can be at most 500 characters": "errors.volunteerNoteTooLong",
   "Choose Volunteer or Trustee": "errors.chooseVolunteerOrTrustee",
   "Only active Regional Directors can move users": "errors.directorOnlyMove",
   "Profile not found": "errors.profileNotFound",

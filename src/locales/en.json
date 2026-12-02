@@ -171,7 +171,8 @@
     "viewDetails": "View details",
     "viewDetailsFor": "View details for {{name}}",
     "volunteerCounts": "Volunteers by branch",
-    "branchCount": "{{branch}} ({{region}}): {{volunteers}} volunteers, {{trustees}} trustees, {{followers}} followers"
+    "branchCount": "{{branch}} ({{region}}): {{volunteers}} volunteers, {{trustees}} trustees, {{followers}} followers",
+    "newBadge": "New"
   },
   "userDetails": {
     "confirmEventTitle": "Type the event title to confirm: {{title}}",
@@ -437,7 +438,9 @@
     "taskGroupLastMember": "A task group needs at least one member. Delete the group instead.",
     "carryOverItem": "This agenda item can no longer be carried over. Reload and try again.",
     "chooseVolunteerOrTrustee": "Choose Volunteer or Trustee.",
-    "trusteeSwitchOnly": "Branch Managers can only switch members between Volunteer and Trustee."
+    "trusteeSwitchOnly": "Branch Managers can only switch members between Volunteer and Trustee.",
+    "bmRoleChoice": "Branch Managers can choose Follower, Volunteer or Trustee.",
+    "volunteerNoteTooLong": "The note can be at most 500 characters."
   },
   "events": {
     "title": "Calendar & Events",
@@ -1135,7 +1138,14 @@
     "stripPending": "Your volunteer application is waiting for approval",
     "stripDeclined": "Your volunteer application to {{branch}} was not approved.",
     "approveAs": "Approve as",
-    "approvedTrustee": "Application approved: the applicant is now a trustee."
+    "approvedTrustee": "Application approved: the applicant is now a trustee.",
+    "requestSent": "Request sent, your Branch Manager will get back to you.",
+    "requestCancelled": "Request cancelled.",
+    "cancelRequest": "Cancel request",
+    "requestSentToast": "Request sent.",
+    "noteLabel": "A short note (optional)",
+    "noteHelp": "{{count}} characters left",
+    "iWouldLikeToVolunteer": "I'd like to volunteer"
   },
   "donate": {
     "title": "Support our work",
@@ -1617,7 +1627,9 @@
       "media_download_approved_one": "{{actor}} approved your download request ({{count}} photo). The link works for 24 hours.",
       "media_download_approved_other": "{{actor}} approved your download request ({{count}} photos). The link works for 24 hours.",
       "media_download_declined": "{{actor}} declined your download request. Reason: {{reason}}",
-      "media_photo_nudge": "Share your photos from “{{title}}”"
+      "media_photo_nudge": "Share your photos from “{{title}}”",
+      "member_joined": "{{title}} joined {{branch}}. Choose their role.",
+      "role_changed": "Your role in {{branch}} is now {{role}}."
     },
     "taskStatus": {
       "todo": "To do",
@@ -2379,7 +2391,9 @@
       "media_upload_declined": "Your request has been answered",
       "media_download_approved": "Your request has been answered",
       "media_download_declined": "Your request has been answered",
-      "media_photo_nudge": "Share your photos from yesterday's event"
+      "media_photo_nudge": "Share your photos from yesterday's event",
+      "member_joined": "Someone joined your branch",
+      "role_changed": "Your role has changed"
     },
     "bodies": {
       "default": "Open the Volunteer Hub to see it.",

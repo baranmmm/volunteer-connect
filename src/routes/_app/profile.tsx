@@ -8,8 +8,14 @@ import { primaryRole, isFollowerRoles, isNationalCoordinator } from "@/lib/roles
 import { FollowedBranches } from "@/components/app/FollowedBranches";
 import { useFollowedBranches } from "@/lib/followed-branches";
 import { branchList } from "@/lib/notification-text";
-import { useMyApplications } from "@/lib/volunteer-applications";
-import { VolunteerApplicationForm } from "@/components/requests/VolunteerApplications";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  VOLUNTEER_NOTE_MAX,
+  requestToVolunteer,
+  useMyApplications,
+  withdrawApplication,
+} from "@/lib/volunteer-applications";
+import { Textarea } from "@/components/ui/textarea";
 import { MfaSetup, useMfaStatus } from "@/components/app/MfaGate";
 import { useTranslation } from "react-i18next";
 import { formatDate, isLang, setLanguage, translateError, type Lang } from "@/lib/i18n";
@@ -103,6 +109,11 @@ function ProfilePage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">{t("profile.title")}</h1>
+      {follower && (
+        <ProfileVolunteerApplication
+          branches={(followed.data ?? []).map((b) => ({ id: b.branch_id, name: b.name }))}
+        />
+      )}
       <section className="max-w-xl space-y-2 rounded-2xl border bg-card p-6 shadow-soft">
         <Label htmlFor="language">{t("profile.language")}</Label>
         <Select value={i18n.language} onValueChange={changeLanguage}>
@@ -192,7 +203,6 @@ function ProfilePage() {
           {busy ? t("common.saving") : t("common.save")}
         </Button>
       </form>
-      {follower && <ProfileVolunteerApplication />}
       <ChangePassword />
       <FollowedBranches />
       {nc && (
@@ -275,44 +285,113 @@ function ProfilePage() {
   );
 }
 
-/** Followers: "Become a Dialogue Society volunteer" (the same form as the dashboard), or the open application. */
-function ProfileVolunteerApplication() {
+/**
+ * Followers: "Become a Dialogue Society volunteer" in one step: "I'd like to volunteer" with an optional short note,
+ * sent to the Branch Managers of a followed branch. While it waits: "Request sent" with Cancel. Approving it makes the
+ * follower a Volunteer; members never see this.
+ */
+function ProfileVolunteerApplication({ branches }: { branches: { id: string; name: string }[] }) {
   const { t } = useTranslation();
   const { session } = useAuth();
+  const qc = useQueryClient();
   const applications = useMyApplications(session?.user.id);
-  const [applying, setApplying] = useState(false);
+  const [note, setNote] = useState("");
+  const [branchId, setBranchId] = useState("");
+  const [busy, setBusy] = useState(false);
   if (applications.isLoading) return null;
-  const open = applications.data?.some((a) => a.status === "submitted");
+  const open = applications.data?.find((a) => a.status === "submitted");
+  const branch = branchId || branches[0]?.id || "";
+  async function act(run: () => Promise<unknown>, done: string) {
+    setBusy(true);
+    try {
+      await run();
+      toast.success(t(done));
+      setNote("");
+      await qc.invalidateQueries({ queryKey: ["my-volunteer-applications"] });
+    } catch (e) {
+      toast.error(translateError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section
       data-testid="profile-volunteer-application"
       aria-labelledby="profile-volunteer-h"
-      className="max-w-xl space-y-3 rounded-2xl border bg-card p-6 shadow-soft"
+      className="max-w-xl space-y-3 rounded-2xl border-2 border-primary/40 bg-card p-6 shadow-soft"
     >
       <h2 id="profile-volunteer-h" className="text-xl font-semibold">
         {t("applications.becomeVolunteer")}
       </h2>
       {open ? (
-        <p data-testid="profile-volunteer-application-pending" className="text-sm">
-          {t("applications.stripPending")}
-        </p>
-      ) : (
-        <>
-          <p className="text-sm text-muted-foreground">{t("applications.becomeVolunteerText")}</p>
+        <div className="space-y-3">
+          <p data-testid="profile-volunteer-application-pending" className="text-sm">
+            {t("applications.requestSent")}
+          </p>
           <Button
-            data-testid="profile-become-volunteer"
+            data-testid="profile-volunteer-cancel"
+            variant="outline"
             className="h-11 rounded-xl"
-            onClick={() => setApplying(true)}
+            disabled={busy}
+            onClick={() =>
+              void act(() => withdrawApplication(open.id), "applications.requestCancelled")
+            }
           >
-            {t("applications.becomeVolunteer")}
+            {t("applications.cancelRequest")}
           </Button>
-        </>
-      )}
-      {applying && (
-        <VolunteerApplicationForm
-          onClose={() => setApplying(false)}
-          onSaved={() => setApplying(false)}
-        />
+        </div>
+      ) : (
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!branch) return;
+            void act(() => requestToVolunteer(branch, note), "applications.requestSentToast");
+          }}
+        >
+          <p className="text-sm text-muted-foreground">{t("applications.becomeVolunteerText")}</p>
+          {branches.length > 1 && (
+            <div className="space-y-2">
+              <Label htmlFor="profile-volunteer-branch">{t("applications.fields.branch")}</Label>
+              <select
+                id="profile-volunteer-branch"
+                data-testid="profile-volunteer-branch"
+                value={branch}
+                onChange={(e) => setBranchId(e.target.value)}
+                className="h-11 w-full rounded-xl border border-input bg-card px-3 text-base"
+              >
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="profile-volunteer-note">{t("applications.noteLabel")}</Label>
+            <Textarea
+              id="profile-volunteer-note"
+              data-testid="profile-volunteer-note"
+              value={note}
+              maxLength={VOLUNTEER_NOTE_MAX}
+              rows={3}
+              aria-describedby="profile-volunteer-note-help"
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <p id="profile-volunteer-note-help" className="text-xs text-muted-foreground">
+              {t("applications.noteHelp", { count: VOLUNTEER_NOTE_MAX - note.length })}
+            </p>
+          </div>
+          <Button
+            type="submit"
+            data-testid="profile-become-volunteer"
+            className="h-11 w-full rounded-xl sm:w-auto"
+            disabled={busy || !branch}
+          >
+            {t("applications.iWouldLikeToVolunteer")}
+          </Button>
+        </form>
       )}
     </section>
   );

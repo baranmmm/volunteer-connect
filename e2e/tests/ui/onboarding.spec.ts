@@ -101,7 +101,7 @@ test.describe("Sign-in and join pages", () => {
 });
 
 test.describe("Follower onboarding", () => {
-  test("welcome once, then the strip; applying from the strip needs the answers; a decline shows the manager's note; profile explains the role", async ({ freshUser, freshBranch, pageAs }) => {
+  test("welcome once, then the strip; the strip leads to the one-step request on the profile; a decline shows the manager's note; profile explains the role", async ({ freshUser, freshBranch, pageAs }) => {
     const branch = await freshBranch("welcome");
     const name = await branchName(branch);
     const manager = await freshUser({ role: "branch_manager", branch });
@@ -124,19 +124,17 @@ test.describe("Follower onboarding", () => {
 
     await page.goto("/dashboard");
     await page.getByTestId("dashboard-follower-strip-apply").click({ timeout: APP_LOAD_TIMEOUT });
-    const form = page.getByTestId("volunteer-application-form");
-    await form.getByTestId("volunteer-application-submit").click();
-    for (const field of ["help", "time", "commitment"]) await expect(form.getByTestId(`volunteer-form-${field}-error`)).toBeVisible();
-    await form.getByTestId("volunteer-form-help").fill(HELP);
-    await form.getByTestId("volunteer-form-time-few_hours_month").check();
-    await form.getByTestId("volunteer-form-commitment").click();
-    await form.getByTestId("volunteer-application-submit").click();
+    await expect(page).toHaveURL(/\/profile$/);
+    // No required questions: an optional note and one button.
+    await page.getByTestId("profile-volunteer-note").fill(HELP, { timeout: APP_LOAD_TIMEOUT });
+    await page.getByTestId("profile-become-volunteer").click();
     await expect(page.getByTestId("toast-success").last()).toBeVisible();
-    await expect(page.getByTestId("dashboard-follower-strip-pending")).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("dashboard-follower-strip-pending")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await expect(page.getByTestId("dashboard-follower-strip-apply")).toHaveCount(0);
 
     const { data: app } = await adminClient().from("volunteer_applications").select("id, motivation, time_commitment").eq("user_id", follower.id).single();
-    expect(app).toMatchObject({ motivation: HELP, time_commitment: "few_hours_month" });
+    expect(app).toMatchObject({ motivation: HELP, time_commitment: null });
     const reason = "We have no open places this term, please apply again later.";
     expect((await rpcAs(manager.email, "decline_volunteer_application", { p_id: (app as { id: string }).id, p_reason: reason })).error).toBeNull();
     await page.reload();
