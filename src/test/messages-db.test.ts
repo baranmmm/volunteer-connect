@@ -830,11 +830,23 @@ describe("notices", () => {
       await as(ids.v2);
       await db.query("SELECT public.set_notification_setting('message', false, NULL)");
       await db.query("SELECT public.set_notification_push('message', false)");
+      const settings = await one<{
+        types: { type: string; enabled: boolean; push: boolean; email_timing: string }[];
+      }>("SELECT public.get_notification_settings() v");
+      expect(settings.types.find((x) => x.type === "message")).toMatchObject({
+        enabled: false,
+        push: false,
+        email_timing: "digest",
+      });
       await as(ids.v1);
       await start([ids.v2], "Hi");
       expect(await notices(ids.v2)).toEqual([]);
       await as(ids.v2);
       expect((await counts()).unread).toBe(1); // the Messages icon still counts it
+      await as(null);
+      expect(await one("SELECT public.notice_email_unsubscribe($1,'message') v", [ids.v2])).toBe(
+        "unsubscribed",
+      );
     }));
 });
 

@@ -1081,6 +1081,38 @@ BEGIN
   END IF;
 END $function$;
 
+-- Profile > Notifications lists "message"; the daily summary's "Stop these emails" link works for it.
+CREATE OR REPLACE FUNCTION public.get_notification_settings()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.has_accepted_privacy_notice() THEN RETURN NULL; END IF;
+  RETURN jsonb_build_object(
+    'task_reminder_emails', public.wants_task_reminder_emails(auth.uid()),
+    'types', (SELECT jsonb_agg(public.notification_setting(auth.uid(), t) || jsonb_build_object('type', t,
+        'locked', public.notification_type_locked(t), 'email_timing', public.notification_email_timing(t)) ORDER BY o)
+      FROM unnest(ARRAY['task_assigned', 'mention', 'review', 'task_status', 'task_note', 'task_reminder', 'meeting', 'request_decided', 'media', 'message'])
+        WITH ORDINALITY AS x(t, o)));
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.notice_email_unsubscribe(p_user uuid, p_type text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF p_user IS NULL OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = p_user AND deleted_at IS NULL)
+    OR p_type NOT IN ('task_assigned', 'mention', 'review', 'task_status', 'task_note', 'task_reminder', 'meeting', 'request_decided', 'media', 'message') THEN
+    RETURN 'invalid';
+  END IF;
+  PERFORM public.notification_email_set(p_user, p_type, false);
+  RETURN 'unsubscribed';
+END $function$;
+
 -- Push: the sender's name for message notices (read at send time; never for a deleted account), never the text.
 DROP FUNCTION public.claim_push_batch(integer);
 CREATE FUNCTION public.claim_push_batch(p_max integer DEFAULT 50)
