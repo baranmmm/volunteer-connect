@@ -82,9 +82,9 @@ beforeAll(async () => {
   const members = [ids.rd, ids.bm1, ids.vol1, ids.vol1b];
   await db.exec(`INSERT INTO regions(id,name) VALUES ('${ids.region}','Region');
     INSERT INTO branches(id,name,region_id) VALUES ('${ids.b1}','Riverside','${ids.region}');
-    INSERT INTO auth.users(id, raw_user_meta_data) SELECT x, jsonb_build_object('full_name','Person '||left(x::text,2),'privacy_notice_version','1.7')
+    INSERT INTO auth.users(id, raw_user_meta_data) SELECT x, jsonb_build_object('full_name','Person '||left(x::text,2),'privacy_notice_version','1.8')
       FROM unnest(ARRAY['${members.join("','")}']::uuid[]) x;
-    INSERT INTO auth.users(id, raw_user_meta_data) VALUES ('${ids.follower}', jsonb_build_object('full_name','Follower','privacy_notice_version','1.7','follower',true,'branch_id','${ids.b1}'));
+    INSERT INTO auth.users(id, raw_user_meta_data) VALUES ('${ids.follower}', jsonb_build_object('full_name','Follower','privacy_notice_version','1.8','follower',true,'branch_id','${ids.b1}'));
     UPDATE profiles SET status='active';
     UPDATE profiles SET branch_id='${ids.b1}' WHERE id IN ('${ids.bm1}','${ids.vol1}','${ids.vol1b}');
     UPDATE profiles SET branch_id=NULL WHERE id = '${ids.rd}';
@@ -145,12 +145,12 @@ const outbox = async (user: string, template?: string) => {
 };
 
 describe("settings: in-app on/off, email on/off", () => {
-  it("every email is on by default for every role (except the 'media' nudge, 20261217090000); locked types stay on in the app; delivery is no longer a choice", () =>
+  it("every email is on by default for every role (except the 'media' nudge, 20261217090000; 'message' follows 'request_decided', 20261228090000); locked types stay on in the app; delivery is no longer a choice", () =>
     tx(async () => {
       for (const user of [ids.bm1, ids.vol1]) {
         const s = await settings(user);
-        expect(s.map((x) => x.email)).toEqual([...Array(8).fill(true), false]);
-        expect(s.map((x) => x.enabled)).toEqual(Array(9).fill(true));
+        expect(s.map((x) => x.email)).toEqual([...Array(8).fill(true), false, true]);
+        expect(s.map((x) => x.enabled)).toEqual(Array(10).fill(true));
       }
       const s = await settings(ids.bm1);
       expect(Object.fromEntries(s.map((x) => [x.type, x.email_timing]))).toEqual({
@@ -163,6 +163,7 @@ describe("settings: in-app on/off, email on/off", () => {
         meeting: "mixed",
         request_decided: "digest",
         media: "digest",
+        message: "digest",
       });
       expect(s.find((x) => x.type === "task_assigned")).toMatchObject({ locked: true });
       await as(ids.bm1);
@@ -461,7 +462,7 @@ describe("sending order, the Auth reserve and the 250 warning", () => {
     tx(async () => {
       await as(null);
       const nc = id(14);
-      await db.exec(`INSERT INTO auth.users(id, raw_user_meta_data) VALUES ('${nc}', jsonb_build_object('full_name','Coordinator','privacy_notice_version','1.7'));
+      await db.exec(`INSERT INTO auth.users(id, raw_user_meta_data) VALUES ('${nc}', jsonb_build_object('full_name','Coordinator','privacy_notice_version','1.8'));
         UPDATE profiles SET status='active', branch_id=NULL WHERE id='${nc}';
         UPDATE user_roles SET role='national_coordinator' WHERE user_id='${nc}';`);
       const warned = () =>

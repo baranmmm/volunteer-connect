@@ -1,6 +1,6 @@
 # Privacy Notice: Dialogue Society Volunteer Hub
 
-Version 1.7 · 27 November 2026
+Version 1.8 · 3 December 2026
 
 This notice explains what personal information the Dialogue Society Volunteer Hub collects, why we use it, who can see it and what rights you have. You need to read it before creating an account.
 
@@ -26,6 +26,7 @@ The Volunteer Hub is run by the Dialogue Society, a registered charity in Englan
 | Tasks you create or are assigned to, their status and due dates, notes you write on them and the people you mention, and your reminder settings | When you or a manager create or update a task, or when you add a note |
 | Meetings you create or are invited to, agendas, decisions and files added to them | When you or a manager organise a meeting |
 | Requests you send for a task or a meeting, and the reply | When you send or answer such a request |
+| Messages you send in Messages, to other members or to your branch through Contact us, the people you block, and any message you report with your note | When you send a message, block someone or report a message |
 | Notices about these (for example "X assigned you a task" or "X mentioned you in a note") | When they happen |
 | Push notifications (optional): if you turn them on, we store a technical address for each of your devices so we can send notifications to it. It is deleted when you turn push off, sign out on that device, or delete your account. | When you turn on push notifications on a device |
 | A record of important changes (for example role changes and deletions) | When those changes happen, for security and accountability |
@@ -36,7 +37,7 @@ We do not collect special category data (such as health, religion or ethnicity) 
 
 We use your information to run our volunteering activities: organising events, managing registrations and waiting lists, coordinating branches and regions, and keeping the Hub secure. Our lawful basis is our legitimate interests in running our charity's volunteer programme. You can object at any time (see Your rights). If you follow a branch, we use this to show you its events.
 
-We use tasks, meetings and notices to coordinate volunteering in your branch and region. If reminders are turned on for a task assigned to you, we remind you in the Hub and, unless you turn it off in your profile, by email.
+We use tasks, meetings and notices to coordinate volunteering in your branch and region. We use Messages so members of a branch can talk to each other and so managers can answer questions sent through Contact us. Our lawful basis for this is also our legitimate interests. Message notifications show the sender's name but never the message text. If reminders are turned on for a task assigned to you, we remind you in the Hub and, unless you turn it off in your profile, by email.
 
 One thing is optional and is only used with your consent, which you can withdraw at any time in your profile: sending you occasional updates by email.
 
@@ -60,6 +61,9 @@ We take photos at Dialogue Society events and activities. These photos may be sh
 | Trustees of your branch | Your branch's activity: its events, branch tasks (including who they are assigned to and the notes on them), the branch's meetings with their agenda, decisions and files, and the names of the branch members shown there. Trustees can see this but cannot change it. |
 | The people invited to a meeting, its organiser and the managers of its branch or region | That meeting (also in the calendar), its invitees, agenda, decisions and files. Nobody else sees it. |
 | National Coordinators | National tasks and meetings only; they never see volunteers' names |
+| The people in a conversation | Its messages. Only the people in a conversation can read it: managers cannot read other members' messages. |
+| The managers who answer your branch's Contact us messages | The messages you send through Contact us and your email address |
+| The managers who review reports (your branch's Branch Managers; if needed, your Regional Director or the National Coordinators) | Only a message someone reported, with who sent it and the reporter's note. They cannot read the rest of the conversation. |
 | Nobody else in the Hub | Your email address and phone number |
 
 Public events are also shown on our website without signing in. No information about members, attendees or event contacts is shown there, and online meeting links are only visible to signed-in members.
@@ -71,6 +75,10 @@ We do not sell your information or share it for marketing. We use these service 
 - Your account stays active while you volunteer with us. If you stop volunteering, you can delete your account in your Profile, or ask us to.
 - Anything deleted in the Hub (events, requests, accounts) stays in the Recycle Bin for 30 days so it can be restored by mistake, then is permanently removed.
 - Deleted tasks and meetings stay in the Recycle Bin for 30 days, then are removed with their notes and files.
+- Messages: a conversation with no new message for 24 months is deleted. A message you delete is removed straight away and shows as "Message deleted". Deleting a conversation hides it only for you; it is erased once everyone in it has deleted or left it. Contact us conversations follow the same 24-month rule, also when nobody has deleted them; Contact us messages deleted by a branch team stay in the Recycle Bin for 30 days.
+- A reported message is kept with the report for 24 months, even if it is later deleted from the conversation.
+- We keep the list of people you block until you unblock them or delete your account.
+- If you delete your account, messages you sent stay in conversations so the others can still follow them, shown as from "Deleted user".
 - Photos in the Media area stay until a manager deletes them or someone asks us to remove a photo of them. Photos in an upload request that are not approved are deleted straight away.
 - If you ask us to erase your account, it is scheduled for erasure and cannot be restored. Your name and contact details are removed; event numbers stay as anonymous counts.
 - Past event records are kept only as long as needed for reporting, then anonymised.
