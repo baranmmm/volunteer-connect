@@ -2834,7 +2834,8 @@
       "core": "Yalnızca çekirdek ekip",
       "coreHint": "Yalnızca çekirdek ekip üyeleri davet edilebilir. Kararları ve görevleri çekirdek ekipte, şubenin mütevellilerinde ve yöneticilerde kalır.",
       "coreNotAllowed": "Yalnızca çekirdek ekip üyeleri ve yöneticiler yalnızca çekirdek ekibe açık toplantı düzenleyebilir.",
-      "pickerHint": "Yalnızca çekirdek ekibe açık bir toplantıya yalnızca çekirdek ekip üyeleri, mütevelliler ve yöneticiler davet edilebilir."
+      "pickerHint": "Yalnızca çekirdek ekibe açık bir toplantıya yalnızca çekirdek ekip üyeleri, mütevelliler ve yöneticiler davet edilebilir.",
+      "info": "Bu seçenekler hakkında"
     },
     "removeInvitees": {
       "title": "Çekirdek ekipte olmayan davetliler çıkarılsın mı?",

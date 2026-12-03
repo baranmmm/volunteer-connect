@@ -11,7 +11,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { MeetingAudience, MeetingNeedingAudience } from "@/lib/meetings";
 import { listMeetingsNeedingAudience, setMeetingAudience } from "@/lib/meetings.functions";
-import { ConfirmStep } from "./CoreTeamParts";
+import { AudienceSegments, ConfirmStep } from "./CoreTeamParts";
 
 /**
  * Managers (Branch Managers, Regional Directors): branch meetings made before "Who is it for?" existed. Until someone
@@ -112,6 +112,7 @@ export function MeetingAudienceBanner() {
             >
               <div className="min-w-0">
                 <Link
+                  id={`meetings-audience-row-title-${m.id}`}
                   to="/meetings/$id"
                   params={{ id: m.id }}
                   className="font-medium hover:text-primary [overflow-wrap:anywhere]"
@@ -124,27 +125,16 @@ export function MeetingAudienceBanner() {
                   {t("coreTeam.banner.counts", { invitees: m.invitee_count, tasks: m.task_count })}
                 </p>
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11"
-                  data-testid="meetings-audience-row-all"
+              <div className="shrink-0">
+                <AudienceSegments
+                  name={`meetings-audience-row-${m.id}`}
+                  testId="meetings-audience-row"
+                  value={null}
+                  coreAllowed
                   disabled={busy !== null}
-                  onClick={() => void choose(m, "all")}
-                >
-                  {t("coreTeam.audience.all")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11"
-                  data-testid="meetings-audience-row-core"
-                  disabled={busy !== null}
-                  onClick={() => void choose(m, "core")}
-                >
-                  {t("coreTeam.audience.core")}
-                </Button>
+                  labelledBy={`meetings-audience-row-title-${m.id}`}
+                  onChange={(audience) => void choose(m, audience)}
+                />
               </div>
             </li>
           ))}
