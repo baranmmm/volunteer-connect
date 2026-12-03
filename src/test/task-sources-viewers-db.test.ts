@@ -47,7 +47,7 @@ describe("task sources for everyone who can see the task", () => {
     const people = [ids.bm, ids.vol, ids.trustee, ids.other];
     await db.exec(`INSERT INTO regions(id,name) VALUES ('${ids.region}','Region');
       INSERT INTO branches(id,name,region_id) VALUES ('${ids.b1}','One','${ids.region}'),('${ids.b2}','Two','${ids.region}');
-      INSERT INTO auth.users(id, raw_user_meta_data) SELECT x, jsonb_build_object('full_name','Person '||left(x::text,2),'privacy_notice_version','1.7')
+      INSERT INTO auth.users(id, raw_user_meta_data) SELECT x, jsonb_build_object('full_name','Person '||left(x::text,2),'privacy_notice_version','1.8')
         FROM unnest(ARRAY['${people.join("','")}']::uuid[]) x;
       UPDATE profiles SET status='active';
       UPDATE profiles SET branch_id='${ids.b1}' WHERE id IN ('${ids.bm}','${ids.vol}','${ids.trustee}');
