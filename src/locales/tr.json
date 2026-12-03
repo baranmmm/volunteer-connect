@@ -45,6 +45,7 @@
   "navigation": {
     "main": "Ana menü",
     "dashboard": "Ana sayfa",
+    "events": "Etkinlikler",
     "calendar": "Takvim",
     "tasks": "Görevler",
     "meetings": "Toplantılar",
@@ -141,6 +142,7 @@
     "upcomingTitle": "Yaklaşan etkinlikler",
     "upcomingEmpty": "Yaklaşan etkinlik yok",
     "viewAll": "Tümünü gör",
+    "seeAllEvents": "Tüm etkinlikler",
     "draftsTitle": "Taslaklarınız",
     "editDraft": "Düzenle",
     "draftSaved": "{{date}} tarihinde kaydedildi",
@@ -1052,6 +1054,7 @@
   "publicEvents": {
     "title": "Etkinlikler",
     "intro": "Dialogue Society'nin yaklaşan herkese açık etkinlikleri. Şube veya bölge seçin ya da takvime abone olun.",
+    "introMember": "Görebildiğiniz yaklaşan etkinlikler: herkese açık etkinlikler ve şubelerinizin yalnızca üyelere açık etkinlikleri. Şube veya bölge seçin.",
     "privacyLink": "Gizlilik bildirimi",
     "filters": "Filtreler",
     "region": "Bölge",

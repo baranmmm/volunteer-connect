@@ -45,6 +45,7 @@
   "navigation": {
     "main": "Main",
     "dashboard": "Dashboard",
+    "events": "Events",
     "calendar": "Calendar",
     "tasks": "Tasks",
     "meetings": "Meetings",
@@ -141,6 +142,7 @@
     "upcomingTitle": "Upcoming events",
     "upcomingEmpty": "No upcoming events",
     "viewAll": "View all",
+    "seeAllEvents": "See all events",
     "draftsTitle": "Your drafts",
     "editDraft": "Edit",
     "draftSaved": "Saved {{date}}",
@@ -1052,6 +1054,7 @@
   "publicEvents": {
     "title": "Events",
     "intro": "Upcoming public events of the Dialogue Society. Choose branches or a region, or subscribe to the calendar.",
+    "introMember": "Upcoming events you can see: public events and the members-only events of your branches. Choose branches or a region.",
     "privacyLink": "Privacy notice",
     "filters": "Filters",
     "region": "Region",

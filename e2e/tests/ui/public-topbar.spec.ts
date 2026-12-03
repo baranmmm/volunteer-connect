@@ -130,11 +130,11 @@ test.describe("Public top bar (signed out)", () => {
 });
 
 test.describe("Public top bar (signed in)", () => {
-  test("members get Dashboard instead of Sign in and Join on /events and /privacy; an event page keeps the app shell", async ({ freshUser, freshEvent, pageAs }) => {
+  test("members get Dashboard instead of Sign in and Join on /privacy; /events and an event page are inside the app shell", async ({ freshUser, freshEvent, pageAs }) => {
     const manager = await freshUser({ role: "branch_manager" });
     const event = await freshEvent(manager, { label: "topbar-member", status: "published", startInMinutes: 120, audience: "public" });
     const page = await pageAs(await freshUser());
-    for (const [path, ready] of [["/events", "public-events-page"], ["/privacy", "privacy-page"]] as const) {
+    for (const [path, ready] of [["/privacy", "privacy-page"]] as const) {
       await page.goto(path);
       await expect(page.getByTestId(ready)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
       const bar = page.getByTestId("public-topbar");
@@ -145,6 +145,11 @@ test.describe("Public top bar (signed in)", () => {
     }
     await page.getByTestId("public-topbar-dashboard").click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    // Signed in, /events is the browsing page inside the app shell: no public bar, hero or Join.
+    await page.goto("/events");
+    await expect(page.getByTestId("public-events-page")).toHaveAttribute("data-member", "true", { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("public-topbar")).toHaveCount(0);
+    await expect(page.getByTestId("landing-hero")).toHaveCount(0);
     // The member view of an event page is inside the app shell, without the public bar.
     await page.goto(`/events/${event.id}`);
     await expect(page.getByTestId("logo-home-link").filter({ visible: true })).toHaveAttribute("data-target", "/dashboard", { timeout: APP_LOAD_TIMEOUT });
