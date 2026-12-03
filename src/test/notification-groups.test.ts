@@ -183,30 +183,28 @@ describe("mobile bottom bar", () => {
     const { primary, more } = mobileNavFor(role);
     return { primary: primary.map((i) => i.to), firstMore: more[0]?.to };
   };
-  it("members: Dashboard · Events · Tasks · Media; Calendar first under More, then Meetings and Training", () => {
+  it("members: Dashboard · Calendar · Tasks · Media; under More, Meetings then Events then Training", () => {
     for (const role of ["volunteer", "trustee", "branch_manager", "regional_director"] as const) {
       expect(bar(role)).toEqual({
-        primary: ["/dashboard", "/events", "/tasks", "/media"],
-        firstMore: "/calendar",
+        primary: ["/dashboard", "/calendar", "/tasks", "/media"],
+        firstMore: "/meetings",
       });
       expect(
         mobileNavFor(role)
           .more.map((i) => i.to)
           .slice(0, 3),
-      ).toEqual(["/calendar", "/meetings", "/training"]);
+      ).toEqual(["/meetings", "/events", "/training"]);
     }
   });
-  it("National Coordinators: Meetings instead of Media; followers: Requests and Media", () => {
-    expect(bar("national_coordinator").primary).toEqual([
-      "/dashboard",
-      "/events",
-      "/tasks",
-      "/meetings",
-    ]);
+  it("National Coordinators: Meetings in the bar, Media under More; followers: Requests and Media, Events first under More", () => {
+    expect(bar("national_coordinator")).toEqual({
+      primary: ["/dashboard", "/calendar", "/tasks", "/meetings"],
+      firstMore: "/media",
+    });
     // Followers see the Media of the branches they follow (read-only): Media in the 4th slot.
     expect(bar("follower")).toEqual({
-      primary: ["/dashboard", "/events", "/requests", "/media"],
-      firstMore: "/calendar",
+      primary: ["/dashboard", "/calendar", "/requests", "/media"],
+      firstMore: "/events",
     });
   });
 });

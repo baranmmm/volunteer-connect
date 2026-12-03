@@ -22,7 +22,7 @@ test.describe("Events page signed in", () => {
 
     const page = await pageAs(volunteer);
     await page.goto("/dashboard");
-    // Events sits between Media and Training (phones: second in the bottom bar).
+    // Events sits between Media and Training (phones: under More, right below Meetings).
     const sidebar = new Sidebar(page, !!isMobile);
     if (!isMobile) {
       const links = page.getByTestId("app-sidebar").locator('a[data-testid^="nav-"]');
