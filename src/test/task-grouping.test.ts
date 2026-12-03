@@ -25,6 +25,7 @@ import {
   sourceDay,
   taskPlace,
   weekStart,
+  type TaskRowSort,
   type TaskSources,
 } from "@/lib/task-grouping";
 
