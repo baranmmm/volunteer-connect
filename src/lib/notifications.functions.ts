@@ -65,7 +65,15 @@ export const markNotificationsRead = createServerFn({ method: "POST" })
     z.object({
       id: z.string().uuid().optional(),
       entityType: z
-        .enum(["task", "meeting", "task_request", "meeting_request", "review", "digest"])
+        .enum([
+          "task",
+          "meeting",
+          "task_request",
+          "meeting_request",
+          "review",
+          "digest",
+          "contact_message",
+        ])
         .optional(),
       entityId: z.string().uuid().optional(),
     }),

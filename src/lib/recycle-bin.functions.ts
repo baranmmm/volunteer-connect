@@ -25,6 +25,7 @@ export const listRecycleBin = createServerFn({ method: "POST" })
         "region",
         "task",
         "meeting",
+        "contact_message",
       ]),
       search: z.string().max(200),
       offset: z.number().int().min(0).max(1000000),

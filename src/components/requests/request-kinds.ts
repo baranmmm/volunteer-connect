@@ -1,4 +1,12 @@
-import { CalendarDays, HandHeart, Images, ListChecks, Users2, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  HandHeart,
+  Images,
+  ListChecks,
+  MessageSquare,
+  Users2,
+  type LucideIcon,
+} from "lucide-react";
 import { isOpenRequest, type RequestStatus } from "@/lib/event-requests";
 
 /**
@@ -7,7 +15,7 @@ import { isOpenRequest, type RequestStatus } from "@/lib/event-requests";
  */
 /** volunteer: a follower's application to become a volunteer (the only kind available to followers). */
 export type RequestKind = {
-  id: "event" | "task" | "meeting" | "volunteer" | "media";
+  id: "event" | "task" | "meeting" | "volunteer" | "media" | "message";
   icon: LucideIcon;
   enabled: boolean;
 };
@@ -18,6 +26,8 @@ export const REQUEST_KINDS: RequestKind[] = [
   { id: "volunteer", icon: HandHeart, enabled: true },
   /** Photos for the branch's Media area (volunteers only; trustees and managers do not request uploads). */
   { id: "media", icon: Images, enabled: true },
+  /** Contact us: a message to a followed branch's team (followers; opens the Contact us page). */
+  { id: "message", icon: MessageSquare, enabled: true },
 ];
 
 export const REQUEST_LIST_FILTERS = ["all", "open", "decided"] as const;

@@ -12,13 +12,19 @@ export const recycleType = z.enum([
   "meeting",
   "task_file",
   "meeting_file",
+  "contact_message",
 ]);
 /**
  * Rows the database deletes and restores by itself (no files, no Auth account). Tasks, meetings and their files are
  * not: deleting one permanently can return stored file paths (bucket "task-files" / "meeting-files") that the server
  * removes first (20261224090000).
  */
-export const DATABASE_ONLY_TYPES = ["volunteer_application", "branch", "region"] as const;
+export const DATABASE_ONLY_TYPES = [
+  "volunteer_application",
+  "branch",
+  "region",
+  "contact_message",
+] as const;
 /** Types whose restore the database finishes by itself (their files stay in place while deleted). */
 export const RESTORED_IN_DATABASE = [
   ...DATABASE_ONLY_TYPES,

@@ -204,8 +204,13 @@ describe("mobile bottom bar", () => {
     // Followers: no Calendar (Events has List/Month); Requests in the bar (not again under More).
     expect(bar("follower")).toEqual({
       primary: ["/dashboard", "/events", "/media", "/requests"],
-      firstMore: "/profile",
+      firstMore: "/contact",
     });
-    expect(mobileNavFor("follower").more.map((i) => i.to)).toEqual(["/profile", "/donate"]);
+    // Contact us first under More, before Profile.
+    expect(mobileNavFor("follower").more.map((i) => i.to)).toEqual([
+      "/contact",
+      "/profile",
+      "/donate",
+    ]);
   });
 });

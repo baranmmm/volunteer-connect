@@ -124,6 +124,12 @@ export function formatDate(
 }
 
 const ERROR_KEYS: Record<string, string> = {
+  // Contact us (20261227090100_contact_messages.sql)
+  "Choose one of your branches": "contact.errors.branch",
+  "Subject is required (up to 120 characters)": "contact.errors.subject",
+  "Message is required (up to 2,000 characters)": "contact.errors.body",
+  "You can send up to 5 messages a day": "contact.errors.dailyLimit",
+  "You can send up to 30 replies a day": "contact.errors.replyLimit",
   // Core team and meeting audience (20261226090100_core_team_meeting_audience.sql)
   "Choose who the meeting is for": "errors.meetingAudienceRequired",
   "Only the Core team can hold a Core team only meeting": "errors.meetingCoreOnlyCreator",

@@ -134,6 +134,10 @@ export async function cleanupDeletedEvents(client: SupabaseClient<Database>, now
     const requests = await client.rpc("purge_expired_event_requests");
     if (requests.error) failed = true;
     else counts.requests += requests.data ?? 0;
+    // Contact us messages deleted more than 30 days ago (rows only; their thread goes with them).
+    const messages = await client.rpc("purge_expired_contact_messages");
+    if (messages.error) failed = true;
+    else counts.requests += messages.data ?? 0;
   } catch {
     failed = true;
   }

@@ -12,6 +12,7 @@ import {
   Ticket,
   Network,
   HeartHandshake,
+  MessageSquare,
   type LucideIcon,
 } from "lucide-react";
 import type { AppRole } from "@/lib/auth";
@@ -97,6 +98,15 @@ export const NAV_ITEMS: NavItem[] = [
     // Followers: their volunteer application. National Coordinators: task and meeting requests sent to them.
     roles: ["follower", ...MEMBERS],
   },
+  // Contact us (20261227090100): followers write to a branch team they follow; the thread continues in Requests.
+  // Sidebar: right after Requests. Phones: first under More (followers' bar ends with Requests).
+  {
+    to: "/contact",
+    testId: "nav-contact",
+    labelKey: "navigation.contact",
+    icon: MessageSquare,
+    roles: ["follower"],
+  },
   {
     to: "/users",
     testId: "nav-users",
@@ -129,7 +139,7 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 /**
- * The menu for a role (its highest one). Followers: Dashboard, Events, Media, Requests, Profile, Donate (Events right
+ * The menu for a role (its highest one). Followers: Dashboard, Events, Media, Requests, Contact us, Profile, Donate (Events right
  * after the Dashboard: it is their calendar too).
  */
 export function navItemsFor(role: AppRole) {
@@ -160,7 +170,7 @@ export const forbiddenItem = (role: AppRole, pathname: string) =>
 /**
  * The phone bottom bar (< 1024 px): the first four of these the role has, then "More" with the rest (in menu order:
  * members get Meetings, then Events, then Training). Members who see Media: Dashboard · Calendar · Tasks · Media.
- * Followers: Dashboard · Events · Media · Requests (Profile and Donate under More). National Coordinators (no branch
+ * Followers: Dashboard · Events · Media · Requests (Contact us, Profile and Donate under More). National Coordinators (no branch
  * gallery): Dashboard · Calendar · Tasks · Meetings.
  */
 export const MOBILE_PRIMARY = [

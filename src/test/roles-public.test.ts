@@ -99,9 +99,12 @@ describe("roles and menus", () => {
       "nav-events",
       "nav-media",
       "nav-requests",
+      "nav-contact",
       "nav-profile",
       "nav-donate",
     ]);
+    // Contact us is for followers only.
+    expect(navItemsFor("volunteer").map((i) => i.testId)).not.toContain("nav-contact");
     for (const path of [
       "/calendar",
       "/tasks",

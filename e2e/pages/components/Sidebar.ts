@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { APP_LOAD_TIMEOUT } from "../app";
 
-export type NavKey = "dashboard" | "events" | "calendar" | "tasks" | "meetings" | "media" | "training" | "approvals" | "my-requests" | "requests" | "users" | "regions" | "recycle-bin" | "profile" | "donate";
+export type NavKey = "dashboard" | "events" | "calendar" | "tasks" | "meetings" | "media" | "training" | "approvals" | "my-requests" | "requests" | "users" | "regions" | "recycle-bin" | "profile" | "donate" | "contact";
 /** Bottom-nav items on phones (members: Meetings, then Events, first under More); followers have Dashboard, Events,
  * Media and Requests there (no Calendar); National Coordinators (no branch gallery) keep Meetings instead of Media. */
 export const MOBILE_PRIMARY: NavKey[] = ["dashboard", "calendar", "tasks", "media"];

@@ -18,6 +18,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppApprovalsRouteImport } from './routes/_app/approvals'
 import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
+import { Route as AppContactRouteImport } from './routes/_app/contact'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDonateRouteImport } from './routes/_app/donate'
 import { Route as AppMediaRouteImport } from './routes/_app/media'
@@ -93,6 +94,11 @@ const AppApprovalsRoute = AppApprovalsRouteImport.update({
 const AppCalendarRoute = AppCalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppContactRoute = AppContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/approvals': typeof AppApprovalsRoute
   '/calendar': typeof AppCalendarRoute
+  '/contact': typeof AppContactRoute
   '/dashboard': typeof AppDashboardRoute
   '/donate': typeof AppDonateRoute
   '/media': typeof AppMediaRoute
@@ -309,6 +316,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/approvals': typeof AppApprovalsRoute
   '/calendar': typeof AppCalendarRoute
+  '/contact': typeof AppContactRoute
   '/dashboard': typeof AppDashboardRoute
   '/donate': typeof AppDonateRoute
   '/media': typeof AppMediaRoute
@@ -353,6 +361,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/approvals': typeof AppApprovalsRoute
   '/_app/calendar': typeof AppCalendarRoute
+  '/_app/contact': typeof AppContactRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/donate': typeof AppDonateRoute
   '/_app/media': typeof AppMediaRoute
@@ -397,6 +406,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/approvals'
     | '/calendar'
+    | '/contact'
     | '/dashboard'
     | '/donate'
     | '/media'
@@ -439,6 +449,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/approvals'
     | '/calendar'
+    | '/contact'
     | '/dashboard'
     | '/donate'
     | '/media'
@@ -482,6 +493,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/approvals'
     | '/_app/calendar'
+    | '/_app/contact'
     | '/_app/dashboard'
     | '/_app/donate'
     | '/_app/media'
@@ -604,6 +616,13 @@ declare module '@tanstack/react-router' {
       path: '/calendar'
       fullPath: '/calendar'
       preLoaderRoute: typeof AppCalendarRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/contact': {
+      id: '/_app/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof AppContactRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/dashboard': {
@@ -836,6 +855,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteRouteChildren {
   AppApprovalsRoute: typeof AppApprovalsRoute
   AppCalendarRoute: typeof AppCalendarRoute
+  AppContactRoute: typeof AppContactRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDonateRoute: typeof AppDonateRoute
   AppMediaRoute: typeof AppMediaRoute
@@ -858,6 +878,7 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppApprovalsRoute: AppApprovalsRoute,
   AppCalendarRoute: AppCalendarRoute,
+  AppContactRoute: AppContactRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDonateRoute: AppDonateRoute,
   AppMediaRoute: AppMediaRoute,

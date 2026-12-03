@@ -3,9 +3,19 @@ export type RequestView = "review" | "mine" | "decided";
 /** Query key of the "waiting for your review" counts (Requests badge, mobile More badge, dashboard card). */
 export const REVIEW_WAITING_KEY = "review-waiting";
 
-export function requestViewSearch(search: Record<string, unknown>): { tab?: RequestView } {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `tab`: the list shown; `message`: a Contact us message whose thread is open (links in notices and emails). */
+export function requestViewSearch(search: Record<string, unknown>): {
+  tab?: RequestView;
+  message?: string;
+} {
   const tab = search["tab"];
-  return tab === "review" || tab === "mine" || tab === "decided" ? { tab } : {};
+  const message = search["message"];
+  return {
+    ...(tab === "review" || tab === "mine" || tab === "decided" ? { tab } : {}),
+    ...(typeof message === "string" && UUID.test(message) ? { message } : {}),
+  };
 }
 
 /**
@@ -34,8 +44,15 @@ export function approvalWaitingTotal(counts: {
   shared?: number | null | undefined;
   pendingMembers?: number | null | undefined;
   deletionRequests?: number | null | undefined;
+  /** Contact us messages waiting for the branch team's answer. */
+  contactMessages?: number | null | undefined;
 }): number {
   const n = (value: number | null | undefined) =>
     typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
-  return n(counts.shared) + n(counts.pendingMembers) + n(counts.deletionRequests);
+  return (
+    n(counts.shared) +
+    n(counts.pendingMembers) +
+    n(counts.deletionRequests) +
+    n(counts.contactMessages)
+  );
 }
