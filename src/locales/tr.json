@@ -63,7 +63,8 @@
     "requests": "Talepler",
     "myRequests": "Taleplerim",
     "regions": "Bölgeler ve şubeler",
-    "donate": "Bağış yap"
+    "donate": "Bağış yap",
+    "contact": "Bize ulaşın"
   },
   "auth": {
     "heroTitle": "Toplulukları her sohbetle biraz daha yakınlaştırıyoruz.",
@@ -739,7 +740,8 @@
       "branch": "Şubeler",
       "region": "Bölgeler",
       "task": "Görevler",
-      "meeting": "Toplantılar"
+      "meeting": "Toplantılar",
+      "contact_message": "Mesajlar"
     },
     "types": {
       "event": "Etkinlik",
@@ -752,7 +754,8 @@
       "task": "Görev",
       "meeting": "Toplantı",
       "task_file": "Görev dosyası",
-      "meeting_file": "Toplantı dosyası"
+      "meeting_file": "Toplantı dosyası",
+      "contact_message": "Mesaj"
     },
     "item": "Öğe",
     "branchRegion": "Şube / Bölge",
@@ -1016,7 +1019,8 @@
       "meeting": "Toplantı",
       "volunteer": "Gönüllü başvurusu",
       "media": "Medya yükleme",
-      "mediaDownload": "Fotoğraf indirme"
+      "mediaDownload": "Fotoğraf indirme",
+      "message": "Mesaj"
     },
     "newRequest": "Yeni talep",
     "comingSoon": "Yakında",
@@ -1713,6 +1717,9 @@
       "task_joined_take": "{{actor}} “{{title}}” görevini üstlendi",
       "core_team_added": "{{branch}} çekirdek ekibine eklendiniz.",
       "core_team_removed": "{{branch}} çekirdek ekibinden çıkarıldınız.",
+      "contact_message_received": "{{actor}}, {{branch}} şubesine mesaj gönderdi: “{{title}}”",
+      "contact_message_received_reply": "{{actor}}, {{branch}} şubesine gönderdiği mesaja yanıt yazdı: “{{title}}”",
+      "contact_message_reply": "{{branch}} ekibi “{{title}}” mesajınızı yanıtladı",
       "meeting_changed_link_added": "{{actor}}, “{{title}}” toplantısına bağlantıyı ekledi",
       "meeting_changed_location_added": "{{actor}}, “{{title}}” toplantısına yeri ekledi"
     },
@@ -2516,7 +2523,9 @@
       "member_joined": "Şubenize biri katıldı",
       "role_changed": "Rolünüz değişti",
       "task_joined": "Bir göreve katılım oldu",
-      "core_team_changed": "Çekirdek ekip üyeliğiniz değişti"
+      "core_team_changed": "Çekirdek ekip üyeliğiniz değişti",
+      "contact_message_received": "Şubenize yeni mesaj",
+      "contact_message_reply": "Mesajınız yanıtlandı"
     },
     "bodies": {
       "default": "Görmek için Gönüllü Merkezi'ni açın.",
@@ -2846,5 +2855,58 @@
       "counts": "{{invitees}} davetli · {{tasks}} görev",
       "saved": "“{{title}}” kaydedildi"
     }
+  },
+  "contact": {
+    "title": "Bize ulaşın",
+    "intro": "Takip ettiğiniz bir şubenin ekibine mesaj gönderin. Yanıtları İstekler sayfasında ve e-postayla size ulaşır.",
+    "noBranch": "Mesaj göndermek için önce bir şubeyi takip edin (Profil).",
+    "fields": {
+      "branch": "Şube",
+      "subject": "Konu",
+      "body": "Mesaj"
+    },
+    "chooseBranch": "Bir şube seçin",
+    "counter": "{{count}} / {{max}}",
+    "privacy": "Şube ekibi mesajınızla birlikte adınızı ve e-posta adresinizi görür.",
+    "send": "Gönder",
+    "sent": "Mesaj gönderildi",
+    "errors": {
+      "branch": "Takip ettiğiniz şubelerden birini seçin.",
+      "subject": "Bir konu yazın (en fazla 120 karakter).",
+      "body": "Bir mesaj yazın (en fazla 2.000 karakter).",
+      "dailyLimit": "Günde en fazla 5 mesaj gönderebilirsiniz. Lütfen yarın tekrar deneyin.",
+      "replyLimit": "Günde en fazla 30 yanıt gönderebilirsiniz. Lütfen yarın tekrar deneyin."
+    },
+    "status": {
+      "waiting_team": "Şubeden yanıt bekleniyor",
+      "answered": "Yanıtlandı",
+      "resolved": "Çözüldü"
+    },
+    "mine": "Mesajlarım",
+    "reviewOpen": "Mesajlar",
+    "reviewResolved": "Çözülen mesajlar",
+    "toBranch": "Alıcı: {{branch}}",
+    "toBranchTeam": "Alıcı: {{branch}} ekibi",
+    "fromSender": "{{name}} → {{branch}}",
+    "deletedAccount": "Silinmiş hesap",
+    "lastActivity": "Son mesaj {{date}}",
+    "postCount_one": "{{count}} mesaj",
+    "postCount_other": "{{count}} mesaj",
+    "messageTitle": "Mesaj",
+    "notFound": "Bu mesaj artık mevcut değil.",
+    "teamAuthor": "{{name}} ({{branch}} ekibi)",
+    "branchTeam": "Şube ekibi",
+    "reply": "Yanıt",
+    "replyReopens": "Yanıt (mesaj yeniden açılır)",
+    "replySent": "Yanıt gönderildi",
+    "resolve": "Çözüldü olarak işaretle",
+    "resolved": "Çözüldü olarak işaretlendi",
+    "reopen": "Yeniden aç",
+    "reopened": "Yeniden açıldı",
+    "delete": "Sil",
+    "deleteTitle": "Bu mesaj silinsin mi?",
+    "deleteTextSender": "Mesaj sizin ve şube ekibinin listesinden kaldırılır. Şube ekibi 30 gün boyunca Geri Dönüşüm Kutusu'ndan geri yükleyebilir.",
+    "deleteTextTeam": "Mesaj gönderenin ve şube ekibinin listesinden kaldırılır. 30 gün boyunca Geri Dönüşüm Kutusu'ndan geri yüklenebilir.",
+    "deleted": "Mesaj silindi"
   }
 }

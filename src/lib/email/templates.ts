@@ -917,6 +917,44 @@ function notice(ctx: RenderContext): RenderedEmail {
       ],
     });
   }
+  // Contact us (20261227090100): the subject and branch only; the message itself stays in the app.
+  if (n.kind === "contact_message_received" || n.kind === "contact_message_reply") {
+    const branch = typeof n.payload["branch"] === "string" ? n.payload["branch"].trim() : "";
+    const name = title || (tr ? "Mesaj" : "Message");
+    const received = n.kind === "contact_message_received";
+    const reply = received && n.payload["reply"] === true;
+    const who = actor ?? (tr ? "Biri" : "Someone");
+    const intro = received
+      ? tr
+        ? reply
+          ? `${who}, ${branch || "şubenize"} gönderdiği mesaja yanıt yazdı:`
+          : `${who}, ${branch ? `${branch} şubesine` : "şubenize"} bir mesaj gönderdi:`
+        : reply
+          ? `${who} replied to their message to ${branch || "your branch"}:`
+          : `${who} sent a message to ${branch || "your branch"}:`
+      : tr
+        ? `${branch ? `${branch} ekibi` : "Şube ekibi"} mesajınızı yanıtladı:`
+        : `The ${branch ? `${branch} ` : "branch "}team replied to your message:`;
+    return memberBuild(ctx, lang, type, {
+      subject: received
+        ? `${tr ? (reply ? "Mesaja yanıt" : "Yeni mesaj") : reply ? "Reply to a message" : "New message"}: ${subjectTitle(name)}`
+        : `${tr ? "Mesajınıza yanıt" : "Reply to your message"}: ${subjectTitle(name)}`,
+      preheader: intro,
+      heading: received
+        ? tr
+          ? "Şubenize bir mesaj var"
+          : "A message for your branch"
+        : tr
+          ? "Mesajınız yanıtlandı"
+          : "Your message has a reply",
+      blocks: [
+        hello,
+        { kind: "p", text: intro },
+        { kind: "strong", text: name },
+        { kind: "button", label: tr ? "Mesajı aç" : "Open the message", url },
+      ],
+    });
+  }
   if (n.kind === "task_assigned" || n.kind === "task_group_created") {
     const group = n.kind === "task_group_created";
     const intro = tr

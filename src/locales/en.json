@@ -63,7 +63,8 @@
     "requests": "Requests",
     "myRequests": "My Requests",
     "regions": "Regions & branches",
-    "donate": "Donate"
+    "donate": "Donate",
+    "contact": "Contact us"
   },
   "auth": {
     "heroTitle": "Bringing communities together, one conversation at a time.",
@@ -739,7 +740,8 @@
       "branch": "Branches",
       "region": "Regions",
       "task": "Tasks",
-      "meeting": "Meetings"
+      "meeting": "Meetings",
+      "contact_message": "Messages"
     },
     "types": {
       "event": "Event",
@@ -752,7 +754,8 @@
       "task": "Task",
       "meeting": "Meeting",
       "task_file": "Task file",
-      "meeting_file": "Meeting file"
+      "meeting_file": "Meeting file",
+      "contact_message": "Message"
     },
     "item": "Item",
     "branchRegion": "Branch / Region",
@@ -1016,7 +1019,8 @@
       "meeting": "Meeting",
       "volunteer": "Volunteer application",
       "media": "Media upload",
-      "mediaDownload": "Photo download"
+      "mediaDownload": "Photo download",
+      "message": "Message"
     },
     "newRequest": "New request",
     "comingSoon": "Coming soon",
@@ -1713,6 +1717,9 @@
       "task_joined_take": "{{actor}} took the task “{{title}}”",
       "core_team_added": "You were added to the Core team of {{branch}}.",
       "core_team_removed": "You were removed from the Core team of {{branch}}.",
+      "contact_message_received": "{{actor}} sent a message to {{branch}}: “{{title}}”",
+      "contact_message_received_reply": "{{actor}} replied to their message to {{branch}}: “{{title}}”",
+      "contact_message_reply": "The {{branch}} team replied to your message “{{title}}”",
       "meeting_changed_link_added": "Meeting link added to “{{title}}” by {{actor}}",
       "meeting_changed_location_added": "Location added to “{{title}}” by {{actor}}"
     },
@@ -2516,7 +2523,9 @@
       "member_joined": "Someone joined your branch",
       "role_changed": "Your role has changed",
       "task_joined": "Someone took or joined a task",
-      "core_team_changed": "Your Core team membership has changed"
+      "core_team_changed": "Your Core team membership has changed",
+      "contact_message_received": "New message for your branch",
+      "contact_message_reply": "Your message has a reply"
     },
     "bodies": {
       "default": "Open the Volunteer Hub to see it.",
@@ -2846,5 +2855,58 @@
       "counts": "{{invitees}} invitees · {{tasks}} tasks",
       "saved": "Saved “{{title}}”"
     }
+  },
+  "contact": {
+    "title": "Contact us",
+    "intro": "Send a message to the team of a branch you follow. Their answer comes to you in Requests and by email.",
+    "noBranch": "Follow a branch first (Profile) to send it a message.",
+    "fields": {
+      "branch": "Branch",
+      "subject": "Subject",
+      "body": "Message"
+    },
+    "chooseBranch": "Choose a branch",
+    "counter": "{{count}} / {{max}}",
+    "privacy": "The branch team will see your name and email address with your message.",
+    "send": "Send",
+    "sent": "Message sent",
+    "errors": {
+      "branch": "Choose one of the branches you follow.",
+      "subject": "Write a subject (up to 120 characters).",
+      "body": "Write a message (up to 2,000 characters).",
+      "dailyLimit": "You can send up to 5 messages a day. Please try again tomorrow.",
+      "replyLimit": "You can send up to 30 replies a day. Please try again tomorrow."
+    },
+    "status": {
+      "waiting_team": "Waiting for the branch",
+      "answered": "Answered",
+      "resolved": "Resolved"
+    },
+    "mine": "My messages",
+    "reviewOpen": "Messages",
+    "reviewResolved": "Resolved messages",
+    "toBranch": "To {{branch}}",
+    "toBranchTeam": "To the {{branch}} team",
+    "fromSender": "From {{name}} to {{branch}}",
+    "deletedAccount": "Deleted account",
+    "lastActivity": "Last message {{date}}",
+    "postCount_one": "{{count}} message",
+    "postCount_other": "{{count}} messages",
+    "messageTitle": "Message",
+    "notFound": "This message is no longer available.",
+    "teamAuthor": "{{name}} ({{branch}} team)",
+    "branchTeam": "Branch team",
+    "reply": "Reply",
+    "replyReopens": "Reply (this reopens the message)",
+    "replySent": "Reply sent",
+    "resolve": "Mark as resolved",
+    "resolved": "Marked as resolved",
+    "reopen": "Reopen",
+    "reopened": "Reopened",
+    "delete": "Delete",
+    "deleteTitle": "Delete this message?",
+    "deleteTextSender": "It is removed for you and the branch team. The branch team can restore it from the Recycle Bin for 30 days.",
+    "deleteTextTeam": "It is removed for the sender and the branch team. It can be restored from the Recycle Bin for 30 days.",
+    "deleted": "Message deleted"
   }
 }

@@ -3161,6 +3161,7 @@ export type Database = {
       };
       delete_agenda_item: { Args: { p_id: string }; Returns: undefined };
       delete_branch: { Args: { p_id: string }; Returns: undefined };
+      delete_contact_message: { Args: { p_id: string }; Returns: undefined };
       delete_event: {
         Args: { _complete?: boolean; _event: string; _title?: string };
         Returns: Json;
@@ -3401,6 +3402,8 @@ export type Database = {
       };
       follow_branch: { Args: { p_branch_id: string }; Returns: undefined };
       get_branch_map: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_contact_message: { Args: { p_id: string }; Returns: Json };
+      get_contact_message_counts: { Args: never; Returns: Json };
       get_event_announcements: {
         Args: { p_event: string };
         Returns: {
@@ -3633,6 +3636,7 @@ export type Database = {
         Returns: boolean;
       };
       json_uuid_array: { Args: { p: Json }; Returns: string[] };
+      list_contact_messages_to_review: { Args: { p_filter?: string }; Returns: Json };
       list_deleted_events: {
         Args: { _offset?: number };
         Returns: {
@@ -3692,6 +3696,7 @@ export type Database = {
         Args: { p_limit?: number; p_when?: string };
         Returns: Json;
       };
+      list_my_contact_messages: { Args: never; Returns: Json };
       list_my_event_requests: { Args: never; Returns: Json };
       list_my_meeting_requests: {
         Args: never;
@@ -3744,6 +3749,12 @@ export type Database = {
       };
       list_task_sources: { Args: never; Returns: Json };
       list_meetings_needing_audience: { Args: never; Returns: Json };
+      purge_expired_contact_messages: { Args: never; Returns: number };
+      reply_contact_message: { Args: { p_body: string; p_id: string }; Returns: string };
+      set_contact_message_status: {
+        Args: { p_id: string; p_status: string };
+        Returns: undefined;
+      };
       set_meeting_audience: {
         Args: { p_audience: string; p_id: string; p_remove_others?: boolean };
         Returns: Json;
@@ -4029,6 +4040,7 @@ export type Database = {
         Returns: number;
       };
       purge_guest_data: { Args: Record<PropertyKey, never>; Returns: Json };
+      submit_contact_message: { Args: { p: Json }; Returns: string };
       take_task: { Args: { p_id: string }; Returns: string };
       leave_task: { Args: { p_id: string }; Returns: undefined };
       add_task_file: {

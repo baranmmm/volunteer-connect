@@ -35,6 +35,9 @@ export const NOTIFICATION_KINDS = [
   "core_team_changed",
   // Take / Join (20261224090000): someone took or joined a task you created or are on.
   "task_joined",
+  // Contact us (20261227090100): a message (or a sender's reply, payload.reply) for the branch team; a team reply.
+  "contact_message_received",
+  "contact_message_reply",
 ] as const;
 
 export const notification = z.object({
@@ -55,6 +58,7 @@ export const notification = z.object({
     "event",
     // member_joined and role_changed (20261223090000): the person.
     "user",
+    "contact_message",
   ]),
   entity_id: z.string().uuid(),
   title: z.string(),
@@ -68,6 +72,8 @@ export const notification = z.object({
     change: z.string().optional(),
     /** core_team_changed: true when added to the branch's Core team, false when removed. */
     core: z.boolean().optional(),
+    /** contact_message_received: true when the sender replied in an existing thread. */
+    reply: z.boolean().optional(),
     /** task_joined: "take" (nobody was on the task) or "join". */
     action: z.string().optional(),
     status: z.string().optional(),

@@ -49,6 +49,8 @@ export const PUSH_TITLE_KINDS = [
   "role_changed",
   "core_team_changed",
   "task_joined",
+  "contact_message_received",
+  "contact_message_reply",
 ] as const;
 
 /** A same-origin path, or the notifications page when the stored link is not one. */

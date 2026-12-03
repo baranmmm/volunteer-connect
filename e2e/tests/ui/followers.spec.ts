@@ -17,8 +17,9 @@ test.describe("Followers", () => {
     expect(await sidebar.hasItem("donate")).toBe(true);
     // Media: the gallery of the branches they follow, read-only (ui/media.spec.ts).
     expect(await sidebar.hasItem("media")).toBe(true);
-    // One Events item (List/Month) instead of Calendar. Desktop: Dashboard, Events, Media, Requests, Profile, Donate;
-    // phones: Dashboard · Events · Media · Requests in the bar (Requests with its badge), Profile and Donate under More.
+    // One Events item (List/Month) instead of Calendar. Desktop: Dashboard, Events, Media, Requests, Contact us,
+    // Profile, Donate; phones: Dashboard · Events · Media · Requests in the bar (Requests with its badge), Contact us,
+    // Profile and Donate under More.
     expect(await sidebar.hasItem("calendar")).toBe(false);
     if (isMobile) {
       const bar = page.getByTestId("mobile-bottom-nav").locator('a[data-testid^="nav-"]');
@@ -26,14 +27,14 @@ test.describe("Followers", () => {
       await page.getByTestId("mobile-nav-more").click();
       const more = page.getByTestId("mobile-nav-more-sheet").locator('a[data-testid^="nav-"]');
       await expect(more.first()).toBeVisible();
-      expect(await more.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["nav-profile", "nav-donate"]);
+      expect(await more.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["nav-contact", "nav-profile", "nav-donate"]);
       await expect(page.getByTestId("mobile-nav-more-sheet").getByTestId("mobile-nav-sign-out")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("mobile-nav-more-sheet")).toBeHidden();
     } else {
       const links = page.getByTestId("app-sidebar").locator('a[data-testid^="nav-"]');
       expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual([
-        "nav-dashboard", "nav-events", "nav-media", "nav-requests", "nav-profile", "nav-donate",
+        "nav-dashboard", "nav-events", "nav-media", "nav-requests", "nav-contact", "nav-profile", "nav-donate",
       ]);
     }
     for (const path of ["/users", "/recycle-bin", "/tasks"]) {

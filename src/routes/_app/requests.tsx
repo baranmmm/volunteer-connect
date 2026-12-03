@@ -45,6 +45,11 @@ import {
 } from "@/components/media/MediaRequests";
 import { UploadDialog } from "@/components/media/MediaDialogs";
 import { useMediaHome } from "@/components/media/use-media";
+import {
+  ContactThreadDialog,
+  MyContactMessages,
+  ReviewContactMessages,
+} from "@/components/requests/ContactMessages";
 
 // Decisions on my own task and meeting requests: unread ones are counted on the "My requests" tab and in the menu's
 // Requests badge; showing that list (the page without tabs, or its "My requests" tab) marks them read.
@@ -84,7 +89,7 @@ function RequestsPage() {
   // requests, which are part of "Waiting for my approval" too.
   const waiting = useApprovalWaiting();
   const reviewTotal = reviewer ? waiting.total : 0;
-  const { tab: requested } = Route.useSearch();
+  const { tab: requested, message: openMessage } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const view = resolveRequestView(requested, reviewer, nc, reviewTotal);
   // Opening Requests marks the task and meeting request notices read (the menu badge).
@@ -101,6 +106,16 @@ function RequestsPage() {
     if (tab === "review" || tab === "mine" || tab === "decided")
       void navigate({ to: "/requests", search: { tab }, replace: true, resetScroll: false });
   };
+  // A Contact us thread opens over the list it belongs to (the link keeps the tab).
+  const openThread = (message: string) =>
+    void navigate({ to: "/requests", search: (s) => ({ ...s, message }), resetScroll: false });
+  const closeThread = () =>
+    void navigate({
+      to: "/requests",
+      search: (s) => ({ ...(s.tab ? { tab: s.tab } : {}) }),
+      replace: true,
+      resetScroll: false,
+    });
   const [choosing, setChoosing] = useState(false),
     [form, setForm] = useState<"event" | "volunteer" | "task" | "meeting" | "media" | null>(null),
     [filter, setFilter] = useState<RequestListFilter>("all");
@@ -132,6 +147,7 @@ function RequestsPage() {
         {!follower && <MyWorkRequests filter={filter} showEmpty={director} />}
         {!follower && !nc && <MyMediaRequests filter={filter} />}
         {!follower && !nc && <MyDownloadRequests filter={filter} />}
+        <MyContactMessages onOpen={openThread} />
         <MyVolunteerApplications />
       </>
     );
@@ -230,6 +246,7 @@ function RequestsPage() {
                     <ReviewDownloadRequests filter="open" />
                   </>
                 )}
+                <ReviewContactMessages filter="open" onOpen={openThread} />
                 <ReviewWorkRequests filter="open" showEmpty={nc} />
                 {isManager && <DeletionRequests />}
               </TabsContent>
@@ -242,6 +259,7 @@ function RequestsPage() {
                     <ReviewDownloadRequests filter="decided" />
                   </>
                 )}
+                <ReviewContactMessages filter="resolved" onOpen={openThread} />
                 <ReviewWorkRequests filter="decided" showEmpty={nc} />
               </TabsContent>
             </Tabs>
@@ -256,18 +274,20 @@ function RequestsPage() {
         title={t("requests.newRequest")}
       >
         <ul className="grid gap-3 sm:grid-cols-2">
-          {REQUEST_KINDS.map((kind) => {
+          {REQUEST_KINDS.filter((kind) => kind.id !== "message" || follower).map((kind) => {
             const work = kind.id === "task" || kind.id === "meeting";
             const hasTargets = (targets.data?.length ?? 0) > 0;
             const available =
-              kind.id === "volunteer"
-                ? follower && !hasOpenApplication
-                : kind.id === "media"
-                  ? canRequestMedia
-                  : kind.enabled &&
-                    !follower &&
-                    !nc &&
-                    (work ? hasTargets : kind.id !== "event" || canRequestEvents);
+              kind.id === "message"
+                ? follower
+                : kind.id === "volunteer"
+                  ? follower && !hasOpenApplication
+                  : kind.id === "media"
+                    ? canRequestMedia
+                    : kind.enabled &&
+                      !follower &&
+                      !nc &&
+                      (work ? hasTargets : kind.id !== "event" || canRequestEvents);
             const hint =
               kind.id === "volunteer"
                 ? follower
@@ -292,7 +312,8 @@ function RequestsPage() {
                   onClick={() => {
                     if (!available) return;
                     setChoosing(false);
-                    setForm(kind.id);
+                    if (kind.id === "message") void navigate({ to: "/contact" });
+                    else setForm(kind.id);
                   }}
                   className="flex h-auto min-h-28 w-full flex-col items-start gap-2 whitespace-normal rounded-lg bg-card p-4 text-left aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
                 >
@@ -312,6 +333,7 @@ function RequestsPage() {
           })}
         </ul>
       </EventDialog>
+      {openMessage && <ContactThreadDialog id={openMessage} onClose={closeThread} />}
       {form === "volunteer" && (
         <VolunteerApplicationForm onClose={() => setForm(null)} onSaved={() => setForm(null)} />
       )}

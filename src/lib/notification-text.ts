@@ -62,13 +62,15 @@ export function notificationText(n: Notification, t: TFunction, lang: Lang = cur
   if (n.kind === "task_note_added" && (p.count ?? 1) > 1)
     return t("notifications.kinds.task_note_added_many", { count: p.count, title: n.title });
   const key =
-    n.kind === "task_reminder" && p.reminder === "overdue"
-      ? "notifications.kinds.task_reminder_overdue"
-      : n.kind === "volunteer_application_approved" && p.role === "trustee"
-        ? "notifications.kinds.volunteer_application_approved_trustee"
-        : n.kind === "task_joined" && p.action === "take"
-          ? "notifications.kinds.task_joined_take"
-          : notificationKey(n.kind);
+    n.kind === "contact_message_received" && p.reply
+      ? "notifications.kinds.contact_message_received_reply"
+      : n.kind === "task_reminder" && p.reminder === "overdue"
+        ? "notifications.kinds.task_reminder_overdue"
+        : n.kind === "volunteer_application_approved" && p.role === "trustee"
+          ? "notifications.kinds.volunteer_application_approved_trustee"
+          : n.kind === "task_joined" && p.action === "take"
+            ? "notifications.kinds.task_joined_take"
+            : notificationKey(n.kind);
   return t(key, {
     actor: n.actor_name || t("notifications.someone"),
     title: n.title,
