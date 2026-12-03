@@ -49,6 +49,6 @@ export function useApprovalWaiting() {
     settled:
       (shared.data !== undefined || shared.isError) &&
       (!managed || (!pending.isPending && !deletions.isPending)) &&
-      (!answers || !contact.isPending),
+      (!answers || contact.data !== undefined || contact.isError),
   };
 }

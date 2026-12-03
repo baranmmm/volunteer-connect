@@ -41,6 +41,15 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+// Direct RPCs (Contact us messages and counts, volunteer applications): nothing waits.
+vi.mock("@/lib/supabase-lazy", () => ({
+  loadSupabase: async () => ({
+    rpc: async (name: string) => ({
+      data: name === "get_contact_message_counts" ? { review: 0, mine: 0 } : [],
+      error: null,
+    }),
+  }),
+}));
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     roles: [mocks.role],
