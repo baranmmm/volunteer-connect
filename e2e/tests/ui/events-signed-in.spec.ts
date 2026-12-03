@@ -23,7 +23,9 @@ test.describe("Events page signed in", () => {
     // Events sits right after Dashboard (phones: first under More).
     const sidebar = new Sidebar(page, !!isMobile);
     if (!isMobile) {
-      const keys = await page.getByTestId("app-sidebar").locator('a[data-testid^="nav-"]').evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute("data-testid")));
+      const links = page.getByTestId("app-sidebar").locator('a[data-testid^="nav-"]');
+      await expect(links.first()).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+      const keys = await links.evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute("data-testid")));
       expect(keys).toEqual(["nav-dashboard", "nav-events", "nav-calendar"]);
     }
     await sidebar.go("events");
