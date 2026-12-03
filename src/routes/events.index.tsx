@@ -153,6 +153,8 @@ function EventsPage() {
     void navigate({
       search: (prev: Search) => {
         const merged: Record<string, unknown> = { ...prev, ...next };
+        // Older links' `branch` is read as `branches` (validateSearch); drop it so it cannot come back.
+        delete merged["branch"];
         for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];
         return merged as Search;
       },

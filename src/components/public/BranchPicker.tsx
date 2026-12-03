@@ -127,7 +127,7 @@ export function BranchPicker({
         collisionPadding={16}
         data-testid="events-branch-filter-panel"
         aria-label={t("eventsFilter.title")}
-        className="flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 p-2"
+        className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 p-2"
       >
         {body}
       </PopoverContent>
@@ -222,7 +222,7 @@ function PickerBody({
         aria-multiselectable
         aria-label={t("eventsFilter.title")}
         data-testid="events-branch-filter-list"
-        className={cn("min-h-0 overflow-y-auto overscroll-contain", narrow ? "flex-1" : "max-h-80")}
+        className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", !narrow && "max-h-80")}
       >
         {!rows.length && (
           <li
