@@ -149,23 +149,24 @@ test.describe("Tasks", () => {
     // A volunteer works in one branch only: no scope labels on cards.
     await expect(card(page, mine).getByTestId("task-card-scope")).toHaveCount(0);
 
-    // "My tasks" narrows to mine; every card is mine, so none is tinted or has the accent bar.
+    // "My tasks" narrows to mine; they keep the same marking (accent bar, bold title).
     await mineFilter.click();
     await expect(mineFilter).toHaveAttribute("aria-pressed", "true");
     await expect(card(page, mine)).toBeVisible();
     await expect(card(page, other)).toHaveCount(0);
-    expect(await card(page, mine).evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("1px");
+    expect(await card(page, mine).evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("4px");
+    expect(await weight(mine)).toBeGreaterThanOrEqual(700);
 
     // List: mine has the tint and a thin accent border (and "You"); the other row's text is muted. No pill.
     await mineFilter.click();
     await page.getByTestId("tasks-view-list").click();
     await expect(listRow(page, mine)).toHaveAttribute("data-mine", "true");
     const item = (id: string) => page.getByTestId("tasks-list-item").filter({ has: listRow(page, id) });
-    await expect(item(mine)).toHaveAttribute("data-marked", "true");
+    await expect(item(mine)).toHaveAttribute("data-mine", "true");
     expect(await item(mine).evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("4px");
     expect(await item(mine).evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("gradient");
     await expect(item(mine).getByTestId("tasks-list-row-you")).toBeVisible();
-    await expect(item(other)).toHaveAttribute("data-marked", "false");
+    await expect(item(other)).toHaveAttribute("data-mine", "false");
     const color = (id: string) => listRow(page, id).evaluate((el) => getComputedStyle(el).color);
     expect(await color(other)).not.toBe(await color(mine));
     await expect(page.getByTestId("tasks-list-row-mine")).toHaveCount(0);
@@ -194,8 +195,8 @@ test.describe("Tasks", () => {
     await mineFilter.click();
     await expect(calendarItem(page, other)).toHaveCount(0);
     await expect(calendarItem(page, mine)).toBeVisible();
-    // Every item is mine: the normal style, no marker.
-    await expect(calendarItem(page, mine).getByTestId("tasks-calendar-item-mine")).toHaveCount(0);
+    // With My tasks on, mine keep the same marker.
+    await expect(calendarItem(page, mine).getByTestId("tasks-calendar-item-mine")).toBeVisible();
 
     // The panel and the form show no scope either.
     await calendarItem(page, mine).click();

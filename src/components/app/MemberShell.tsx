@@ -14,7 +14,7 @@ import { MfaScreen, useMfaStatus } from "@/components/app/MfaGate";
 import { useTranslation } from "react-i18next";
 import {
   navItemsFor,
-  forbiddenItem,
+  forbiddenRedirect,
   mobileNavFor,
   moreBadgeCount,
   type NavBadge,
@@ -158,8 +158,10 @@ export function MemberShell({ children }: { children?: ReactNode } = {}) {
   if (privacy.data && !privacy.data.current_accepted)
     return <PrivacyGate status={privacy.data} onSignOut={signOut} />;
 
-  // Pages a role may not open go back to the dashboard (their data is refused by the server as well).
-  if (forbiddenItem(role, pathname)) return <Navigate to="/dashboard" replace />;
+  // Pages a role may not open go back to the dashboard, followers' Calendar to Events (their data is refused by the
+  // server as well).
+  const away = forbiddenRedirect(role, pathname);
+  if (away) return <Navigate to={away} replace />;
 
   const items = navItemsFor(role);
   const { primary, more } = mobileNavFor(role, items);

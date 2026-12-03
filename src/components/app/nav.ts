@@ -46,7 +46,14 @@ export const NAV_ITEMS: NavItem[] = [
     labelKey: "navigation.dashboard",
     icon: LayoutDashboard,
   },
-  { to: "/calendar", testId: "nav-calendar", labelKey: "navigation.calendar", icon: CalendarDays },
+  // Followers have one "Events" item instead (the /events page with its List/Month switch).
+  {
+    to: "/calendar",
+    testId: "nav-calendar",
+    labelKey: "navigation.calendar",
+    icon: CalendarDays,
+    roles: MEMBERS,
+  },
   {
     to: "/tasks",
     testId: "nav-tasks",
@@ -121,9 +128,24 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-/** The menu for a role (its highest one). */
-export const navItemsFor = (role: AppRole) =>
-  NAV_ITEMS.filter((i) => !i.roles || i.roles.includes(role));
+/**
+ * The menu for a role (its highest one). Followers: Dashboard, Events, Media, Requests, Profile, Donate (Events right
+ * after the Dashboard: it is their calendar too).
+ */
+export function navItemsFor(role: AppRole) {
+  const items = NAV_ITEMS.filter((i) => !i.roles || i.roles.includes(role));
+  if (role !== "follower") return items;
+  const events = items.find((i) => i.to === "/events")!;
+  const rest = items.filter((i) => i !== events);
+  return [rest[0]!, events, ...rest.slice(1)];
+}
+
+/** Where a page the role may not open sends it: followers' Calendar is the Events page; everything else the Dashboard. */
+export const forbiddenRedirect = (role: AppRole, pathname: string) => {
+  const item = forbiddenItem(role, pathname);
+  if (!item) return null;
+  return role === "follower" && item.to === "/calendar" ? "/events" : "/dashboard";
+};
 
 /** The in-app page an item guards, if the role may not open it (the database refuses its data as well). */
 export const forbiddenItem = (role: AppRole, pathname: string) =>
@@ -138,8 +160,8 @@ export const forbiddenItem = (role: AppRole, pathname: string) =>
 /**
  * The phone bottom bar (< 1024 px): the first four of these the role has, then "More" with the rest (in menu order:
  * members get Meetings, then Events, then Training). Members who see Media: Dashboard · Calendar · Tasks · Media.
- * Followers: Dashboard · Calendar · Requests · Media. National Coordinators (no branch gallery): Dashboard · Calendar ·
- * Tasks · Meetings.
+ * Followers: Dashboard · Events · Media (Requests, Profile and Donate under More). National Coordinators (no branch
+ * gallery): Dashboard · Calendar · Tasks · Meetings.
  */
 export const MOBILE_PRIMARY = [
   "/dashboard",
@@ -151,7 +173,7 @@ export const MOBILE_PRIMARY = [
   "/regions",
 ];
 const MOBILE_PRIMARY_NO_MEDIA = MOBILE_PRIMARY.filter((to) => to !== "/media");
-const MOBILE_PRIMARY_FOLLOWER = ["/dashboard", "/calendar", "/requests", "/media"];
+const MOBILE_PRIMARY_FOLLOWER = ["/dashboard", "/events", "/media"];
 
 /** The bottom bar's items for a role and the items under "More" (in menu order: Meetings first for members). */
 export function mobileNavFor(role: AppRole, items: NavItem[] = navItemsFor(role)) {

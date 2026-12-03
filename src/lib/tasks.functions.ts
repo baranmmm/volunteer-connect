@@ -46,9 +46,9 @@ export const listTaskSources = createServerFn({ method: "GET" })
     const result = await context.supabase.rpc("list_task_sources");
     fail(result.error);
     const sources = taskSources.parse(result.data ?? {});
-    // The decision texts (the "Decision: …" line under a task): read through RLS (meeting_decisions_read), so only
-    // decisions of meetings the caller may see. Without them the rows simply show no decision line.
-    const ids = [...new Set(sources.decisions.map((d) => d.id))];
+    // The decision texts come with the RPC (20261225090000: for everyone who can see the task). A database without
+    // that migration: read through RLS (meeting_decisions_read, meetings the caller may open); else no text.
+    const ids = [...new Set(sources.decisions.filter((d) => d.text == null).map((d) => d.id))];
     if (!ids.length) return sources;
     const texts = new Map<string, string>();
     for (let i = 0; i < ids.length; i += 200) {
@@ -61,7 +61,7 @@ export const listTaskSources = createServerFn({ method: "GET" })
     }
     return {
       ...sources,
-      decisions: sources.decisions.map((d) => ({ ...d, text: texts.get(d.id) ?? null })),
+      decisions: sources.decisions.map((d) => ({ ...d, text: d.text ?? texts.get(d.id) ?? null })),
     };
   });
 

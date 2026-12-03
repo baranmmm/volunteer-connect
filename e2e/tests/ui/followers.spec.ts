@@ -17,10 +17,33 @@ test.describe("Followers", () => {
     expect(await sidebar.hasItem("donate")).toBe(true);
     // Media: the gallery of the branches they follow, read-only (ui/media.spec.ts).
     expect(await sidebar.hasItem("media")).toBe(true);
+    // One Events item (List/Month) instead of Calendar. Desktop: Dashboard, Events, Media, Requests, Profile, Donate;
+    // phones: Dashboard · Events · Media in the bar, Requests, Profile and Donate under More.
+    expect(await sidebar.hasItem("calendar")).toBe(false);
+    if (isMobile) {
+      const bar = page.getByTestId("mobile-bottom-nav").locator('a[data-testid^="nav-"]');
+      expect(await bar.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["nav-dashboard", "nav-events", "nav-media"]);
+      await page.getByTestId("mobile-nav-more").click();
+      const more = page.getByTestId("mobile-nav-more-sheet").locator('a[data-testid^="nav-"]');
+      await expect(more.first()).toBeVisible();
+      expect(await more.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["nav-requests", "nav-profile", "nav-donate"]);
+      await expect(page.getByTestId("mobile-nav-more-sheet").getByTestId("mobile-nav-sign-out")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("mobile-nav-more-sheet")).toBeHidden();
+    } else {
+      const links = page.getByTestId("app-sidebar").locator('a[data-testid^="nav-"]');
+      expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual([
+        "nav-dashboard", "nav-events", "nav-media", "nav-requests", "nav-profile", "nav-donate",
+      ]);
+    }
     for (const path of ["/users", "/recycle-bin", "/tasks"]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/dashboard$/, { timeout: APP_LOAD_TIMEOUT });
     }
+    // The old Calendar address opens Events.
+    await page.goto("/calendar");
+    await expect(page).toHaveURL(/\/events(\?|$)/, { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("public-events-page")).toHaveAttribute("data-member", "true", { timeout: APP_LOAD_TIMEOUT });
     // The old Approvals address opens Requests, where a follower has only "My requests".
     await page.goto("/approvals");
     await expect(page).toHaveURL(/\/requests\?tab=review$/, { timeout: APP_LOAD_TIMEOUT });

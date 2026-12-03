@@ -7,7 +7,7 @@ import {
 } from "@/lib/public-events";
 import { inFollowedBranches } from "@/lib/followed-branches";
 import { isFollowerRoles, primaryRole } from "@/lib/roles";
-import { forbiddenItem, navItemsFor } from "@/components/app/nav";
+import { forbiddenItem, forbiddenRedirect, navItemsFor } from "@/components/app/nav";
 
 const event: PublicEvent = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -93,16 +93,17 @@ describe("roles and menus", () => {
 
   it("followers see no member pages (Media of the branches they follow, read-only); NCs get Regions; Donate is for everyone", () => {
     const follower = navItemsFor("follower").map((i) => i.testId);
+    // One "Events" item (List/Month) instead of Calendar, right after the Dashboard.
     expect(follower).toEqual([
       "nav-dashboard",
-      "nav-calendar",
-      "nav-media",
       "nav-events",
+      "nav-media",
       "nav-requests",
       "nav-profile",
       "nav-donate",
     ]);
     for (const path of [
+      "/calendar",
       "/tasks",
       "/meetings",
       "/training",
@@ -114,7 +115,11 @@ describe("roles and menus", () => {
       expect(forbiddenItem("follower", path), path).toBeTruthy();
     }
     expect(forbiddenItem("follower", "/requests")).toBeFalsy();
-    // Events (the browsing page) is for every role, between Media and Training.
+    // Their old Calendar address opens Events; other pages go back to the Dashboard.
+    expect(forbiddenRedirect("follower", "/calendar")).toBe("/events");
+    expect(forbiddenRedirect("follower", "/tasks")).toBe("/dashboard");
+    expect(forbiddenRedirect("volunteer", "/calendar")).toBeNull();
+    // Events (the browsing page) is for every role; members: between Media and Training.
     expect(forbiddenItem("follower", "/events")).toBeFalsy();
     const volunteer = navItemsFor("volunteer").map((i) => i.testId);
     const at = volunteer.indexOf("nav-events");

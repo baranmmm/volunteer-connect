@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
+import { isFollowerRoles } from "@/lib/roles";
 import { getEvent, cancelEvent } from "@/lib/events.functions";
 import { deleteEvent, deleteSeries } from "@/lib/delete-event.functions";
 import { eventStart, eventWhen, isMeetingEvent, londonToIso } from "@/lib/event-rules";
@@ -54,6 +55,10 @@ export function MemberEventDetail() {
   const { id } = route.useParams(),
     { t } = useTranslation();
   const { session, profile, roles } = useAuth();
+  // Followers have no Calendar: their events page is /events.
+  const back = isFollowerRoles(roles)
+    ? ({ to: "/events", label: "events.backToEvents" } as const)
+    : ({ to: "/calendar", label: "events.back" } as const);
   const nc = roles.includes("national_coordinator");
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -112,9 +117,9 @@ export function MemberEventDetail() {
       <div data-testid="event-detail-not-found" className="space-y-4">
         <p>{t("events.notFound")}</p>
         <Button asChild variant="outline">
-          <Link to="/calendar">
+          <Link to={back.to}>
             <ArrowLeft />
-            {t("events.back")}
+            {t(back.label)}
           </Link>
         </Button>
       </div>
@@ -217,11 +222,12 @@ export function MemberEventDetail() {
       className={`space-y-6 ${event.status === "published" ? "border-l-4 border-l-status-published pl-4" : event.status === "cancelled" ? "border-l-4 border-l-status-cancelled pl-4" : "rounded-lg border border-dashed border-status-draft-border bg-status-draft-bg p-4"}`}
     >
       <Link
-        to="/calendar"
+        to={back.to}
+        data-testid="event-detail-back"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
       >
         <ArrowLeft className="size-4" />
-        {t("events.back")}
+        {t(back.label)}
       </Link>
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">

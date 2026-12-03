@@ -519,6 +519,7 @@
     "happeningNow": "Şu an devam ediyor",
     "unscheduled": "Tarih belirlenmedi",
     "back": "Takvime dön",
+    "backToEvents": "Etkinliklere dön",
     "leaflet": "Broşürü görüntüle",
     "addCalendar": "Takvime ekle",
     "whatsapp": "WhatsApp'ta paylaş",
@@ -2034,6 +2035,7 @@
       "everyone": "Herkes"
     },
     "grouping": {
+      "openMeeting": "Toplantıyı aç: {{title}}",
       "label": "Grupla",
       "by": {
         "meeting": "Toplantı",

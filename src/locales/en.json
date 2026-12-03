@@ -519,6 +519,7 @@
     "happeningNow": "Happening now",
     "unscheduled": "Date not set",
     "back": "Back to calendar",
+    "backToEvents": "Back to events",
     "leaflet": "View leaflet",
     "addCalendar": "Add to calendar",
     "whatsapp": "Share on WhatsApp",
@@ -2034,6 +2035,7 @@
       "everyone": "Everyone"
     },
     "grouping": {
+      "openMeeting": "Open meeting: {{title}}",
       "label": "Group by",
       "by": {
         "meeting": "Meeting",

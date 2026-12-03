@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "@tanstack/react-router";
 import {
   Archive,
   ArchiveRestore,
+  ArrowUpRight,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
@@ -70,11 +72,6 @@ type ViewProps = {
   today: string;
   onOpen: (id: string) => void;
   showScope: boolean;
-  /**
-   * Mark the caller's own tasks (tint and accent border) and quieten everyone else's. Off with "My tasks" on: every
-   * row is the caller's, so they all take the normal style instead of a page that is all tinted.
-   */
-  highlightMine?: boolean;
 };
 
 /** "Created 25 Nov" on wide screens (hidden on phones, where the row has no room). */
@@ -297,7 +294,7 @@ function SectionHeader({
   const pct = section.total ? Math.round((section.done / section.total) * 100) : 0;
   const Heading = depth === 0 ? "h2" : depth === 1 ? "h3" : "h4";
   return (
-    <Heading className={cn("min-w-0", className)}>
+    <Heading className={cn("flex min-w-0 items-center", className)}>
       <button
         type="button"
         data-testid="tasks-section-toggle"
@@ -305,7 +302,7 @@ function SectionHeader({
         aria-controls={bodyId}
         onClick={onToggle}
         className={cn(
-          "flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex min-h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           depth > 0 && "min-h-10",
         )}
       >
@@ -361,6 +358,19 @@ function SectionHeader({
           </span>
         </span>
       </button>
+      {/* A meeting's header links to it only for someone who may open it (the others see its title and date). */}
+      {section.kind === "meeting" && section.link && (
+        <Link
+          to="/meetings/$id"
+          params={{ id: section.link }}
+          data-testid="tasks-section-meeting-link"
+          aria-label={t("tasks.grouping.openMeeting", { title: section.title })}
+          title={t("tasks.grouping.openMeeting", { title: section.title })}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ArrowUpRight className="size-4" aria-hidden />
+        </Link>
+      )}
     </Heading>
   );
 }
@@ -461,7 +471,6 @@ export function KanbanView({
   onToggle,
   grouping,
   autoCollapse,
-  highlightMine = true,
 }: ViewProps & SectionProps) {
   const { t } = useTranslation();
   const setStatus = useSetTaskStatus();
@@ -516,7 +525,6 @@ export function KanbanView({
               showScope={showScope}
               today={today}
               onOpen={onOpen}
-              highlightMine={highlightMine}
               onDragStart={() => setDragging(task)}
               onDragEnd={() => {
                 setDragging(null);
@@ -612,13 +620,11 @@ function TaskCard({
   onDragStart,
   onDragEnd,
   onStatus,
-  highlightMine,
 }: {
   task: Task;
   showScope: boolean;
   today: string;
   onOpen: (id: string) => void;
-  highlightMine: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
   onStatus: (s: TaskStatus) => void;
@@ -643,7 +649,7 @@ function TaskCard({
       className={cn(
         "min-w-0 rounded-lg border px-2 py-1 shadow-sm",
         TASK_STATUS_CARD[task.status],
-        !task.mine ? TASK_OTHER : highlightMine && TASK_MINE,
+        task.mine ? TASK_MINE : TASK_OTHER,
         changeable && "cursor-grab active:cursor-grabbing",
       )}
     >
@@ -654,11 +660,7 @@ function TaskCard({
           onClick={() => onOpen(task.id)}
           className={cn(
             "group relative block min-h-8 min-w-0 flex-1 py-0.5 text-left text-sm leading-snug hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            !task.mine
-              ? cn("font-normal", TASK_OTHER_TEXT)
-              : highlightMine
-                ? "font-bold"
-                : "font-medium",
+            task.mine ? "font-bold" : cn("font-normal", TASK_OTHER_TEXT),
           )}
         >
           <span
@@ -922,7 +924,6 @@ export function ListView({
   grouping,
   autoCollapse,
   decisions,
-  highlightMine = true,
 }: ViewProps & SectionProps) {
   const setStatus = useSetTaskStatus();
   const render = (section: TaskSection, depth: number): ReactNode => {
@@ -983,7 +984,6 @@ export function ListView({
                         today={today}
                         showScope={showScope}
                         decision={task.decision_id ? decisions.get(task.decision_id) : undefined}
-                        highlightMine={highlightMine}
                         onOpen={onOpen}
                         onStatus={(st) => void setStatus(task.id, st)}
                       />
@@ -1018,7 +1018,6 @@ function TaskListRow({
   today,
   showScope,
   decision,
-  highlightMine,
   onOpen,
   onStatus,
 }: {
@@ -1026,7 +1025,6 @@ function TaskListRow({
   today: string;
   showScope: boolean;
   decision: DecisionSource | undefined;
-  highlightMine: boolean;
   onOpen: (id: string) => void;
   onStatus: (s: TaskStatus) => void;
 }) {
@@ -1037,16 +1035,14 @@ function TaskListRow({
   const others = task.mine ? task.assignees.filter((p) => p.id !== me) : task.assignees;
   // Mine: primary tint and a thin accent border (its 4px plus pl-2 keep the text where pl-3 puts it). Others: muted
   // title and details, back to full strength on hover/focus (no opacity: text keeps 4.5:1, status pills their colours).
-  const marked = task.mine && highlightMine;
   return (
     <li
       data-testid="tasks-list-item"
       data-mine={task.mine}
-      data-marked={marked}
       className={cn(
         ROW_GRID,
         "group relative hover:bg-muted/60 focus-within:bg-muted/60",
-        marked ? cn(TASK_MINE, "pl-2") : "pl-3",
+        task.mine ? cn(TASK_MINE, "pl-2") : "pl-3",
       )}
     >
       <span className={CELL_TITLE}>
@@ -1061,7 +1057,7 @@ function TaskListRow({
           onClick={() => onOpen(task.id)}
           className={cn(
             "min-w-0 text-left text-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
-            marked ? "font-medium" : "font-normal",
+            task.mine ? "font-medium" : "font-normal",
             !task.mine && TASK_OTHER_TEXT,
           )}
         >
@@ -1187,7 +1183,7 @@ function shiftMonth(month: string, by: number) {
   return d.toISOString().slice(0, 7);
 }
 
-export function CalendarView({ tasks, today, onOpen, showScope, highlightMine = true }: ViewProps) {
+export function CalendarView({ tasks, today, onOpen, showScope }: ViewProps) {
   const { t, i18n } = useTranslation();
   const phone = useIsPhone();
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -1229,11 +1225,11 @@ export function CalendarView({ tasks, today, onOpen, showScope, highlightMine = 
             "group flex w-full min-w-0 items-center gap-1 rounded-md border px-1.5 py-1 text-left text-xs hover:bg-muted",
             phone && "min-h-11 px-3 text-sm",
             overdue ? "border-destructive/40 bg-destructive/10 text-destructive" : "bg-card",
-            !task.mine ? !overdue && TASK_OTHER_TEXT : highlightMine && cn(TASK_MINE, "font-bold"),
+            task.mine ? cn(TASK_MINE, "font-bold") : !overdue && TASK_OTHER_TEXT,
             task.status === "done" && "line-through",
           )}
         >
-          {task.mine && highlightMine && <MineBadge testId="tasks-calendar-item-mine" iconOnly />}
+          {task.mine && <MineBadge testId="tasks-calendar-item-mine" iconOnly />}
           {task.group && <Users className="size-3 shrink-0" aria-hidden />}
           <span className="min-w-0 flex-1 truncate">{task.title}</span>
           {task.group && (

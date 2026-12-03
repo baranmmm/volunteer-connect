@@ -199,6 +199,20 @@ async function chapterPhotoPage(
   });
   fail(r.error);
   const rows = z.object({ chapters: z.array(mediaChapterRow) }).parse(r.data).chapters;
+  const photos = await chapterPhotos(supabase, rows, wanted);
+  const last = rows.at(-1);
+  return {
+    photos: await signPhotos(supabase, photos, sizes),
+    next: rows.length === chapters && last?.sort_at ? { at: last.sort_at, id: last.id } : null,
+  };
+}
+
+/** The photos of some chapters (newest first, cover first), loading a chapter in full when its page row is short. */
+async function chapterPhotos(
+  supabase: SupabaseClient,
+  rows: z.infer<typeof mediaChapterRow>[],
+  wanted: number,
+) {
   const full: z.infer<typeof mediaChapterRow>[] = [];
   let count = 0;
   for (const c of [...rows].sort(compareChaptersNewestFirst)) {
@@ -211,12 +225,7 @@ async function chapterPhotoPage(
     full.push(chapter);
     count += chapter.photos.length;
   }
-  const photos = chapterPhotosInOrder(full).slice(0, wanted);
-  const last = rows.at(-1);
-  return {
-    photos: await signPhotos(supabase, photos, sizes),
-    next: rows.length === chapters && last?.sort_at ? { at: last.sort_at, id: last.id } : null,
-  };
+  return chapterPhotosInOrder(full).slice(0, wanted);
 }
 
 /** The phone grid and the gallery slideshow: a page of chapters (newest events first), all their photos. */
@@ -838,12 +847,45 @@ export const getMediaDownloadFiles = createServerFn({ method: "POST" })
 /** The dashboard's "Latest photos": photos of the branch's newest events and albums (by date), or none. */
 export const getLatestMediaPhotos = createServerFn({ method: "GET" })
   .middleware([requireMember])
-  .handler(async ({ context }) => {
+  .inputValidator(z.object({ allBranches: z.boolean().optional() }).optional())
+  .handler(async ({ data, context }) => {
     const home = await context.supabase.rpc("get_media_home", {});
-    if (home.error) return null; // not a branch member (followers, NCs): no strip
-    const branch = mediaHome.parse(home.data).branch;
+    if (home.error) return null; // no gallery (National Coordinators): no strip
+    const { branch, branches } = mediaHome.parse(home.data);
     // The newest events and albums by date, cover first, in 12 tiles: only their 640 copies (a click opens the
-    // lightbox, which loads its chapter).
-    const page = await chapterPhotoPage(context.supabase, { branchId: branch.id }, 6, "tiles", 12);
-    return { branchId: branch.id, photos: page.photos };
+    // lightbox, which loads its chapter). Members: their branch. Followers (allBranches): every branch they follow,
+    // merged newest first (get_media_home lists only branches the caller may view).
+    const ids = data?.allBranches ? branches.map((b) => b.id).slice(0, 10) : [branch.id];
+    const lists = await Promise.all(
+      ids.map(async (id) => {
+        const r = await context.supabase.rpc("get_media_chapters", {
+          p_branch: id,
+          p_source: "all",
+          p_limit: 6,
+        });
+        if (r.error) return [];
+        return z
+          .object({ chapters: z.array(mediaChapterRow) })
+          .parse(r.data)
+          .chapters.map((c) => ({ chapter: c, branchId: id }));
+      }),
+    );
+    const merged = lists
+      .flat()
+      .sort((a, b) => compareChaptersNewestFirst(a.chapter, b.chapter))
+      .slice(0, 6);
+    const branchOf = new Map(merged.map((m) => [m.chapter.id, m.branchId]));
+    const photos = await chapterPhotos(
+      context.supabase,
+      merged.map((m) => m.chapter),
+      12,
+    );
+    const signed = await signPhotos(context.supabase, photos, "tiles");
+    return {
+      branchId: branch.id,
+      photos: signed.map((p) => ({
+        ...p,
+        branch_id: (p.chapter_id && branchOf.get(p.chapter_id)) || branch.id,
+      })),
+    };
   });

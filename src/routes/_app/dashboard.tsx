@@ -99,8 +99,8 @@ function Dashboard() {
         </section>
       )}
       {follower && !welcome && <FollowerStrip />}
-      {/* The branch's newest photos (members of a branch; hidden when there are none). */}
-      {!follower && !nc && <LatestPhotos />}
+      {/* The newest photos (members: their branch; followers: the branches they follow; hidden when there are none). */}
+      {!nc && !welcome && <LatestPhotos allBranches={follower} />}
       <div data-testid="dashboard-grid" className="grid gap-5 lg:grid-cols-2">
         {!follower && <WaitingForYouCard />}
         {nc && <NcDashboard />}

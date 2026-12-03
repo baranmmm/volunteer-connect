@@ -629,7 +629,6 @@ function TasksPage() {
               grouping={grouping}
               autoCollapse={!filters.archived}
               decisions={decisions}
-              highlightMine={!filters.mine}
             />
           ) : view === "list" ? (
             <ListView
@@ -643,16 +642,9 @@ function TasksPage() {
               grouping={grouping}
               autoCollapse={!filters.archived}
               decisions={decisions}
-              highlightMine={!filters.mine}
             />
           ) : (
-            <CalendarView
-              tasks={shown}
-              today={today}
-              onOpen={open}
-              showScope={showScope}
-              highlightMine={!filters.mine}
-            />
+            <CalendarView tasks={shown} today={today} onOpen={open} showScope={showScope} />
           )}
         </>
       )}

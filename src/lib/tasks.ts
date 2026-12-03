@@ -96,6 +96,8 @@ export const taskDetail = task.extend({
   my_reminders: reminderSettings.nullable().optional(),
   event_title: z.string().nullable(),
   meeting_title: z.string().nullable(),
+  /** Whether the caller may open the task's meeting (the panel links to it); absent before 20261225090000. */
+  meeting_can_view: z.boolean().nullable().optional(),
   decision_text: z.string().nullable(),
 });
 export type TaskDetail = z.infer<typeof taskDetail>;
