@@ -1771,6 +1771,7 @@
       "dueNone": "Son tarih yok",
       "sort": "Sırala",
       "sortBy": {
+        "agenda": "Gündem sırası",
         "status": "Durum",
         "due": "Son tarih",
         "newest": "Önce en yeni",
@@ -1990,7 +1991,8 @@
       "created": "Görev her üye için oluşturuldu.",
       "allOption": "@all: şubenin her üyesi",
       "allHint": "Şubenin her aktif üyesine şimdi kendi görevi verilir. Üyeleri daha sonra ekleyip çıkarabilirsiniz.",
-      "allHintVolunteer": "Her aktif gönüllüye ve şube yöneticisine şimdi kendi görevi verilir. Şube yöneticiniz bilgilendirilir."
+      "allHintVolunteer": "Her aktif gönüllüye ve şube yöneticisine şimdi kendi görevi verilir. Şube yöneticiniz bilgilendirilir.",
+      "everyone": "Herkes"
     },
     "grouping": {
       "label": "Grupla",

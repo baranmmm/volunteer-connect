@@ -95,7 +95,7 @@ test.describe("Tasks: grouping and compact rows", () => {
     // Phones keep Group by and Sort in the Filters sheet.
     await withTaskFilters(page, async () => {
       await expect(page.getByTestId("tasks-group-by")).toHaveValue("meeting");
-      await expect(page.getByTestId("tasks-sort")).toHaveValue("status");
+      await expect(page.getByTestId("tasks-sort")).toHaveValue("agenda");
     });
     await expect(page.locator("main")).toHaveAttribute("data-width", "wide");
 
@@ -196,8 +196,20 @@ test.describe("Tasks: grouping and compact rows", () => {
         const [a, b, c] = await xs(testId);
         expect([b, c]).toEqual([a, a]);
       }
-      // The list is capped on very wide screens.
-      expect((await page.getByTestId("tasks-list").boundingBox())!.width).toBeLessThanOrEqual(1024);
+      // The list is as wide as the page's content (the filter row); only very wide screens (over 1800px) cap it.
+      const widths = await page.getByTestId("tasks-list").evaluate((el) => [el.getBoundingClientRect().width, el.parentElement!.getBoundingClientRect().width]);
+      expect(Math.abs(widths[0]! - widths[1]!)).toBeLessThanOrEqual(1);
+      // The decision icon sits in a fixed slot at the end of the title column, lined up row to row.
+      const slotX = async (id: string) => Math.round((await cell(id, "tasks-list-row-decision-slot").boundingBox())!.x);
+      expect(await slotX(s.tasks.planOther)).toBe(await slotX(s.tasks.mine));
+      // Status pills share one width, so their right edges line up.
+      // ("mine" has the status menu; the volunteer only reads the meeting's own task's status.)
+      const pillRight = async (id: string) => {
+        const pill = id === s.tasks.mine ? "tasks-list-row-status" : "task-status-badge";
+        const b = (await cell(id, pill).boundingBox())!;
+        return Math.round(b.x + b.width);
+      };
+      expect(await pillRight(s.tasks.direct)).toBe(await pillRight(s.tasks.mine));
     }
     // No horizontal page scroll (phones included).
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -274,7 +286,7 @@ test.describe("Tasks: grouping and compact rows", () => {
     await expect(listRow(page, s.tasks.hallDone2)).toBeVisible();
   });
 
-  test("Sort: Status, Due date, Newest first, Oldest first inside each decision of a meeting; the drawer shows Created … by …", async ({ freshUser, freshBranch, freshEvent, pageAs }) => {
+  test("Sort: Agenda order by default with Group by Meeting; Status, Due date, Newest and Oldest apply to the meeting's rows; the drawer shows Created … by …", async ({ freshUser, freshBranch, freshEvent, pageAs }) => {
     test.setTimeout(150_000);
     const s = await setup(freshBranch, freshUser, freshEvent);
     const page = await pageAs(s.volunteer);
@@ -284,26 +296,22 @@ test.describe("Tasks: grouping and compact rows", () => {
     await expect(plan.locator(`[data-task-id="${s.tasks.mine}"]`)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     // On phones the Sort select is in the Filters sheet.
     const sortBy = (value: string) => withTaskFilters(page, () => page.getByTestId("tasks-sort").selectOption(value));
-    // The caterer decision's two tasks come first (agenda order); the meeting's own task stays last whatever the sort.
-    const decided = async () => {
-      const ids = await rowIds(plan);
-      expect(ids.at(-1)).toBe(s.tasks.direct);
-      return ids.slice(0, 2);
-    };
-    // "mine" was created before "plan other" and is due earlier.
-    expect(await decided()).toEqual([s.tasks.mine, s.tasks.planOther]);
+    const { mine, planOther, hallDone1, hallDone2, direct } = s.tasks;
+    // Agenda order (the default): the caterer decision's tasks, then the hall decision's, then the meeting's own task.
+    await withTaskFilters(page, () => expect(page.getByTestId("tasks-sort")).toHaveValue("agenda"));
+    await expect.poll(() => rowIds(plan)).toEqual([mine, planOther, hallDone1, hallDone2, direct]);
+    // Any other sort applies to the meeting's rows directly (created in the order mine … direct).
     await sortBy("newest");
-    await expect.poll(decided).toEqual([s.tasks.planOther, s.tasks.mine]);
+    await expect.poll(() => rowIds(plan)).toEqual([direct, hallDone2, hallDone1, planOther, mine]);
     await sortBy("oldest");
-    await expect.poll(decided).toEqual([s.tasks.mine, s.tasks.planOther]);
-    // Status first: a done task moves below the open one, whatever its date.
-    await sortBy("newest");
-    await expect.poll(decided).toEqual([s.tasks.planOther, s.tasks.mine]);
+    await expect.poll(() => rowIds(plan)).toEqual([mine, planOther, hallDone1, hallDone2, direct]);
+    // Status: the meeting's own open task moves above the done hall tasks; open tasks by due date.
     await sortBy("status");
-    await setStatusByMenu(page, page.getByTestId("tasks-list-item").filter({ has: listRow(page, s.tasks.mine) }).getByTestId("tasks-list-row-status"), "done");
-    await expect.poll(decided).toEqual([s.tasks.planOther, s.tasks.mine]);
+    await expect.poll(() => rowIds(plan)).toEqual([mine, planOther, direct, hallDone1, hallDone2]);
+    await setStatusByMenu(page, page.getByTestId("tasks-list-item").filter({ has: listRow(page, mine) }).getByTestId("tasks-list-row-status"), "done");
+    await expect.poll(() => rowIds(plan)).toEqual([planOther, direct, hallDone1, mine, hallDone2]);
     await sortBy("due");
-    await expect.poll(decided).toEqual([s.tasks.mine, s.tasks.planOther]);
+    await expect.poll(() => rowIds(plan)).toEqual([hallDone1, mine, planOther, hallDone2, direct]);
     // Remembered per user.
     await page.reload();
     await expect(plan.locator(`[data-task-id="${s.tasks.mine}"]`)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });

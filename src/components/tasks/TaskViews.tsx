@@ -398,7 +398,7 @@ function StatusMenu({
             data-status={task.status}
             aria-label={t("tasks.changeStatus", { title: task.title })}
             className={cn(
-              "inline-flex h-7 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border px-2 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex h-7 w-[6.75rem] shrink-0 items-center justify-between gap-0.5 whitespace-nowrap rounded-full border px-2 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               TASK_STATUS_BADGE[task.status],
             )}
           >
@@ -763,6 +763,12 @@ const CELL_DETAILS =
   "col-start-1 row-start-2 flex min-w-0 items-center gap-1 overflow-hidden text-xs text-muted-foreground sm:contents dark:text-inherit";
 const CELL_DUE = "min-w-0 shrink-0 sm:col-start-2 sm:row-start-1";
 const CELL_WHO = "flex min-w-0 items-center gap-1 sm:col-start-3 sm:row-start-1";
+/** Read-only status pills in the list: the same fixed width as the status menu pill, so right edges line up. */
+const STATUS_PILL_FIXED =
+  "h-7 w-[6.75rem] shrink-0 justify-center whitespace-nowrap rounded-full px-2 py-0 text-[11px]";
+/** The decision icon's slot at the end of the title column (wider screens): always there, so icons line up. */
+const DECISION_SLOT =
+  "relative z-10 hidden size-6 shrink-0 items-center justify-center sm:order-last sm:ml-auto sm:flex";
 const CELL_STATUS =
   "relative z-10 col-start-2 row-span-2 row-start-1 flex min-w-0 items-center justify-end sm:col-start-4 sm:row-span-1";
 
@@ -855,11 +861,19 @@ function GroupListRow({
               </span>
             )}
             <span className={CELL_WHO}>
-              <TaskGroupProgress group={group} compact bar={false} />
+              <span
+                className="inline-flex min-w-0 items-center gap-1 truncate"
+                data-testid="task-group-members-label"
+                data-count={group.member_count}
+                title={t("tasks.groups.allMembers", { count: group.member_count })}
+              >
+                <Users className="size-3.5 shrink-0" aria-hidden />
+                {t("tasks.groups.everyone")}
+              </span>
             </span>
           </span>
           <span className={cn(CELL_STATUS, "z-auto")}>
-            <TaskStatusBadge status={task.status} className="rounded-full px-2 py-0 text-[11px]" />
+            <TaskStatusBadge status={task.status} className={STATUS_PILL_FIXED} />
           </span>
         </button>
       </div>
@@ -962,7 +976,11 @@ export function ListView({
     );
   };
   return (
-    <div data-testid="tasks-list" data-grouping={grouping} className="min-w-0 max-w-5xl space-y-3">
+    <div
+      data-testid="tasks-list"
+      data-grouping={grouping}
+      className="min-w-0 max-w-[1800px] space-y-3"
+    >
       {sections.map((section) => render(section, 0))}
     </div>
   );
@@ -993,7 +1011,6 @@ function TaskListRow({
   const me = session?.user.id;
   // The caller shows as the "You" badge; the Assignees names list the others.
   const others = task.mine ? task.assignees.filter((p) => p.id !== me) : task.assignees;
-  const hasWho = task.mine || task.assignees.length > 0;
   return (
     <li
       data-testid="tasks-list-item"
@@ -1017,7 +1034,20 @@ function TaskListRow({
           </span>
           {task.mine && <MineText />}
         </button>
-        {decision && <DecisionInfoButton decision={decision} taskTitle={task.title} />}
+        {/* Phones: right after the title. Wider screens: a fixed slot at the end of the title column (flex order),
+            there on every row so the icons line up. */}
+        <span
+          className={cn(DECISION_SLOT, decision && "flex")}
+          data-testid="tasks-list-row-decision-slot"
+        >
+          {decision && (
+            <DecisionInfoButton
+              decision={decision}
+              taskTitle={task.title}
+              className="text-muted-foreground/60 dark:text-inherit"
+            />
+          )}
+        </span>
         <span className="hidden sm:contents">
           {!decision && <TaskLinkIcons task={task} />}
           {decision && task.event_id && (
@@ -1038,7 +1068,7 @@ function TaskListRow({
           </span>
         )}
         {task.archived_at && canArchive(task) && (
-          <span className="relative z-10 ml-auto shrink-0">
+          <span className="relative z-10 ml-auto shrink-0 sm:ml-0">
             <UnarchiveButton task={task} />
           </span>
         )}
@@ -1047,7 +1077,7 @@ function TaskListRow({
         <span className={CELL_DUE} data-testid="tasks-list-row-due-cell">
           <DueText task={task} today={today} />
         </span>
-        {task.due_date && hasWho && (
+        {task.due_date && (
           <span aria-hidden className="sm:hidden">
             ·
           </span>
@@ -1055,6 +1085,14 @@ function TaskListRow({
         <span className={CELL_WHO} data-testid="tasks-list-row-who">
           {task.mine && <YouBadge />}
           {others.length > 0 && <AssigneeNames people={others} testId="tasks-list-row-assignees" />}
+          {!task.mine && task.assignees.length === 0 && (
+            <span
+              className="truncate text-xs text-muted-foreground dark:text-inherit"
+              data-testid="tasks-list-row-unassigned"
+            >
+              {t("tasks.unassigned")}
+            </span>
+          )}
         </span>
       </span>
       <span className={CELL_STATUS}>
@@ -1066,10 +1104,7 @@ function TaskListRow({
             variant="pill"
           />
         ) : (
-          <TaskStatusBadge
-            status={task.status}
-            className="shrink-0 rounded-full px-2 py-0 text-[11px]"
-          />
+          <TaskStatusBadge status={task.status} className={STATUS_PILL_FIXED} />
         )}
       </span>
     </li>

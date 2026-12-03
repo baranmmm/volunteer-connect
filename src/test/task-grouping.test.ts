@@ -25,6 +25,7 @@ import {
   sourceDay,
   taskPlace,
   weekStart,
+  type TaskRowSort,
   type TaskSources,
 } from "@/lib/task-grouping";
 
@@ -419,7 +420,7 @@ describe("collapsed sections", () => {
     for (const k of sectionKeys(s))
       expect(isCollapsed({ key: k, done: 1, total: 1, kind: "meeting" }, open)).toBe(false);
   });
-  it("remembers the grouping, sort and collapsed sections per user; defaults to Meeting/Status; survives blocked storage", () => {
+  it("remembers the grouping, sort and collapsed sections per user; defaults to Meeting/Agenda order; survives blocked storage", () => {
     expect(readTaskGrouping("u1")).toBe("meeting");
     saveTaskGrouping("u1", "due");
     expect(readTaskGrouping("u1")).toBe("due");
@@ -429,10 +430,10 @@ describe("collapsed sections", () => {
     // The old "Source" choice becomes the Meeting grouping.
     localStorage.setItem("dsvh-tasks-grouping:u5", "source");
     expect(readTaskGrouping("u5")).toBe("meeting");
-    expect(readTaskRowSort("u1")).toBe("status");
+    expect(readTaskRowSort("u1")).toBe("agenda");
     saveTaskRowSort("u1", "newest");
     expect(readTaskRowSort("u1")).toBe("newest");
-    expect(readTaskRowSort("u2")).toBe("status");
+    expect(readTaskRowSort("u2")).toBe("agenda");
     saveCollapsed("u1", { "decision:x": true, other: false });
     expect(readCollapsed("u1")).toEqual({ "decision:x": true, other: false });
     expect(readCollapsed("u2")).toEqual({});
@@ -446,7 +447,7 @@ describe("collapsed sections", () => {
     });
     expect(() => saveCollapsed("u1", { a: true })).not.toThrow();
     expect(readTaskGrouping("u1")).toBe("meeting");
-    expect(readTaskRowSort("u1")).toBe("status");
+    expect(readTaskRowSort("u1")).toBe("agenda");
     expect(() => saveTaskRowSort("u1", "due")).not.toThrow();
     expect(readCollapsed("u1")).toEqual({});
   });
@@ -489,21 +490,24 @@ describe("sort inside sections", () => {
     expect(compareTasks("status")(a, b)).toBeGreaterThan(0);
     expect(compareTasks("newest")(task(10, { due_date: "2026-12-01" }), a)).toBeLessThan(0);
   });
-  it("applies inside each decision of a meeting (agenda order first) and in the other groupings", () => {
-    const tree = groupTaskSections(
-      [
-        task(1, { decision_id: uuid(202), meeting_id: M_NEW, created_at: "2026-11-01T00:00:00Z" }),
-        task(2, { decision_id: uuid(202), meeting_id: M_NEW, created_at: "2026-11-09T00:00:00Z" }),
-        task(3, { meeting_id: M_NEW, created_at: "2026-11-02T00:00:00Z" }),
-        task(4, { meeting_id: M_NEW, created_at: "2026-11-08T00:00:00Z" }),
-      ],
-      "meeting",
-      SOURCES,
-      TODAY,
-      LABELS,
-      "newest",
-    );
-    expect(ids(tree[0]!.tasks)).toEqual([2, 1, 4, 3]);
+  it("Agenda order keeps a meeting's decisions together; any other sort applies to the meeting's rows directly", () => {
+    const meetingRows = [
+      task(1, {
+        decision_id: uuid(202),
+        meeting_id: M_NEW,
+        created_at: "2026-11-01T00:00:00Z",
+        status: "done",
+      }),
+      task(2, { decision_id: uuid(202), meeting_id: M_NEW, created_at: "2026-11-09T00:00:00Z" }),
+      task(3, { meeting_id: M_NEW, created_at: "2026-11-02T00:00:00Z" }),
+      task(4, { meeting_id: M_NEW, created_at: "2026-11-08T00:00:00Z" }),
+    ];
+    const by = (sort: TaskRowSort) =>
+      ids(groupTaskSections(meetingRows, "meeting", SOURCES, TODAY, LABELS, sort)[0]!.tasks);
+    expect(by("agenda")).toEqual([2, 1, 3, 4]);
+    expect(by("newest")).toEqual([2, 4, 3, 1]);
+    // Status: the done decision task drops below the meeting's own open tasks.
+    expect(by("status")).toEqual([2, 3, 4, 1]);
     const flat = groupTaskSections(rows, "none", SOURCES, TODAY, LABELS, "oldest");
     expect(ids(flat[0]!.tasks)).toEqual([3, 5, 1, 4, 2]);
   });

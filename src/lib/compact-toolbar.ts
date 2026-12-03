@@ -19,7 +19,7 @@ export function countChanged(settings: readonly SettingPair[]): number {
 
 /** /tasks defaults (the same as readTaskGrouping / readTaskRowSort / DEFAULT_FILTERS without a remembered choice). */
 export const DEFAULT_TASK_GROUPING: TaskGrouping = "meeting";
-export const DEFAULT_TASK_ROW_SORT: TaskRowSort = "status";
+export const DEFAULT_TASK_ROW_SORT: TaskRowSort = "agenda";
 
 /**
  * Non-default /tasks settings that apply to the current view: Group by and Sort (List and Board), My tasks and
