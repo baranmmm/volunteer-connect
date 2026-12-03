@@ -183,12 +183,18 @@ describe("mobile bottom bar", () => {
     const { primary, more } = mobileNavFor(role);
     return { primary: primary.map((i) => i.to), firstMore: more[0]?.to };
   };
-  it("members: Dashboard · Calendar · Tasks · Media, Events first under More", () => {
-    for (const role of ["volunteer", "trustee", "branch_manager", "regional_director"] as const)
+  it("members: Dashboard · Calendar · Tasks · Media, Meetings first under More, then Events before Training", () => {
+    for (const role of ["volunteer", "trustee", "branch_manager", "regional_director"] as const) {
       expect(bar(role)).toEqual({
         primary: ["/dashboard", "/calendar", "/tasks", "/media"],
-        firstMore: "/events",
+        firstMore: "/meetings",
       });
+      expect(
+        mobileNavFor(role)
+          .more.map((i) => i.to)
+          .slice(0, 3),
+      ).toEqual(["/meetings", "/events", "/training"]);
+    }
   });
   it("National Coordinators keep their bar; followers get Media 4th", () => {
     expect(bar("national_coordinator").primary).toEqual([

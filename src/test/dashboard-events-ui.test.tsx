@@ -109,7 +109,9 @@ describe("dashboard event cards", () => {
     expect(screen.getByTestId("dashboard-upcoming-events-empty")).toBeDefined();
     expect(screen.queryByTestId("dashboard-create-event")).toBeNull();
     expect(screen.queryByTestId("dashboard-your-drafts")).toBeNull();
-    expect(screen.getByTestId("dashboard-view-all-events")).toBeDefined();
+    // One link only: See all events (/events); Calendar is in the menu.
+    expect(screen.getByTestId("dashboard-see-all-events")).toBeDefined();
+    expect(screen.queryByTestId("dashboard-view-all-events")).toBeNull();
   });
   it("manager: own drafts card and create button; drafts never appear as upcoming", () => {
     mocks.manager = true;
