@@ -2,6 +2,7 @@
 import { test, expect, runId } from "../../fixtures/roles";
 import { TINY_PNG, createTempBranch, deleteTempBranch } from "../../api/eventRequests";
 import { AuthPage } from "../../pages/AuthPage";
+import { BranchFilter } from "../../pages/components/BranchFilter";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
 import { userPassword } from "../../setup/env";
 import { EventFormDialog } from "../../pages/components/EventFormDialog";
@@ -26,11 +27,26 @@ test.describe("Public events (signed out)", () => {
     const card = page.locator(`[data-testid="public-event-card"][data-event-id="${online.id}"]`);
     await expect(card).toBeVisible();
     await expect(page.locator(`[data-testid="public-event-card"][data-event-id="${members.id}"]`)).toHaveCount(0);
-    // Branch filter: Brighton only hides the Medway event; the choice is in the URL.
-    await page.locator('[data-testid="public-events-branch-option"][data-slug="brighton"]').click();
-    await expect(page).toHaveURL(/[?&]branch=brighton/);
+    // Branch filter: one button (All branches by default); Brighton only hides the Medway event; the choice is in the
+    // URL and remembered on this device; All branches brings it back.
+    const filter = new BranchFilter(page);
+    await expect(filter.summary()).toHaveText("All branches");
+    await filter.choose([{ id: seed.branches.Brighton, name: "Brighton" }]);
+    await expect(page).toHaveURL(/[?&]branches=brighton(&|$)/);
+    await expect(filter.summary()).toHaveText("Brighton");
     await expect(card).toHaveCount(0);
-    await page.getByTestId("public-events-branch-all").click();
+    await page.goto("/events");
+    await expect(page).toHaveURL(/[?&]branches=brighton(&|$)/, { timeout: APP_LOAD_TIMEOUT });
+    await expect(card).toHaveCount(0);
+    // Older links (?branch=) still work.
+    await page.goto("/events?branch=medway");
+    await expect(filter.summary()).toHaveText("Medway", { timeout: APP_LOAD_TIMEOUT });
+    await expect(card).toBeVisible();
+    await filter.open();
+    await filter.all().click();
+    await filter.apply();
+    await expect(filter.summary()).toHaveText("All branches");
+    await expect(page).not.toHaveURL(/branches=/);
     await expect(card).toBeVisible();
     // Subscribe: webcal link with the same filter.
     await page.getByTestId("public-events-subscribe").click();
@@ -109,9 +125,17 @@ test.describe("Public events (signed out)", () => {
       const context = await browser.newContext(); // no session
       const page = await context.newPage();
       await page.goto("/events");
-      const option = page.locator(`[data-testid="public-events-branch-option"][data-branch-id="${id}"]`);
-      await expect(option).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-      await expect(option).toHaveAttribute("title", /^E2E Temp Branch .*Averyverylong/);
+      // In the branch list (found by search), and as the button's summary once chosen.
+      const filter = new BranchFilter(page);
+      await filter.open();
+      await filter.search().fill("Averyverylong");
+      await expect(filter.branch(id)).toBeVisible();
+      await expect(filter.panel().getByTestId("events-branch-filter-option")).toHaveCount(1);
+      const panelBox = (await filter.panel().boundingBox())!;
+      expect(panelBox.x + panelBox.width, "the list stays on the screen").toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+      await filter.branch(id).click();
+      await filter.apply();
+      await expect(filter.summary()).toContainText("Averyverylong");
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(sideways, "no sideways scrolling").toBeLessThanOrEqual(0);
       await context.close();

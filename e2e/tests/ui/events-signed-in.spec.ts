@@ -6,6 +6,8 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../../fixtures/roles";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
 import { FOLLOWER_MOBILE_PRIMARY, Sidebar } from "../../pages/components/Sidebar";
+import { BranchFilter } from "../../pages/components/BranchFilter";
+import { adminClient } from "../../api/SupabaseClient";
 
 const card = (page: Page, id: string) => page.locator(`[data-testid="public-event-card"][data-event-id="${id}"]`);
 
@@ -20,7 +22,7 @@ test.describe("Events page signed in", () => {
 
     const page = await pageAs(volunteer);
     await page.goto("/dashboard");
-    // Events sits between Media and Training (phones: under More, in the same order).
+    // Events sits between Media and Training (phones: second in the bottom bar).
     const sidebar = new Sidebar(page, !!isMobile);
     if (!isMobile) {
       const links = page.getByTestId("app-sidebar").locator('a[data-testid^="nav-"]');
@@ -48,6 +50,48 @@ test.describe("Events page signed in", () => {
     // No sideways scrolling (phones included).
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
+    // "Upcoming events"; the default choice is the volunteer's own (and followed) branches, kept in the URL.
+    await expect(page.locator("h1#public-events-title")).toHaveText("Upcoming events");
+    const { data: own } = await adminClient().from("branches").select("name").eq("id", branch).single();
+    const filter = new BranchFilter(page);
+    await expect(filter.summary()).toHaveText(own!.name);
+    await expect(page).toHaveURL(/[?&]branches=[^&]+/);
+    // The list first, the map below it; the toolbar (List/Month, Subscribe) right above the results.
+    const top = async (testId: string) => (await page.getByTestId(testId).first().boundingBox())!.y;
+    expect(await top("public-events-toolbar")).toBeLessThan(await top("public-events-list"));
+    expect(await top("public-events-list")).toBeLessThan(await top("events-map"));
+    if (isMobile) {
+      // On a phone the first card is on the first screen, and the filter and toolbar are 44px tall.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const first = (await page.getByTestId("public-event-card").first().boundingBox())!;
+      expect(first.y + 48).toBeLessThanOrEqual(page.viewportSize()!.height);
+      for (const id of ["events-branch-filter", "public-events-view-list", "public-events-subscribe"])
+        expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(44);
+    } else {
+      // Keyboard: type to filter, Enter ticks the highlighted branch, Esc closes without applying.
+      await filter.open();
+      await filter.search().fill("Medw");
+      await expect(filter.panel().getByTestId("events-branch-filter-option")).toHaveCount(1);
+      await filter.search().press("Enter");
+      await expect(filter.panel().getByTestId("events-branch-filter-option")).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Escape");
+      await expect(filter.panel()).toBeHidden();
+      await expect(filter.summary()).toHaveText(own!.name);
+    }
+    // All branches: applied, in the URL and remembered for this user; Reset goes back to their branches.
+    await filter.open();
+    await filter.all().click();
+    await filter.apply();
+    await expect(filter.summary()).toHaveText("All branches");
+    await expect(page).toHaveURL(/[?&]branches=all/);
+    await expect(card(page, open.id)).toBeVisible();
+    await page.goto("/events");
+    await expect(page).toHaveURL(/[?&]branches=all/, { timeout: APP_LOAD_TIMEOUT });
+    await filter.open();
+    await filter.reset();
+    await filter.apply();
+    await expect(filter.summary()).toHaveText(own!.name);
+
     // Month view keeps the members-only event.
     await page.getByTestId("public-events-view-month").click();
     await expect(page.getByTestId("public-events-month")).toBeVisible();
@@ -61,7 +105,7 @@ test.describe("Events page signed in", () => {
     // Dashboard: See all events leads here.
     await page.goto("/dashboard");
     await page.getByTestId("dashboard-see-all-events").click();
-    await expect(page).toHaveURL(/\/events$/);
+    await expect(page).toHaveURL(/\/events(\?|$)/);
     await expect(browse).toHaveAttribute("data-member", "true", { timeout: APP_LOAD_TIMEOUT });
   });
 

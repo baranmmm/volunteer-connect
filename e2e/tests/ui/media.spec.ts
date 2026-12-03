@@ -258,19 +258,18 @@ test.describe("Media", () => {
     const bar = page.getByTestId("mobile-bottom-nav");
     await expect(bar).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     const keys = await bar.locator('a[data-testid^="nav-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-    expect(keys).toEqual(["nav-dashboard", "nav-calendar", "nav-tasks", "nav-media"]);
+    expect(keys).toEqual(["nav-dashboard", "nav-events", "nav-tasks", "nav-media"]);
     await expect(bar.getByTestId("mobile-nav-more")).toBeVisible();
     await bar.getByTestId("nav-media").click();
     await expect(page).toHaveURL(/\/media/);
     await expect(bar.getByTestId("nav-media")).toHaveAttribute("data-status", "active");
     await page.getByTestId("mobile-nav-more").click();
     const sheet = page.getByTestId("mobile-nav-more-sheet");
-    // Meetings first under More, then Events right before Training.
+    // Calendar first under More, then Meetings and Training.
     const items = sheet.locator('a[data-testid^="nav-"]');
     const moreKeys = await items.evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute("data-testid")));
-    expect(moreKeys).toEqual(["nav-meetings", "nav-events", "nav-training"]);
-    const first = items.first();
-    await first.click();
+    expect(moreKeys).toEqual(["nav-calendar", "nav-meetings", "nav-training"]);
+    await items.nth(1).click();
     await expect(page).toHaveURL(/\/meetings/);
   });
 
@@ -389,7 +388,7 @@ test.describe("Media", () => {
     const bar = page.getByTestId("mobile-bottom-nav");
     await expect(bar).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     const keys = await bar.locator('a[data-testid^="nav-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-    expect(keys).toEqual(["nav-dashboard", "nav-calendar", "nav-requests", "nav-media"]);
+    expect(keys).toEqual(["nav-dashboard", "nav-events", "nav-requests", "nav-media"]);
     await bar.getByTestId("nav-media").click();
     await expect(page.getByTestId("media-mobile")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     // The album and the public event; never the members-only event.
