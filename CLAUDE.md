@@ -118,7 +118,7 @@ Ranking: follower < volunteer < branch_manager < regional_director < national_co
 - The first Branch Manager of a branch with no BM and no RD: one-off SQL (`docs/bm-setup.md`).
 - MFA/2FA is only required for national_coordinator. It is never required or added for follower, volunteer,
   branch_manager or regional_director. Ask the user before changing this.
-- Tasks and meetings: `docs/tasks.md`, `docs/meetings.md`. Media tab: `docs/media.md`. Followers get nothing; NCs only national items and
+- Tasks and meetings: `docs/tasks.md`, `docs/meetings.md`. Media tab: `docs/media.md`. Messages (and Contact us threads): `docs/messages.md`. Followers get nothing; NCs only national items and
   RD/BM/NC people (never volunteer names).
 
 ## Security rules

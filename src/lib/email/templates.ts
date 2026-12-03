@@ -955,6 +955,26 @@ function notice(ctx: RenderContext): RenderedEmail {
       ],
     });
   }
+  // A reported message (20261228090000): who reported it and the branch only; the message stays in the app.
+  if (n.kind === "message_reported") {
+    const branch = typeof n.payload["branch"] === "string" ? n.payload["branch"].trim() : "";
+    const who = actor ?? (tr ? "Bir üye" : "A member");
+    const intro = tr
+      ? `${who} bir mesajı şikâyet etti${branch ? ` (${branch})` : ""}. İncelemeniz için İstekler sayfasında bekliyor.`
+      : `${who} reported a message${branch ? ` (${branch})` : ""}. It is waiting for your review in Requests.`;
+    return memberBuild(ctx, lang, type, {
+      subject: tr
+        ? "Şikâyet edilen bir mesaj incelemenizi bekliyor"
+        : "A reported message is waiting for your review",
+      preheader: intro,
+      heading: tr ? "Şikâyet edilen mesaj" : "Reported message",
+      blocks: [
+        hello,
+        { kind: "p", text: intro },
+        { kind: "button", label: tr ? "Şikâyeti aç" : "Open the report", url },
+      ],
+    });
+  }
   if (n.kind === "task_assigned" || n.kind === "task_group_created") {
     const group = n.kind === "task_group_created";
     const intro = tr
@@ -1079,6 +1099,11 @@ const DIGEST_LINES: Record<string, { en: [string, string]; tr: string }> = {
     en: ["{n} person took or joined your tasks", "{n} people took or joined your tasks"],
     tr: "{n} kişi görevlerinizi üstlendi veya görevlerinize katıldı",
   },
+  // One per conversation with unread messages (the notice's count is not the number of messages).
+  message_received: {
+    en: ["{n} conversation with new messages", "{n} conversations with new messages"],
+    tr: "Yeni mesaj olan {n} konuşma",
+  },
 };
 const DIGEST_OTHER = {
   en: ["{n} other update", "{n} other updates"] as [string, string],
@@ -1093,7 +1118,7 @@ const DIGEST_TEXT = {
       day
         ? `Here is what is new for you in the Volunteer Hub (summary of ${day}):`
         : "Here is what is new for you in the Volunteer Hub:",
-    already: "These notices are already in the app, under the bell.",
+    already: "These notices are already in the app, under the bell (new messages under Messages).",
     button: "Open my notifications",
     why: "You are receiving this email because daily summary emails are on in your Dialogue Society Volunteer Hub notification settings.",
   },
@@ -1104,7 +1129,8 @@ const DIGEST_TEXT = {
       day
         ? `Gönüllü Platformu'nda sizin için yeni olanlar (${day} özeti):`
         : "Gönüllü Platformu'nda sizin için yeni olanlar:",
-    already: "Bu bildirimler uygulamada, zil simgesinin altında zaten duruyor.",
+    already:
+      "Bu bildirimler uygulamada, zil simgesinin altında (yeni mesajlar Mesajlar bölümünde) zaten duruyor.",
     button: "Bildirimlerimi aç",
     why: "Bu e-postayı, Dialogue Society Gönüllü Platformu bildirim ayarlarınızda günlük özet e-postaları açık olduğu için alıyorsunuz.",
   },

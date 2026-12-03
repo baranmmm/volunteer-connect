@@ -58,6 +58,12 @@ export function notificationText(n: Notification, t: TFunction, lang: Lang = cur
       actor: n.actor_name || t("notifications.someone"),
       title: n.title,
     });
+  // Messages (20261228090000): one notice per conversation, counting new messages (never their text).
+  if (n.kind === "message_received")
+    return t("notifications.kinds.message_received", {
+      actor: n.actor_name || t("messages.deletedUser"),
+      count: p.count ?? 1,
+    });
   // Several notes on one task while unread: one updating notice.
   if (n.kind === "task_note_added" && (p.count ?? 1) > 1)
     return t("notifications.kinds.task_note_added_many", { count: p.count, title: n.title });

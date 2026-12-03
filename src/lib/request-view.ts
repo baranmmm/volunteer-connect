@@ -5,16 +5,22 @@ export const REVIEW_WAITING_KEY = "review-waiting";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** `tab`: the list shown; `message`: a Contact us message whose thread is open (links in notices and emails). */
+/**
+ * `tab`: the list shown; `message`: a Contact us thread from an older link (notices and emails sent before Messages),
+ * which now opens in Messages; `report`: a reported message to show (the report notice's link).
+ */
 export function requestViewSearch(search: Record<string, unknown>): {
   tab?: RequestView;
   message?: string;
+  report?: string;
 } {
   const tab = search["tab"];
   const message = search["message"];
+  const report = search["report"];
   return {
     ...(tab === "review" || tab === "mine" || tab === "decided" ? { tab } : {}),
     ...(typeof message === "string" && UUID.test(message) ? { message } : {}),
+    ...(typeof report === "string" && UUID.test(report) ? { report } : {}),
   };
 }
 
@@ -44,8 +50,8 @@ export function approvalWaitingTotal(counts: {
   shared?: number | null | undefined;
   pendingMembers?: number | null | undefined;
   deletionRequests?: number | null | undefined;
-  /** Contact us messages waiting for the branch team's answer. */
-  contactMessages?: number | null | undefined;
+  /** Reported messages waiting for the reviewer. */
+  messageReports?: number | null | undefined;
 }): number {
   const n = (value: number | null | undefined) =>
     typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
@@ -53,6 +59,6 @@ export function approvalWaitingTotal(counts: {
     n(counts.shared) +
     n(counts.pendingMembers) +
     n(counts.deletionRequests) +
-    n(counts.contactMessages)
+    n(counts.messageReports)
   );
 }

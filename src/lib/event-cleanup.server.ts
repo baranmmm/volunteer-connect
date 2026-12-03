@@ -138,6 +138,11 @@ export async function cleanupDeletedEvents(client: SupabaseClient<Database>, now
     const messages = await client.rpc("purge_expired_contact_messages");
     if (messages.error) failed = true;
     else counts.requests += messages.data ?? 0;
+    // Messages (20261228090000): conversations idle for 24 months or deleted / left by everyone, Contact us threads
+    // idle for 24 months, reports older than 24 months (rows only; no files).
+    const conversations = await client.rpc("purge_expired_conversations");
+    if (conversations.error) failed = true;
+    else counts.requests += conversations.data ?? 0;
   } catch {
     failed = true;
   }

@@ -45,11 +45,7 @@ import {
 } from "@/components/media/MediaRequests";
 import { UploadDialog } from "@/components/media/MediaDialogs";
 import { useMediaHome } from "@/components/media/use-media";
-import {
-  ContactThreadDialog,
-  MyContactMessages,
-  ReviewContactMessages,
-} from "@/components/requests/ContactMessages";
+import { MyMessageReports, ReviewMessageReports } from "@/components/requests/MessageReports";
 
 // Decisions on my own task and meeting requests: unread ones are counted on the "My requests" tab and in the menu's
 // Requests badge; showing that list (the page without tabs, or its "My requests" tab) marks them read.
@@ -89,7 +85,7 @@ function RequestsPage() {
   // requests, which are part of "Waiting for my approval" too.
   const waiting = useApprovalWaiting();
   const reviewTotal = reviewer ? waiting.total : 0;
-  const { tab: requested, message: openMessage } = Route.useSearch();
+  const { tab: requested, message: oldThread, report } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const view = resolveRequestView(requested, reviewer, nc, reviewTotal);
   // Opening Requests marks the task and meeting request notices read (the menu badge).
@@ -106,16 +102,10 @@ function RequestsPage() {
     if (tab === "review" || tab === "mine" || tab === "decided")
       void navigate({ to: "/requests", search: { tab }, replace: true, resetScroll: false });
   };
-  // A Contact us thread opens over the list it belongs to (the link keeps the tab).
-  const openThread = (message: string) =>
-    void navigate({ to: "/requests", search: (s) => ({ ...s, message }), resetScroll: false });
-  const closeThread = () =>
-    void navigate({
-      to: "/requests",
-      search: (s) => ({ ...(s.tab ? { tab: s.tab } : {}) }),
-      replace: true,
-      resetScroll: false,
-    });
+  // Contact us threads live in Messages now: older links (?message=) open the thread there.
+  useEffect(() => {
+    if (oldThread) void navigate({ to: "/messages/$id", params: { id: oldThread }, replace: true });
+  }, [oldThread, navigate]);
   const [choosing, setChoosing] = useState(false),
     [form, setForm] = useState<"event" | "volunteer" | "task" | "meeting" | "media" | null>(null),
     [filter, setFilter] = useState<RequestListFilter>("all");
@@ -147,7 +137,7 @@ function RequestsPage() {
         {!follower && <MyWorkRequests filter={filter} showEmpty={director} />}
         {!follower && !nc && <MyMediaRequests filter={filter} />}
         {!follower && !nc && <MyDownloadRequests filter={filter} />}
-        <MyContactMessages onOpen={openThread} />
+        <MyMessageReports />
         <MyVolunteerApplications />
       </>
     );
@@ -246,7 +236,7 @@ function RequestsPage() {
                     <ReviewDownloadRequests filter="open" />
                   </>
                 )}
-                <ReviewContactMessages filter="open" onOpen={openThread} />
+                <ReviewMessageReports filter="open" highlight={report} />
                 <ReviewWorkRequests filter="open" showEmpty={nc} />
                 {isManager && <DeletionRequests />}
               </TabsContent>
@@ -259,7 +249,7 @@ function RequestsPage() {
                     <ReviewDownloadRequests filter="decided" />
                   </>
                 )}
-                <ReviewContactMessages filter="resolved" onOpen={openThread} />
+                <ReviewMessageReports filter="resolved" highlight={report} />
                 <ReviewWorkRequests filter="decided" showEmpty={nc} />
               </TabsContent>
             </Tabs>
@@ -333,7 +323,6 @@ function RequestsPage() {
           })}
         </ul>
       </EventDialog>
-      {openMessage && <ContactThreadDialog id={openMessage} onClose={closeThread} />}
       {form === "volunteer" && (
         <VolunteerApplicationForm onClose={() => setForm(null)} onSaved={() => setForm(null)} />
       )}

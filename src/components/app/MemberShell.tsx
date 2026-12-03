@@ -22,6 +22,7 @@ import {
 } from "@/components/app/nav";
 import { LogoLink } from "@/components/app/LogoLink";
 import { NotificationBell } from "@/components/app/NotificationBell";
+import { MessagesIcon } from "@/components/messages/MessagesIcon";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useNotificationCounts } from "@/lib/use-work-notices";
@@ -211,7 +212,10 @@ export function MemberShell({ children }: { children?: ReactNode } = {}) {
         className="sticky top-0 z-30 grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b bg-background px-4 py-2 lg:hidden"
       >
         <LogoLink size="sm" className="min-w-0 flex-1 text-primary" />
-        <NotificationBell variant="sheet" />
+        <div className="flex items-center gap-1">
+          <MessagesIcon />
+          <NotificationBell variant="sheet" />
+        </div>
       </header>
 
       <div className="min-w-0 flex-1">
@@ -220,7 +224,10 @@ export function MemberShell({ children }: { children?: ReactNode } = {}) {
           data-testid="app-top-bar"
           className={cn("mx-auto hidden w-full justify-end px-10 pt-4 lg:flex", width)}
         >
-          <NotificationBell variant="popover" />
+          <div className="flex items-center gap-1">
+            <MessagesIcon />
+            <NotificationBell variant="popover" />
+          </div>
         </header>
         <main
           data-width={wide ? "wide" : "default"}

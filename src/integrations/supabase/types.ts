@@ -3079,6 +3079,7 @@ export type Database = {
           notification_id: string;
           p256dh: string;
           payload: Json;
+          actor_name: string | null;
         }[];
       };
       claim_email_batch: {
@@ -4041,6 +4042,25 @@ export type Database = {
       };
       purge_guest_data: { Args: Record<PropertyKey, never>; Returns: Json };
       submit_contact_message: { Args: { p: Json }; Returns: string };
+      list_conversations: { Args: { p_search?: string }; Returns: Json };
+      get_conversation: { Args: { p_id: string }; Returns: Json };
+      get_message_counts: { Args: never; Returns: Json };
+      list_message_people: { Args: { p_search?: string }; Returns: Json };
+      list_blocked_users: { Args: never; Returns: Json };
+      start_conversation: { Args: { p: Json }; Returns: string };
+      send_message: { Args: { p_conversation: string; p_body: string }; Returns: string };
+      add_conversation_members: { Args: { p_id: string; p_user_ids: Json }; Returns: number };
+      leave_conversation: { Args: { p_id: string }; Returns: undefined };
+      hide_conversation: { Args: { p_id: string }; Returns: undefined };
+      delete_message: { Args: { p_id: string }; Returns: undefined };
+      mark_conversation_read: { Args: { p_id: string }; Returns: undefined };
+      set_conversation_muted: { Args: { p_id: string; p_muted: boolean }; Returns: undefined };
+      block_user: { Args: { p_user: string; p_block: boolean }; Returns: undefined };
+      report_message: { Args: { p: Json }; Returns: string };
+      list_message_reports: { Args: { p_filter?: string }; Returns: Json };
+      list_my_message_reports: { Args: never; Returns: Json };
+      set_message_report_status: { Args: { p_id: string; p_status: string }; Returns: undefined };
+      purge_expired_conversations: { Args: never; Returns: number };
       take_task: { Args: { p_id: string }; Returns: string };
       leave_task: { Args: { p_id: string }; Returns: undefined };
       add_task_file: {

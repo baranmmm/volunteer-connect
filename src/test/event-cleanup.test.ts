@@ -23,6 +23,7 @@ function client(
       "purge_expired_structure",
       "purge_expired_work_items",
       "purge_expired_contact_messages",
+      "purge_expired_conversations",
     ].includes(name)
       ? Promise.resolve({ data: 0, error: null })
       : name === "purge_expired_event_requests"
@@ -153,6 +154,7 @@ describe("scheduled event cleanup", () => {
     expect(m.clientRpc).toHaveBeenCalledWith("purge_expired_work_items");
     // Contact us messages too (counted with the requests).
     expect(m.clientRpc).toHaveBeenCalledWith("purge_expired_contact_messages");
+    expect(m.clientRpc).toHaveBeenCalledWith("purge_expired_conversations");
     expect(m.update).toHaveBeenCalledWith(
       expect.objectContaining({ requests_purged: 2, outcome: "completed" }),
     );

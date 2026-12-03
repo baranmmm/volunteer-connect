@@ -38,6 +38,10 @@ export const NOTIFICATION_KINDS = [
   // Contact us (20261227090100): a message (or a sender's reply, payload.reply) for the branch team; a team reply.
   "contact_message_received",
   "contact_message_reply",
+  // Messages (20261228090000): new messages in a conversation (one notice per conversation while unread, payload.count;
+  // counted on the Messages icon, not the bell); a reported message for its reviewers.
+  "message_received",
+  "message_reported",
 ] as const;
 
 export const notification = z.object({
@@ -59,6 +63,8 @@ export const notification = z.object({
     // member_joined and role_changed (20261223090000): the person.
     "user",
     "contact_message",
+    "conversation",
+    "message_report",
   ]),
   entity_id: z.string().uuid(),
   title: z.string(),
@@ -139,6 +145,8 @@ export const NOTIFICATION_TYPES = [
   "request_decided",
   /** The post-event "Share your photos" nudge (in the app and push on, email off by default). */
   "media",
+  /** New messages (in the app and push on; email only in the daily summary, never the text). */
+  "message",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 /** How a type's email arrives: at once, in the daily summary, or both (meetings: invitations at once). */

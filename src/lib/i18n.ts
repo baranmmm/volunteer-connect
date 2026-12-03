@@ -124,6 +124,15 @@ export function formatDate(
 }
 
 const ERROR_KEYS: Record<string, string> = {
+  // Messages (20261228090000_messages.sql)
+  "Choose who to message": "messages.errors.choose",
+  "A conversation can have up to 20 people": "messages.errors.tooMany",
+  "You cannot message one of these people": "messages.errors.notAllowed",
+  "You can start up to 10 conversations a day": "messages.errors.dailyLimit",
+  "You can send up to 60 messages an hour": "messages.errors.hourlyLimit",
+  "Add a note (up to 1,000 characters)": "messages.errors.note",
+  "You have already reported this message": "messages.errors.alreadyReported",
+  "You can send up to 10 reports a day": "messages.errors.reportLimit",
   // Contact us (20261227090100_contact_messages.sql)
   "Choose one of your branches": "contact.errors.branch",
   "Subject is required (up to 120 characters)": "contact.errors.subject",
