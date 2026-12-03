@@ -49,6 +49,58 @@ export class EventsMapPage {
 
   async waitReady(mode: "story" | "static" = "story") {
     await expect(this.story()).toHaveAttribute("data-mode", mode, { timeout: APP_LOAD_TIMEOUT });
+    // The timeline and the card are drawn (the story has its events).
+    if (mode === "story") {
+      await expect(this.ticks().first()).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+      await expect(this.card()).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    }
+  }
+
+  /** The active step index (data-active). */
+  async active(): Promise<number> {
+    return Number(await this.story().getAttribute("data-active"));
+  }
+
+  /**
+   * Waits until the page stops scrolling (a smooth wheel scroll can still be moving): the scroll position is the same
+   * for 10 animation frames in a row. Bounded by the expect timeout; no fixed sleep.
+   */
+  async waitScrollIdle() {
+    await this.page.waitForFunction(
+      () =>
+        new Promise<boolean>((resolve) => {
+          let last = window.scrollY;
+          let same = 0;
+          let frames = 0;
+          const step = () => {
+            frames += 1;
+            same = window.scrollY === last ? same + 1 : 0;
+            last = window.scrollY;
+            if (same >= 10) resolve(true);
+            else if (frames > 120) resolve(false);
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+      undefined,
+      { timeout: APP_LOAD_TIMEOUT },
+    );
+  }
+
+  /** Scrolls down in steps until the active step is at least `min` (at most `attempts` wheel steps). */
+  async scrollUntilActiveAtLeast(min: number, attempts = 10) {
+    for (let i = 0; i < attempts && (await this.active()) < min; i++) {
+      await this.page.mouse.wheel(0, 600);
+      await this.waitScrollIdle();
+    }
+    expect(await this.active(), `the active step after ${attempts} scroll steps`).toBeGreaterThanOrEqual(min);
+  }
+
+  /** Clicks an event's tick once the page is still, and waits until its card is the visible one. */
+  async selectTick(eventId: string) {
+    await this.waitScrollIdle();
+    await this.tick(eventId).click();
+    await expect(this.card()).toHaveAttribute("data-event-id", eventId);
   }
 
   /** The step index of an event (its tick's position). */

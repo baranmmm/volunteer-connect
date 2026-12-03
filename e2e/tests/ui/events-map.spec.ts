@@ -232,20 +232,25 @@ test.describe("Public events map", () => {
       await past.click();
       await expect(map.story()).toHaveAttribute("data-active", "0");
       await expect(map.card()).toHaveAttribute("data-past", "true");
-      // Scrolling moves forward from Today again (past events have no scroll slice).
-      await page.mouse.wheel(0, 2000);
-      await expect.poll(async () => Number(await map.story().getAttribute("data-active"))).toBeGreaterThanOrEqual(start);
+      // Scrolling moves forward from Today again (past events have no scroll slice). Scrolls in bounded steps and
+      // waits until the page is still, so a late scroll update cannot change the event chosen next.
+      await map.scrollUntilActiveAtLeast(start);
 
-      await map.tick(pastId).click();
+      await map.selectTick(pastId);
       await expect(map.card()).toHaveAttribute("data-past", "true");
       await expect(map.card()).toHaveAttribute("href", `/events/${pastId}`);
 
-      // The region-wide event: every located branch of the region lights up, Medway and Brighton among them.
-      await map.tick(regionId).click();
-      await expect(map.card()).toHaveAttribute("data-event-id", regionId);
-      await expect(map.branch(seed.branches.Medway)).toHaveAttribute("data-active", "true");
-      await expect(map.branch(seed.branches.Brighton)).toHaveAttribute("data-active", "true");
-      expect(await map.activeBranches().count()).toBeGreaterThanOrEqual(2);
+      // The region-wide event: every located branch of the region lights up, Medway and Brighton among them. Checked
+      // together on the event that is visible, so the dots and the card always belong to the same event.
+      await map.selectTick(regionId);
+      await expect
+        .poll(async () => ({
+          card: await map.card().getAttribute("data-event-id"),
+          medway: await map.branch(seed.branches.Medway).getAttribute("data-active"),
+          brighton: await map.branch(seed.branches.Brighton).getAttribute("data-active"),
+          atLeastTwo: (await map.activeBranches().count()) >= 2,
+        }))
+        .toEqual({ card: regionId, medway: "true", brighton: "true", atLeastTwo: true });
     } finally {
       await deleteEvents([pastId, regionId]);
     }
