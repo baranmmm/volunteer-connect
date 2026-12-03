@@ -50,7 +50,7 @@ test.describe("Donate", () => {
     await expect(page.getByTestId("donate-continue")).toHaveAttribute("data-href", `${DONATION_PAGE}?donation_type=Monthly&amount=10&cause=open-doors`);
     // No axe violations in the form.
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include('[data-testid="donate-form"]').analyze();
-    expect(axe.violations.map((v) => v.id)).toEqual([]);
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ") + " " + n.failureSummary).join(" | ")}`)).toEqual([]);
     // No sideways scrolling (phones included).
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });

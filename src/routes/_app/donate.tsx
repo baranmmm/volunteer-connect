@@ -32,7 +32,7 @@ type AmountChoice = (typeof DONATION_AMOUNTS)[number] | "other";
 
 const choiceClass = (on: boolean) =>
   cn(
-    "flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-4 text-sm font-medium transition-colors",
+    "flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-4 text-sm font-medium",
     "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
     on ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
   );
