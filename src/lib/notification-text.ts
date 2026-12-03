@@ -52,6 +52,12 @@ export function notificationText(n: Notification, t: TFunction, lang: Lang = cur
       actor: n.actor_name || t("notifications.someone"),
       count: p.count ?? 1,
     });
+  // A meeting's place set where there was none (20261227090000): "Meeting link added" / "Location added".
+  if (n.kind === "meeting_changed" && (p.change === "link_added" || p.change === "location_added"))
+    return t(`notifications.kinds.meeting_changed_${p.change}`, {
+      actor: n.actor_name || t("notifications.someone"),
+      title: n.title,
+    });
   // Several notes on one task while unread: one updating notice.
   if (n.kind === "task_note_added" && (p.count ?? 1) > 1)
     return t("notifications.kinds.task_note_added_many", { count: p.count, title: n.title });

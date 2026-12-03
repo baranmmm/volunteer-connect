@@ -467,6 +467,44 @@ describe("email templates", () => {
     expect(r.text).toContain(`Bu e-postaları durdur: ${ORIGIN}/e/notices?t=tok`);
   });
 
+  it("notice: a meeting invitation says where, or that the place is still to come (never the link)", () => {
+    const invite = (
+      place: { online: boolean; location: string | null; link_set: boolean } | null,
+      language: "en" | "tr" = "en",
+    ) =>
+      renderEmail(
+        "notice",
+        noticeCtx({
+          language,
+          payload: { type: "meeting" },
+          notice: {
+            kind: "meeting_invited",
+            title: "Committee",
+            link: "/meetings/m1",
+            payload: {},
+            actor_name: null,
+            place,
+          },
+        }),
+      ).text;
+    expect(invite({ online: false, location: "Community Hall", link_set: false })).toContain(
+      "Where: Community Hall",
+    );
+    expect(invite({ online: false, location: null, link_set: false })).toContain(
+      "Where: Location to be confirmed",
+    );
+    expect(invite({ online: true, location: null, link_set: false })).toContain(
+      "Where: Online — link will be shared before the meeting",
+    );
+    expect(invite({ online: true, location: null, link_set: true })).toContain(
+      "Where: Online (the link is on the meeting page)",
+    );
+    expect(invite({ online: false, location: " ", link_set: false }, "tr")).toContain(
+      "Nerede: Yer daha sonra bildirilecek",
+    );
+    expect(invite(null)).not.toContain("Where:");
+  });
+
   it("notice: a mention links to the note (EN and TR)", () => {
     const mention = (language: "en" | "tr") =>
       renderEmail(

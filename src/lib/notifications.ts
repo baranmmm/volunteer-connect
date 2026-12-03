@@ -64,6 +64,8 @@ export const notification = z.object({
     /** volunteer_application_approved: the role the applicant was approved as (volunteer or trustee); role_changed:
      * the new role (and `previous`). */
     role: z.string().optional(),
+    /** meeting_changed: what was added to an empty place ("link_added" | "location_added"). */
+    change: z.string().optional(),
     /** core_team_changed: true when added to the branch's Core team, false when removed. */
     core: z.boolean().optional(),
     /** task_joined: "take" (nobody was on the task) or "join". */

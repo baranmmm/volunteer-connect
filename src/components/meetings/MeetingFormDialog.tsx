@@ -431,8 +431,9 @@ function MeetingForm({
       starts_at: startIso,
       ends_at: endIso,
       location_type: locationType,
-      location: locationType === "in_person" ? location.trim() : null,
-      online_url: locationType === "online" ? onlineUrl.trim() : null,
+      // Optional (20261227090000): empty means "to be confirmed" / "shared before the meeting".
+      location: locationType === "in_person" ? location.trim() || null : null,
+      online_url: locationType === "online" ? onlineUrl.trim() || null : null,
       ...(mode !== "approve" ? { invitee_ids: invitees } : {}),
       ...(needsAudience && audience ? { audience } : {}),
     };
@@ -479,9 +480,13 @@ function MeetingForm({
     setter: (v: string) => void,
     maxLength: number,
     type = "text",
+    optional = false,
   ) => (
     <div className="min-w-0 space-y-1.5">
-      <Label htmlFor={id}>{label} *</Label>
+      <Label htmlFor={id}>
+        {label}
+        {optional ? ` ${t("meetings.form.optional")}` : " *"}
+      </Label>
       <Input
         id={id}
         data-testid={id}
@@ -489,7 +494,7 @@ function MeetingForm({
         value={value}
         maxLength={maxLength}
         onChange={(e) => setter(e.target.value)}
-        aria-required
+        aria-required={!optional}
         aria-invalid={!!errors[key]}
         aria-describedby={errorId(key)}
         disabled={busy}
@@ -791,6 +796,8 @@ function MeetingForm({
           location,
           setLocation,
           300,
+          "text",
+          true,
         )
       ) : (
         <div className="min-w-0 space-y-1">
@@ -802,6 +809,7 @@ function MeetingForm({
             setOnlineUrl,
             500,
             "url",
+            true,
           )}
           <p className="text-xs text-muted-foreground">{t("meetings.form.onlineUrlHint")}</p>
         </div>
