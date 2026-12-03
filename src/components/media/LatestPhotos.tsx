@@ -11,14 +11,15 @@ import { MEDIA_KEY } from "./use-media";
 /**
  * Dashboard "Latest photos": the newest photos of the member's branch (events and albums) in one horizontal strip;
  * a photo opens in the Media tab's lightbox. Hidden when there are none (and for people without a branch gallery).
- * While it loads, the strip shows skeleton tiles; the rest of the dashboard never waits for it.
+ * Followers (`allBranches`): the photos of every branch they follow, newest events first; a photo opens Media on its
+ * own branch. While it loads, the strip shows skeleton tiles; the rest of the dashboard never waits for it.
  */
-export function LatestPhotos() {
+export function LatestPhotos({ allBranches = false }: { allBranches?: boolean }) {
   const { t } = useTranslation();
   const fetch = useServerFn(getLatestMediaPhotos);
   const latest = useQuery({
-    queryKey: [MEDIA_KEY, "latest"],
-    queryFn: () => fetch(),
+    queryKey: [MEDIA_KEY, "latest", allBranches],
+    queryFn: () => fetch({ data: { allBranches } }),
     staleTime: 4 * 60_000,
   });
   const photos = latest.data?.photos ?? [];
@@ -65,7 +66,11 @@ export function LatestPhotos() {
             <li key={p.id} className="shrink-0">
               <Link
                 to="/media"
-                search={{ photo: p.id, pc: chapterRef({ kind: p.chapter_kind, id: p.chapter_id }) }}
+                search={{
+                  ...(allBranches ? { branch: p.branch_id } : {}),
+                  photo: p.id,
+                  pc: chapterRef({ kind: p.chapter_kind, id: p.chapter_id }),
+                }}
                 data-testid="dashboard-latest-photo"
                 data-photo-id={p.id}
                 aria-label={t("media.photoAlt", {

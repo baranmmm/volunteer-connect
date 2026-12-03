@@ -86,6 +86,41 @@ async function setup(
 }
 
 test.describe("Tasks: grouping and compact rows", () => {
+  test("a volunteer who is not invited still sees their task under its meeting (title, date) and the decision, without a link; the manager gets the link", async ({ freshUser, freshBranch, pageAs, isMobile }) => {
+    const branch = await freshBranch("grpby-noinv");
+    const manager = await freshUser({ role: "branch_manager", branch });
+    const volunteer = await freshUser({ role: "volunteer", branch });
+    const meetingTitle = `${MEETING_TITLE_PREFIX}${runId} grpby closed`;
+    const meeting = await createMeetingAs(manager, { scope: "branch", branch_id: branch, title: meetingTitle, starts_at: inDays(-2), ends_at: inDays(-2, 1), invitee_ids: [] });
+    const item = (await workRpc(manager, "add_agenda_item", { p_meeting: meeting, p_title: "Iftar plan" })).data as string;
+    const decision = (await workRpc(manager, "add_meeting_decision", { p_item: item, p_text: "Book a caterer" })).data as string;
+    const task = await createTaskAs(manager, { scope: "branch", branch_id: branch, title: title("closed meeting"), decision_id: decision, assignee_ids: [volunteer.id] });
+
+    const page = await pageAs(volunteer);
+    await page.goto("/tasks");
+    const sec = section(page, `meeting:${meeting}`);
+    await expect(sec.locator(`[data-task-id="${task}"]`)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(sec.getByTestId("tasks-section-label").first()).toContainText(meetingTitle);
+    await expect(sec.getByTestId("tasks-section-date").first()).toBeVisible();
+    await expect(sec.getByTestId("tasks-section-meeting-link")).toHaveCount(0);
+    await expect(section(page, "other")).toHaveCount(0);
+    // The decision icon shows the decision; the panel names the meeting without linking to it.
+    const info = page.getByTestId("tasks-list-item").filter({ has: listRow(page, task) }).getByTestId("tasks-row-decision-info");
+    if (isMobile) await info.click();
+    else await info.hover();
+    await expect(page.getByTestId("tasks-row-decision-text")).toHaveText("Decision: Book a caterer");
+    await page.keyboard.press("Escape");
+    await listRow(page, task).click();
+    await expect(page.getByTestId("task-panel-meeting-title")).toHaveText(meetingTitle, { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("task-panel-meeting-link")).toHaveCount(0);
+    await expect(page.getByTestId("task-panel-decision")).toContainText("Book a caterer");
+
+    const managerPage = await pageAs(manager);
+    await managerPage.goto("/tasks");
+    const managerSec = section(managerPage, `meeting:${meeting}`);
+    await expect(managerSec.getByTestId("tasks-section-meeting-link").first()).toHaveAttribute("href", `/meetings/${meeting}`, { timeout: APP_LOAD_TIMEOUT });
+  });
+
   test("Meeting grouping by default: meeting > tasks in decision order, decision icon, no decision headers; Events and Other tasks; newest meeting open; aligned columns and the You badge", { tag: "@smoke" }, async ({ freshUser, freshBranch, freshEvent, pageAs, isMobile }) => {
     test.setTimeout(150_000);
     const s = await setup(freshBranch, freshUser, freshEvent);
@@ -108,6 +143,8 @@ test.describe("Tasks: grouping and compact rows", () => {
     await expect(meeting).toHaveAttribute("data-depth", "0");
     await expect(meeting.getByTestId("tasks-section-label").first()).toContainText(s.meetingTitle);
     await expect(meeting.getByTestId("tasks-section-date").first()).toBeVisible();
+    // An invitee may open the meeting: its header links to it.
+    await expect(meeting.getByTestId("tasks-section-meeting-link").first()).toHaveAttribute("href", `/meetings/${s.meeting}`);
     await expect(meeting.getByTestId("tasks-section-progress").first()).toHaveAttribute("data-total", "5");
     await expect(meeting.getByTestId("tasks-section-progress").first()).toHaveAttribute("data-done", "2");
     expect(await rowIds(meeting)).toEqual([s.tasks.mine, s.tasks.planOther, s.tasks.hallDone1, s.tasks.hallDone2, s.tasks.direct]);

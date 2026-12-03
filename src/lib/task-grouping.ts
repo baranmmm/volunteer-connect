@@ -20,8 +20,10 @@ export const taskSources = z.object({
         meeting_id: z.string().uuid(),
         meeting: z.string(),
         starts_at: z.string(),
-        /** The decision text (read through RLS next to the RPC; missing when that read failed). */
+        /** The decision text (from the RPC since 20261225090000; before that read through RLS). */
         text: z.string().nullable().optional(),
+        /** Whether the caller may open the meeting (absent before 20261225090000: only such meetings came back). */
+        can_view: z.boolean().optional(),
         /** Later meetings the decision was carried into: its tasks show there too (20261221090000). */
         also_in: z
           .array(
@@ -31,8 +33,16 @@ export const taskSources = z.object({
       }),
     )
     .default([]),
+  /** The meetings of every task the caller can see (id, title, start); can_view: a link to the meeting. */
   meetings: z
-    .array(z.object({ id: z.string().uuid(), title: z.string(), starts_at: z.string() }))
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        title: z.string(),
+        starts_at: z.string(),
+        can_view: z.boolean().optional(),
+      }),
+    )
     .default([]),
   events: z
     .array(z.object({ id: z.string().uuid(), title: z.string(), start: z.string().nullable() }))
@@ -73,6 +83,8 @@ export type TaskSection = {
   date?: string | null | undefined;
   /** meeting: the newest meeting (the only one open by default). */
   newest?: boolean | undefined;
+  /** meeting: its id, when the caller may open it (the header links to it); undefined otherwise. */
+  link?: string | undefined;
   /** The task rows directly in this section. */
   tasks: Task[];
   /** meeting: each task's agenda/decision rank (task id → rank; tasks from no decision come last). With the
@@ -212,9 +224,9 @@ export function meetingTree(
   const rank = new Map(sources.decisions.map((d, i) => [d.id, i]));
   const meetingInfo = (id: string) => {
     const m = sources.meetings.find((x) => x.id === id);
-    if (m) return { title: m.title, start: m.starts_at };
+    if (m) return { title: m.title, start: m.starts_at, canView: m.can_view !== false };
     const d = sources.decisions.find((x) => x.meeting_id === id)!;
-    return { title: d.meeting, start: d.starts_at };
+    return { title: d.meeting, start: d.starts_at, canView: d.can_view !== false };
   };
   const meetingAcc = (id: string) => {
     let acc = meetings.get(id);
@@ -224,6 +236,7 @@ export function meetingTree(
         section: {
           ...section(`meeting:${id}`, "meeting", info.title, { date: sourceDay(info.start) }),
           order: new Map(),
+          link: info.canView ? id : undefined,
         },
         start: info.start,
       };

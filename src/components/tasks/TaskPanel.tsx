@@ -299,14 +299,21 @@ function PanelDetail({
         )}
         {task.meeting_id && (
           <Row label={t("tasks.panel.meeting")}>
-            <Link
-              to="/meetings/$id"
-              params={{ id: task.meeting_id }}
-              data-testid="task-panel-meeting-link"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {task.meeting_title ?? t("tasks.panel.meetingFallback")}
-            </Link>
+            {/* A link only for someone who may open the meeting; anyone who sees the task sees its title. */}
+            {task.meeting_can_view === false ? (
+              <span data-testid="task-panel-meeting-title" className="font-medium">
+                {task.meeting_title ?? t("tasks.panel.meetingFallback")}
+              </span>
+            ) : (
+              <Link
+                to="/meetings/$id"
+                params={{ id: task.meeting_id }}
+                data-testid="task-panel-meeting-link"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {task.meeting_title ?? t("tasks.panel.meetingFallback")}
+              </Link>
+            )}
             {decision ? (
               <div className="mt-1 text-muted-foreground" data-testid="task-panel-decision">
                 <DecisionDetails decision={decision} testId="task-panel-decision" />
