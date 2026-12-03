@@ -23,6 +23,7 @@ import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDonateRouteImport } from './routes/_app/donate'
 import { Route as AppMediaRouteImport } from './routes/_app/media'
 import { Route as AppMeetingsRouteImport } from './routes/_app/meetings'
+import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppMyRequestsRouteImport } from './routes/_app/my-requests'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
@@ -42,6 +43,7 @@ import { Route as UpdatesConfirmRouteImport } from './routes/updates.confirm'
 import { Route as UpdatesUnsubscribeRouteImport } from './routes/updates.unsubscribe'
 import { Route as AppEventsIdRouteImport } from './routes/_app/events_.$id'
 import { Route as AppMeetingsIdRouteImport } from './routes/_app/meetings_.$id'
+import { Route as AppMessagesIdRouteImport } from './routes/_app/messages_.$id'
 import { Route as AppUsersIdRouteImport } from './routes/_app/users_.$id'
 import { Route as ApiPublicCleanupDeletedEventsRouteImport } from './routes/api/public/cleanup-deleted-events'
 import { Route as ApiPublicLandingRouteImport } from './routes/api/public/landing'
@@ -119,6 +121,11 @@ const AppMediaRoute = AppMediaRouteImport.update({
 const AppMeetingsRoute = AppMeetingsRouteImport.update({
   id: '/meetings',
   path: '/meetings',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppMessagesRoute = AppMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppMyRequestsRoute = AppMyRequestsRouteImport.update({
@@ -216,6 +223,11 @@ const AppMeetingsIdRoute = AppMeetingsIdRouteImport.update({
   path: '/meetings/$id',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppMessagesIdRoute = AppMessagesIdRouteImport.update({
+  id: '/messages_/$id',
+  path: '/messages/$id',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppUsersIdRoute = AppUsersIdRouteImport.update({
   id: '/users_/$id',
   path: '/users/$id',
@@ -278,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/donate': typeof AppDonateRoute
   '/media': typeof AppMediaRoute
   '/meetings': typeof AppMeetingsRoute
+  '/messages': typeof AppMessagesRoute
   '/my-requests': typeof AppMyRequestsRoute
   '/notifications': typeof AppNotificationsRoute
   '/profile': typeof AppProfileRoute
@@ -297,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/events/': typeof EventsIndexRoute
   '/events/$id': typeof AppEventsIdRoute
   '/meetings/$id': typeof AppMeetingsIdRoute
+  '/messages/$id': typeof AppMessagesIdRoute
   '/users/$id': typeof AppUsersIdRoute
   '/api/public/cleanup-deleted-events': typeof ApiPublicCleanupDeletedEventsRoute
   '/api/public/landing': typeof ApiPublicLandingRoute
@@ -321,6 +335,7 @@ export interface FileRoutesByTo {
   '/donate': typeof AppDonateRoute
   '/media': typeof AppMediaRoute
   '/meetings': typeof AppMeetingsRoute
+  '/messages': typeof AppMessagesRoute
   '/my-requests': typeof AppMyRequestsRoute
   '/notifications': typeof AppNotificationsRoute
   '/profile': typeof AppProfileRoute
@@ -340,6 +355,7 @@ export interface FileRoutesByTo {
   '/events': typeof EventsIndexRoute
   '/events/$id': typeof AppEventsIdRoute
   '/meetings/$id': typeof AppMeetingsIdRoute
+  '/messages/$id': typeof AppMessagesIdRoute
   '/users/$id': typeof AppUsersIdRoute
   '/api/public/cleanup-deleted-events': typeof ApiPublicCleanupDeletedEventsRoute
   '/api/public/landing': typeof ApiPublicLandingRoute
@@ -366,6 +382,7 @@ export interface FileRoutesById {
   '/_app/donate': typeof AppDonateRoute
   '/_app/media': typeof AppMediaRoute
   '/_app/meetings': typeof AppMeetingsRoute
+  '/_app/messages': typeof AppMessagesRoute
   '/_app/my-requests': typeof AppMyRequestsRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/profile': typeof AppProfileRoute
@@ -385,6 +402,7 @@ export interface FileRoutesById {
   '/events/': typeof EventsIndexRoute
   '/_app/events_/$id': typeof AppEventsIdRoute
   '/_app/meetings_/$id': typeof AppMeetingsIdRoute
+  '/_app/messages_/$id': typeof AppMessagesIdRoute
   '/_app/users_/$id': typeof AppUsersIdRoute
   '/api/public/cleanup-deleted-events': typeof ApiPublicCleanupDeletedEventsRoute
   '/api/public/landing': typeof ApiPublicLandingRoute
@@ -411,6 +429,7 @@ export interface FileRouteTypes {
     | '/donate'
     | '/media'
     | '/meetings'
+    | '/messages'
     | '/my-requests'
     | '/notifications'
     | '/profile'
@@ -430,6 +449,7 @@ export interface FileRouteTypes {
     | '/events/'
     | '/events/$id'
     | '/meetings/$id'
+    | '/messages/$id'
     | '/users/$id'
     | '/api/public/cleanup-deleted-events'
     | '/api/public/landing'
@@ -454,6 +474,7 @@ export interface FileRouteTypes {
     | '/donate'
     | '/media'
     | '/meetings'
+    | '/messages'
     | '/my-requests'
     | '/notifications'
     | '/profile'
@@ -473,6 +494,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/events/$id'
     | '/meetings/$id'
+    | '/messages/$id'
     | '/users/$id'
     | '/api/public/cleanup-deleted-events'
     | '/api/public/landing'
@@ -498,6 +520,7 @@ export interface FileRouteTypes {
     | '/_app/donate'
     | '/_app/media'
     | '/_app/meetings'
+    | '/_app/messages'
     | '/_app/my-requests'
     | '/_app/notifications'
     | '/_app/profile'
@@ -517,6 +540,7 @@ export interface FileRouteTypes {
     | '/events/'
     | '/_app/events_/$id'
     | '/_app/meetings_/$id'
+    | '/_app/messages_/$id'
     | '/_app/users_/$id'
     | '/api/public/cleanup-deleted-events'
     | '/api/public/landing'
@@ -653,6 +677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMeetingsRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/messages': {
+      id: '/_app/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AppMessagesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/my-requests': {
       id: '/_app/my-requests'
       path: '/my-requests'
@@ -786,6 +817,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMeetingsIdRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/messages_/$id': {
+      id: '/_app/messages_/$id'
+      path: '/messages/$id'
+      fullPath: '/messages/$id'
+      preLoaderRoute: typeof AppMessagesIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/users_/$id': {
       id: '/_app/users_/$id'
       path: '/users/$id'
@@ -860,6 +898,7 @@ interface AppRouteRouteChildren {
   AppDonateRoute: typeof AppDonateRoute
   AppMediaRoute: typeof AppMediaRoute
   AppMeetingsRoute: typeof AppMeetingsRoute
+  AppMessagesRoute: typeof AppMessagesRoute
   AppMyRequestsRoute: typeof AppMyRequestsRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppProfileRoute: typeof AppProfileRoute
@@ -871,6 +910,7 @@ interface AppRouteRouteChildren {
   AppUsersRoute: typeof AppUsersRoute
   AppEventsIdRoute: typeof AppEventsIdRoute
   AppMeetingsIdRoute: typeof AppMeetingsIdRoute
+  AppMessagesIdRoute: typeof AppMessagesIdRoute
   AppUsersIdRoute: typeof AppUsersIdRoute
   AppMediaDownloadIdRoute: typeof AppMediaDownloadIdRoute
 }
@@ -883,6 +923,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppDonateRoute: AppDonateRoute,
   AppMediaRoute: AppMediaRoute,
   AppMeetingsRoute: AppMeetingsRoute,
+  AppMessagesRoute: AppMessagesRoute,
   AppMyRequestsRoute: AppMyRequestsRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppProfileRoute: AppProfileRoute,
@@ -894,6 +935,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppUsersRoute: AppUsersRoute,
   AppEventsIdRoute: AppEventsIdRoute,
   AppMeetingsIdRoute: AppMeetingsIdRoute,
+  AppMessagesIdRoute: AppMessagesIdRoute,
   AppUsersIdRoute: AppUsersIdRoute,
   AppMediaDownloadIdRoute: AppMediaDownloadIdRoute,
 }

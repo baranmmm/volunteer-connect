@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_app/contact")({
 
 /**
  * Contact us: a message to one of the branches the person follows (their own branch included). Their name and email
- * go with it from the account; the thread continues under Requests.
+ * go with it from the account; the thread continues in Messages.
  */
 function ContactPage() {
   const { t } = useTranslation();
@@ -56,7 +56,9 @@ function ContactPage() {
       const id = await submitContactMessage(data);
       toast.success(t("contact.sent"));
       await refresh();
-      void navigate({ to: "/requests", search: { tab: "mine", ...(id ? { message: id } : {}) } });
+      // The thread continues in Messages (with the branch team as the other side).
+      if (id) void navigate({ to: "/messages/$id", params: { id } });
+      else void navigate({ to: "/messages" });
     } catch (err) {
       toast.error(translateError(err));
     } finally {

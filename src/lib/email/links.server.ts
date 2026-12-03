@@ -90,6 +90,7 @@ export const NOTICE_EMAIL_TYPES = [
   "task_reminder",
   "meeting",
   "request_decided",
+  "message",
 ] as const;
 export type NoticeEmailType = (typeof NOTICE_EMAIL_TYPES)[number];
 export const isNoticeEmailType = (value: string): value is NoticeEmailType =>

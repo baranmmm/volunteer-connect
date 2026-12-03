@@ -1,7 +1,8 @@
 // What a push shows (rendered on the server at send time, in the member's language). Lock screens and notification
 // centres are seen by others, so a push carries no sensitive detail: a generic title per kind and a generic line (the
 // number of requests for the grouped review notice), never the item's title, a person's name, a place or an online
-// link. Opening it shows the details in the app. Texts: `push.*` in src/locales/{en,tr}.json.
+// link. Opening it shows the details in the app. One exception, by decision: a new message (message_received) names
+// its sender in the body ("From Ayşe"), never the text. Texts: `push.*` in src/locales/{en,tr}.json.
 import enLocale from "@/locales/en.json";
 import trLocale from "@/locales/tr.json";
 
@@ -51,6 +52,8 @@ export const PUSH_TITLE_KINDS = [
   "task_joined",
   "contact_message_received",
   "contact_message_reply",
+  "message_received",
+  "message_reported",
 ] as const;
 
 /** A same-origin path, or the notifications page when the stored link is not one. */
@@ -71,6 +74,8 @@ export function buildPushMessage(input: {
   link?: string | null;
   notificationId: string;
   language?: string | null;
+  /** message_received only: the sender's name (null once their account is deleted). */
+  actorName?: string | null;
 }): PushMessage {
   const lang: PushLanguage = input.language === "tr" ? "tr" : "en";
   const texts = TEXTS[lang];
@@ -84,6 +89,10 @@ export function buildPushMessage(input: {
         "{{count}}",
         String(total),
       );
+  }
+  if (input.kind === "message_received") {
+    const name = input.actorName?.trim();
+    if (name) body = (texts.bodies["message_from"] ?? body).replace("{{name}}", name.slice(0, 80));
   }
   return {
     title,

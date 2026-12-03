@@ -70,9 +70,9 @@ describe("Requests links and counts", () => {
     expect(requestViewSearch({ tab: "other" })).toEqual({});
   });
 
-  it("counts messages waiting for the branch team with everything else waiting", () => {
-    expect(approvalWaitingTotal({ shared: 2, contactMessages: 3 })).toBe(5);
-    expect(approvalWaitingTotal({ shared: 1, contactMessages: undefined })).toBe(1);
+  it("counts reported messages with everything else waiting", () => {
+    expect(approvalWaitingTotal({ shared: 2, messageReports: 3 })).toBe(5);
+    expect(approvalWaitingTotal({ shared: 1, messageReports: undefined })).toBe(1);
   });
 });
 

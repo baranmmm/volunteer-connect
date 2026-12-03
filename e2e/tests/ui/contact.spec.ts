@@ -1,7 +1,8 @@
-// Contact us in the UI (20261227090100_contact_messages.sql): a follower writes to the branch they follow from the menu,
-// the branch's manager finds it under Requests (notice and email), answers and marks it resolved, the follower reads
-// the answer (notice and email) and replies, which reopens it; the daily limit of 5 messages. Every message is in a
-// temporary branch (deleted with it) and every check looks at this test's own ids only.
+// Contact us in the UI (20261227090100_contact_messages.sql; in Messages since 20261228090000_messages.sql): a follower
+// writes to the branch they follow from the menu and the thread opens in Messages; the branch's manager finds it in
+// Messages (labelled Contact us; notice and email), answers and marks it resolved; the follower reads the answer
+// (an older /requests?message= link opens it in Messages) and replies, which reopens it; the daily limit of 5. Every
+// message is in a temporary branch (deleted with it) and every check looks at this test's own ids only.
 import type { Page } from "@playwright/test";
 import { test, expect, runId } from "../../fixtures/roles";
 import { adminClient } from "../../api/SupabaseClient";
@@ -22,13 +23,13 @@ const notices = async (userId: string, kind: string, messageId: string) => {
 };
 async function openThread(page: Page, path: string, messageId: string) {
   await page.goto(path);
-  const thread = page.getByTestId("contact-thread-body");
-  await expect(thread).toHaveAttribute("data-message-id", messageId, { timeout: APP_LOAD_TIMEOUT });
+  const thread = page.getByTestId("messages-conversation");
+  await expect(thread).toHaveAttribute("data-conversation-id", messageId, { timeout: APP_LOAD_TIMEOUT });
   return thread;
 }
 
 test.describe("Contact us", () => {
-  test("a follower writes to their branch; the manager answers and resolves it; the follower's reply reopens it", { tag: "@smoke" }, async ({ freshUser, freshBranch, pageAs, isMobile }) => {
+  test("a follower writes to their branch; the manager answers in Messages and resolves it; the follower's reply reopens it", { tag: "@smoke" }, async ({ freshUser, freshBranch, pageAs, isMobile }) => {
     const branch = await freshBranch("contact");
     const manager = await freshUser({ role: "branch_manager", branch });
     const follower = await freshUser({ role: "follower", branch });
@@ -50,16 +51,19 @@ test.describe("Contact us", () => {
     await form.getByTestId("contact-form-body").fill("Could we use the hall on Saturday?\nThank you.");
     await form.getByTestId("contact-form-submit").click();
     await expect(page.getByTestId("toast-success")).toBeVisible();
-    // The thread opens under Requests.
-    await expect(page).toHaveURL(/\/requests\?.*message=[0-9a-f-]{36}/, { timeout: APP_LOAD_TIMEOUT });
-    const id = new URL(page.url()).searchParams.get("message")!;
-    const thread = page.getByTestId("contact-thread-body");
-    await expect(thread).toHaveAttribute("data-message-id", id, { timeout: APP_LOAD_TIMEOUT });
-    await expect(thread.getByTestId("contact-thread-post")).toHaveCount(1);
+    // The thread opens in Messages, with the branch team as the other side.
+    await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });
+    const id = new URL(page.url()).pathname.split("/").pop()!;
+    const thread = page.getByTestId("messages-conversation");
+    await expect(thread).toHaveAttribute("data-conversation-id", id, { timeout: APP_LOAD_TIMEOUT });
+    await expect(thread).toHaveAttribute("data-kind", "contact");
+    await expect(thread.getByTestId("messages-item")).toHaveCount(1);
     await expect(thread.getByTestId("contact-message-status")).toHaveAttribute("data-waiting-on", "team");
     await expect(thread.getByTestId("contact-resolve")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(page.locator(`[data-testid="contact-message-row"][data-message-id="${id}"]`)).toBeVisible();
+    await thread.getByTestId("messages-back").click();
+    const ownRow = page.locator(`[data-testid="messages-row"][data-conversation-id="${id}"]`);
+    await expect(ownRow).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(ownRow.getByTestId("messages-row-contact-label")).toBeVisible();
 
     // The manager is told in the app and by email (subject and branch only, never the message itself).
     await expect.poll(() => notices(manager.id, "contact_message_received", id).then((n) => n.length)).toBe(1);
@@ -69,36 +73,40 @@ test.describe("Contact us", () => {
     expect(received.captured.text).not.toContain("Saturday");
     expect(received.captured.text).toContain(`/requests?tab=review&message=${id}`);
 
-    // The manager finds it under Requests > To review, sees who wrote, answers and marks it resolved.
+    // The manager finds it in Messages (counted on the Messages icon, not the bell), sees who wrote, answers and
+    // marks it resolved.
     const asManager = await pageAs(manager);
-    await asManager.goto("/requests?tab=review");
-    const row = asManager.locator(`[data-testid="contact-review-row"][data-message-id="${id}"]`);
+    await asManager.goto("/messages");
+    await expect(asManager.getByTestId("header-messages-badge").first()).toBeAttached({ timeout: APP_LOAD_TIMEOUT });
+    const row = asManager.locator(`[data-testid="messages-row"][data-conversation-id="${id}"]`);
     await expect(row).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-    await expect(asManager.getByTestId("manager-requests-tab-review")).not.toHaveText("0");
-    await row.getByTestId("contact-review-row-open").click();
-    const managerThread = asManager.getByTestId("contact-thread-body");
-    await expect(managerThread).toHaveAttribute("data-message-id", id);
+    await expect(row).toHaveAttribute("data-unread", "true");
+    await expect(row.getByTestId("messages-row-contact-label")).toBeVisible();
+    await row.click();
+    const managerThread = asManager.getByTestId("messages-conversation");
+    await expect(managerThread).toHaveAttribute("data-conversation-id", id, { timeout: APP_LOAD_TIMEOUT });
     await expect(managerThread.getByTestId("contact-thread-sender-email")).toHaveText(follower.email);
-    await managerThread.getByTestId("contact-reply-input").fill("Yes, from 10:00. See you there.");
-    await managerThread.getByTestId("contact-reply-send").click();
-    await expect(asManager.getByTestId("toast-success").first()).toBeVisible();
-    await expect(managerThread.getByTestId("contact-thread-post")).toHaveCount(2);
+    await managerThread.getByTestId("messages-composer-input").fill("Yes, from 10:00. See you there.");
+    await managerThread.getByTestId("messages-composer-send").click();
+    await expect(managerThread.getByTestId("messages-item")).toHaveCount(2);
     await managerThread.getByTestId("contact-resolve").click();
     await expect(managerThread.getByTestId("contact-message-status")).toHaveAttribute("data-status", "resolved");
     await expect(managerThread.getByTestId("contact-reopen")).toBeVisible();
 
-    // The follower is told in the app and by email, reads the answer and replies: the message is open again.
+    // The follower is told in the app and by email; the email's older Requests link opens the thread in Messages.
+    // They read the answer and reply: the message is open again.
     await expect.poll(() => notices(follower.id, "contact_message_reply", id).then((n) => n.length)).toBe(1);
     await triggerScheduledRun();
     const reply = await waitForEmail({ template: "notice", userId: follower.id, timeoutMs: 30000 });
     expect(reply.captured.text).toContain(`/requests?message=${id}`);
     const followerThread = await openThread(page, `/requests?message=${id}`, id);
-    await expect(followerThread.getByTestId("contact-thread-post")).toHaveCount(2);
-    await expect(followerThread.locator('[data-testid="contact-thread-post"][data-from-team="true"]')).toHaveCount(1);
+    await expect(page).toHaveURL(new RegExp(`/messages/${id}$`));
+    await expect(followerThread.getByTestId("messages-item")).toHaveCount(2);
+    await expect(followerThread.locator('[data-testid="messages-item"][data-from-team="true"]')).toHaveCount(1);
     await expect(followerThread.getByTestId("contact-message-status")).toHaveAttribute("data-status", "resolved");
-    await followerThread.getByTestId("contact-reply-input").fill("Thank you!");
-    await followerThread.getByTestId("contact-reply-send").click();
-    await expect(followerThread.getByTestId("contact-thread-post")).toHaveCount(3);
+    await followerThread.getByTestId("messages-composer-input").fill("Thank you!");
+    await followerThread.getByTestId("messages-composer-send").click();
+    await expect(followerThread.getByTestId("messages-item")).toHaveCount(3);
     await expect(followerThread.getByTestId("contact-message-status")).toHaveAttribute("data-status", "open");
     await expect.poll(() => notices(manager.id, "contact_message_received", id).then((n) => n.length)).toBe(2);
   });

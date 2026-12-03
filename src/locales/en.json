@@ -1721,7 +1721,10 @@
       "contact_message_received_reply": "{{actor}} replied to their message to {{branch}}: “{{title}}”",
       "contact_message_reply": "The {{branch}} team replied to your message “{{title}}”",
       "meeting_changed_link_added": "Meeting link added to “{{title}}” by {{actor}}",
-      "meeting_changed_location_added": "Location added to “{{title}}” by {{actor}}"
+      "meeting_changed_location_added": "Location added to “{{title}}” by {{actor}}",
+      "message_received_one": "{{actor}} sent you a new message",
+      "message_received_other": "{{actor}}: {{count}} new messages",
+      "message_reported": "{{actor}} reported a message in {{branch}}"
     },
     "taskStatus": {
       "todo": "To do",
@@ -1778,7 +1781,8 @@
         "task_reminder": "Task reminders",
         "meeting": "Meetings I am invited to (invited, changed, cancelled)",
         "request_decided": "Decisions on my requests",
-        "media": "Photo reminders after events"
+        "media": "Photo reminders after events",
+        "message": "New messages (email only in the daily summary)"
       },
       "inAppAlways": "Notices always appear in the app (the bell) straight away.",
       "emailModes": {
@@ -1804,7 +1808,8 @@
         "task_reminder": "Task reminders",
         "meeting": "Meetings",
         "request_decided": "Decisions on my requests",
-        "media": "Photo reminders"
+        "media": "Photo reminders",
+        "message": "Messages"
       }
     }
   },
@@ -2525,12 +2530,15 @@
       "task_joined": "Someone took or joined a task",
       "core_team_changed": "Your Core team membership has changed",
       "contact_message_received": "New message for your branch",
-      "contact_message_reply": "Your message has a reply"
+      "contact_message_reply": "Your message has a reply",
+      "message_received": "New message",
+      "message_reported": "A message was reported"
     },
     "bodies": {
       "default": "Open the Volunteer Hub to see it.",
       "review_one": "1 request is waiting for you. Open the Volunteer Hub to review it.",
-      "review_other": "{{count}} requests are waiting for you. Open the Volunteer Hub to review them."
+      "review_other": "{{count}} requests are waiting for you. Open the Volunteer Hub to review them.",
+      "message_from": "From {{name}}"
     },
     "device": {
       "title": "Phone notifications (push)",
@@ -2859,7 +2867,7 @@
   },
   "contact": {
     "title": "Contact us",
-    "intro": "Send a message to the team of a branch you follow. Their answer comes to you in Requests and by email.",
+    "intro": "Send a message to the team of a branch you follow. Their answer comes to you in Messages and by email.",
     "noBranch": "Follow a branch first (Profile) to send it a message.",
     "fields": {
       "branch": "Branch",
@@ -2909,5 +2917,101 @@
     "deleteTextSender": "It is removed for you and the branch team. The branch team can restore it from the Recycle Bin for 30 days.",
     "deleteTextTeam": "It is removed for the sender and the branch team. It can be restored from the Recycle Bin for 30 days.",
     "deleted": "Message deleted"
+  },
+  "messages": {
+    "title": "Messages",
+    "icon_one": "Messages, {{count}} unread conversation",
+    "icon_other": "Messages, {{count}} unread conversations",
+    "new": "New message",
+    "search": "Search people or messages",
+    "empty": "No conversations yet. Start one with New message.",
+    "emptyFollower": "No messages yet. Write to a branch team with Contact us; their answers appear here.",
+    "noResults": "No conversations match your search.",
+    "loadError": "Messages could not be loaded.",
+    "notFound": "This conversation is not available.",
+    "back": "All messages",
+    "contactLabel": "Contact us",
+    "contactFrom": "From {{name}} to the {{branch}} team",
+    "contactTo": "To the {{branch}} team",
+    "deletedUser": "Deleted user",
+    "messageDeleted": "Message deleted",
+    "you": "You: {{text}}",
+    "me": "You",
+    "branchTeam": "Branch team",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages",
+    "muted": "Muted",
+    "list": "Messages in this conversation",
+    "noMessages": "No messages to show.",
+    "write": "Write a message",
+    "send": "Send",
+    "readOnly": "You can read this conversation but not write in it.",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "mutedToast": "Conversation muted",
+    "unmutedToast": "Conversation unmuted",
+    "addPeople": "Add people",
+    "added_one": "{{count}} person added",
+    "added_other": "{{count}} people added",
+    "block": "Block",
+    "unblock": "Unblock",
+    "blockTitle": "Block {{name}}?",
+    "blockBody": "They will not be able to start a conversation with you or add you to one, and you will stop getting their new messages. They are not told.",
+    "blockedToast": "Blocked",
+    "unblockedToast": "Unblocked",
+    "leave": "Leave",
+    "leaveTitle": "Leave this conversation?",
+    "leaveBody": "You will no longer see it. Its creator can add you again.",
+    "leftToast": "You left the conversation",
+    "delete": "Delete",
+    "deleteTitle": "Delete this conversation?",
+    "deleteBody": "It is deleted for you only; the others still see it. If someone writes again, it comes back with the new messages only.",
+    "deletedToast": "Conversation deleted",
+    "deleteMessageTitle": "Delete this message?",
+    "deleteMessageBody": "Its text is removed for everyone and it shows as “Message deleted”.",
+    "messageDeletedToast": "Message deleted",
+    "people": {
+      "search": "Search by name",
+      "selected": "Chosen people",
+      "remove": "Remove {{name}}",
+      "empty": "Nobody found.",
+      "limit": "One person, or a group of up to {{max}} with you."
+    },
+    "report": {
+      "action": "Report",
+      "title": "Report this message",
+      "intro": "Only this message and your note go to the managers who review reports. They cannot read the rest of the conversation.",
+      "note": "What is wrong?",
+      "submit": "Send report",
+      "sent": "Report sent"
+    },
+    "reports": {
+      "kind": "Reported message",
+      "reviewOpen": "Reported messages",
+      "reviewResolved": "Resolved reports",
+      "mine": "My reports",
+      "from": "Sent by {{name}} on {{date}}",
+      "note": "Note from {{name}}:",
+      "myNote": "My note:",
+      "resolve": "Mark as resolved",
+      "reopen": "Reopen",
+      "resolvedToast": "Report marked as resolved",
+      "reopenedToast": "Report reopened",
+      "status": {
+        "open": "Open",
+        "resolved": "Resolved"
+      }
+    },
+    "errors": {
+      "body": "Write a message (up to 2,000 characters).",
+      "choose": "Choose who to message.",
+      "tooMany": "A conversation can have up to 20 people.",
+      "notAllowed": "You cannot message one of these people.",
+      "dailyLimit": "You can start up to 10 conversations a day. Please try again tomorrow.",
+      "hourlyLimit": "You can send up to 60 messages an hour. Please try again later.",
+      "note": "Write a note (up to 1,000 characters).",
+      "alreadyReported": "You have already reported this message.",
+      "reportLimit": "You can send up to 10 reports a day."
+    }
   }
 }

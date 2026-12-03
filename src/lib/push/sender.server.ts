@@ -85,6 +85,7 @@ async function sendOne(
     link: row.link,
     notificationId: row.notification_id,
     language: row.language,
+    actorName: row.actor_name,
   });
   let request;
   try {

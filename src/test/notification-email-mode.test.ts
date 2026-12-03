@@ -53,6 +53,7 @@ describe("email mode", () => {
       { type: "task_status", on: false },
       { type: "task_note", on: false },
       { type: "request_decided", on: false },
+      { type: "message", on: false },
     ]);
     // The post-event photo nudge ('media', email off by default) is outside the simple choice: never changed by it.
     expect(emailModeChanges(all.types, "none")).toHaveLength(NOTIFICATION_TYPES.length - 1);

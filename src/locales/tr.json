@@ -1721,7 +1721,10 @@
       "contact_message_received_reply": "{{actor}}, {{branch}} şubesine gönderdiği mesaja yanıt yazdı: “{{title}}”",
       "contact_message_reply": "{{branch}} ekibi “{{title}}” mesajınızı yanıtladı",
       "meeting_changed_link_added": "{{actor}}, “{{title}}” toplantısına bağlantıyı ekledi",
-      "meeting_changed_location_added": "{{actor}}, “{{title}}” toplantısına yeri ekledi"
+      "meeting_changed_location_added": "{{actor}}, “{{title}}” toplantısına yeri ekledi",
+      "message_received_one": "{{actor}} size yeni bir mesaj gönderdi",
+      "message_received_other": "{{actor}}: {{count}} yeni mesaj",
+      "message_reported": "{{actor}}, {{branch}} şubesinde bir mesajı şikâyet etti"
     },
     "taskStatus": {
       "todo": "Yapılacak",
@@ -1778,7 +1781,8 @@
         "task_reminder": "Görev hatırlatmaları",
         "meeting": "Davet edildiğim toplantılar (davet, değişiklik, iptal)",
         "request_decided": "Taleplerime verilen kararlar",
-        "media": "Etkinlik sonrası fotoğraf hatırlatmaları"
+        "media": "Etkinlik sonrası fotoğraf hatırlatmaları",
+        "message": "Yeni mesajlar (e-posta yalnızca günlük özette)"
       },
       "inAppAlways": "Bildirimler her zaman uygulamada (zil simgesinde) hemen görünür.",
       "emailModes": {
@@ -1804,7 +1808,8 @@
         "task_reminder": "Görev hatırlatmaları",
         "meeting": "Toplantılar",
         "request_decided": "Taleplerime kararlar",
-        "media": "Fotoğraf hatırlatmaları"
+        "media": "Fotoğraf hatırlatmaları",
+        "message": "Mesajlar"
       }
     }
   },
@@ -2525,12 +2530,15 @@
       "task_joined": "Bir göreve katılım oldu",
       "core_team_changed": "Çekirdek ekip üyeliğiniz değişti",
       "contact_message_received": "Şubenize yeni mesaj",
-      "contact_message_reply": "Mesajınız yanıtlandı"
+      "contact_message_reply": "Mesajınız yanıtlandı",
+      "message_received": "Yeni mesaj",
+      "message_reported": "Bir mesaj şikâyet edildi"
     },
     "bodies": {
       "default": "Görmek için Gönüllü Merkezi'ni açın.",
       "review_one": "Sizi bekleyen 1 talep var. İncelemek için Gönüllü Merkezi'ni açın.",
-      "review_other": "Sizi bekleyen {{count}} talep var. İncelemek için Gönüllü Merkezi'ni açın."
+      "review_other": "Sizi bekleyen {{count}} talep var. İncelemek için Gönüllü Merkezi'ni açın.",
+      "message_from": "Gönderen: {{name}}"
     },
     "device": {
       "title": "Telefon bildirimleri (anlık)",
@@ -2859,7 +2867,7 @@
   },
   "contact": {
     "title": "Bize ulaşın",
-    "intro": "Takip ettiğiniz bir şubenin ekibine mesaj gönderin. Yanıtları İstekler sayfasında ve e-postayla size ulaşır.",
+    "intro": "Takip ettiğiniz bir şubenin ekibine mesaj gönderin. Yanıtları Mesajlar bölümünde ve e-postayla size ulaşır.",
     "noBranch": "Mesaj göndermek için önce bir şubeyi takip edin (Profil).",
     "fields": {
       "branch": "Şube",
@@ -2909,5 +2917,101 @@
     "deleteTextSender": "Mesaj sizin ve şube ekibinin listesinden kaldırılır. Şube ekibi 30 gün boyunca Geri Dönüşüm Kutusu'ndan geri yükleyebilir.",
     "deleteTextTeam": "Mesaj gönderenin ve şube ekibinin listesinden kaldırılır. 30 gün boyunca Geri Dönüşüm Kutusu'ndan geri yüklenebilir.",
     "deleted": "Mesaj silindi"
+  },
+  "messages": {
+    "title": "Mesajlar",
+    "icon_one": "Mesajlar, okunmamış {{count}} konuşma",
+    "icon_other": "Mesajlar, okunmamış {{count}} konuşma",
+    "new": "Yeni mesaj",
+    "search": "Kişi veya mesaj ara",
+    "empty": "Henüz konuşma yok. Yeni mesaj ile başlayın.",
+    "emptyFollower": "Henüz mesaj yok. İletişim ile bir şube ekibine yazın; yanıtları burada görünür.",
+    "noResults": "Aramanızla eşleşen konuşma yok.",
+    "loadError": "Mesajlar yüklenemedi.",
+    "notFound": "Bu konuşma artık mevcut değil.",
+    "back": "Tüm mesajlar",
+    "contactLabel": "İletişim",
+    "contactFrom": "{{name}} kişisinden {{branch}} ekibine",
+    "contactTo": "{{branch}} ekibine",
+    "deletedUser": "Silinmiş kullanıcı",
+    "messageDeleted": "Mesaj silindi",
+    "you": "Siz: {{text}}",
+    "me": "Siz",
+    "branchTeam": "Şube ekibi",
+    "unread_one": "Okunmamış {{count}} mesaj",
+    "unread_other": "Okunmamış {{count}} mesaj",
+    "muted": "Sessize alındı",
+    "list": "Bu konuşmadaki mesajlar",
+    "noMessages": "Gösterilecek mesaj yok.",
+    "write": "Bir mesaj yazın",
+    "send": "Gönder",
+    "readOnly": "Bu konuşmayı okuyabilirsiniz ama yazamazsınız.",
+    "mute": "Sessize al",
+    "unmute": "Sesi aç",
+    "mutedToast": "Konuşma sessize alındı",
+    "unmutedToast": "Konuşmanın sesi açıldı",
+    "addPeople": "Kişi ekle",
+    "added_one": "{{count}} kişi eklendi",
+    "added_other": "{{count}} kişi eklendi",
+    "block": "Engelle",
+    "unblock": "Engeli kaldır",
+    "blockTitle": "{{name}} engellensin mi?",
+    "blockBody": "Sizinle konuşma başlatamaz veya sizi bir konuşmaya ekleyemez; yeni mesajları size ulaşmaz. Kendisine bildirilmez.",
+    "blockedToast": "Engellendi",
+    "unblockedToast": "Engel kaldırıldı",
+    "leave": "Ayrıl",
+    "leaveTitle": "Bu konuşmadan ayrılmak istiyor musunuz?",
+    "leaveBody": "Artık bu konuşmayı görmezsiniz. Konuşmayı başlatan kişi sizi yeniden ekleyebilir.",
+    "leftToast": "Konuşmadan ayrıldınız",
+    "delete": "Sil",
+    "deleteTitle": "Bu konuşma silinsin mi?",
+    "deleteBody": "Yalnızca sizin için silinir; diğerleri görmeye devam eder. Biri yeniden yazarsa konuşma yalnızca yeni mesajlarla geri gelir.",
+    "deletedToast": "Konuşma silindi",
+    "deleteMessageTitle": "Bu mesaj silinsin mi?",
+    "deleteMessageBody": "Metni herkes için kaldırılır ve “Mesaj silindi” olarak görünür.",
+    "messageDeletedToast": "Mesaj silindi",
+    "people": {
+      "search": "Ada göre ara",
+      "selected": "Seçilen kişiler",
+      "remove": "{{name}} kişisini çıkar",
+      "empty": "Kimse bulunamadı.",
+      "limit": "Bir kişi ya da sizinle birlikte en fazla {{max}} kişilik bir grup."
+    },
+    "report": {
+      "action": "Şikâyet et",
+      "title": "Bu mesajı şikâyet et",
+      "intro": "Yalnızca bu mesaj ve notunuz şikâyetleri inceleyen yöneticilere gider. Konuşmanın geri kalanını okuyamazlar.",
+      "note": "Sorun nedir?",
+      "submit": "Şikâyeti gönder",
+      "sent": "Şikâyet gönderildi"
+    },
+    "reports": {
+      "kind": "Şikâyet edilen mesaj",
+      "reviewOpen": "Şikâyet edilen mesajlar",
+      "reviewResolved": "Çözülen şikâyetler",
+      "mine": "Şikâyetlerim",
+      "from": "{{name}} tarafından {{date}} tarihinde gönderildi",
+      "note": "{{name}} kişisinin notu:",
+      "myNote": "Notum:",
+      "resolve": "Çözüldü olarak işaretle",
+      "reopen": "Yeniden aç",
+      "resolvedToast": "Şikâyet çözüldü olarak işaretlendi",
+      "reopenedToast": "Şikâyet yeniden açıldı",
+      "status": {
+        "open": "Açık",
+        "resolved": "Çözüldü"
+      }
+    },
+    "errors": {
+      "body": "Bir mesaj yazın (en fazla 2.000 karakter).",
+      "choose": "Kime yazacağınızı seçin.",
+      "tooMany": "Bir konuşmada en fazla 20 kişi olabilir.",
+      "notAllowed": "Bu kişilerden birine mesaj gönderemezsiniz.",
+      "dailyLimit": "Günde en fazla 10 konuşma başlatabilirsiniz. Lütfen yarın tekrar deneyin.",
+      "hourlyLimit": "Saatte en fazla 60 mesaj gönderebilirsiniz. Lütfen daha sonra tekrar deneyin.",
+      "note": "Bir not yazın (en fazla 1.000 karakter).",
+      "alreadyReported": "Bu mesajı zaten şikâyet ettiniz.",
+      "reportLimit": "Günde en fazla 10 şikâyet gönderebilirsiniz."
+    }
   }
 }

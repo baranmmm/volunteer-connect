@@ -122,6 +122,7 @@ export const setNotificationSetting = createServerFn({ method: "POST" })
         "meeting",
         "request_decided",
         "media",
+        "message",
       ]),
       enabled: z.boolean(),
     }),

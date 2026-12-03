@@ -3,7 +3,7 @@ import { useAuth } from "@/lib/auth";
 import { countPendingDeletionRequests, countPendingMembers } from "@/lib/members";
 import { approvalWaitingTotal } from "@/lib/request-view";
 import { useReviewWaiting, useWorkMember } from "@/lib/use-work-notices";
-import { useContactCounts } from "@/lib/contact-messages";
+import { useMessageCounts } from "@/lib/messages";
 import { isNationalCoordinator } from "@/lib/roles";
 
 /**
@@ -34,21 +34,22 @@ export function useApprovalWaiting() {
     staleTime: 15000,
     refetchInterval: 120000,
   });
-  // Contact us messages waiting for an answer from me (as a branch's Branch Manager, or the fallback RD/NC).
+  // Reported messages waiting for me (as the reporter's branch BM, or the fallback RD/NC). Contact us threads are
+  // answered in Messages and counted on its icon.
   const answers = member && (isManager || isNationalCoordinator(roles));
-  const contact = useContactCounts(uid, answers);
+  const reports = useMessageCounts(uid, answers);
   return {
     shared,
     total: approvalWaitingTotal({
       shared: shared.data?.total,
       pendingMembers: managed ? pending.data : 0,
       deletionRequests: managed ? deletions.data : 0,
-      contactMessages: answers ? contact.data?.review : 0,
+      messageReports: answers ? reports.data?.reports : 0,
     }),
     /** Every count has loaded (or failed): the Requests page waits for it to choose its first tab. */
     settled:
       (shared.data !== undefined || shared.isError) &&
       (!managed || (!pending.isPending && !deletions.isPending)) &&
-      (!answers || contact.data !== undefined || contact.isError),
+      (!answers || reports.data !== undefined || reports.isError),
   };
 }
