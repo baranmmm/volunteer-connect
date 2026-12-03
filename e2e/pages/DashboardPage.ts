@@ -15,7 +15,7 @@ export class DashboardPage {
   readonly upcomingItems = () => this.upcomingEvents().getByTestId("dashboard-upcoming-event-item");
   readonly upcomingItem = (eventId: string) => this.upcomingEvents().locator(`[data-testid="dashboard-upcoming-event-item"][data-event-id="${eventId}"]`);
   readonly upcomingStatusBadge = (eventId: string) => this.upcomingItem(eventId).getByTestId("event-status-badge");
-  readonly viewAllEvents = () => this.page.getByTestId("dashboard-view-all-events");
+  readonly seeAllEvents = () => this.page.getByTestId("dashboard-see-all-events");
   readonly createEvent = () => this.page.getByTestId("dashboard-create-event");
   readonly drafts = () => this.page.getByTestId("dashboard-your-drafts");
   readonly draftItem = (eventId: string) => this.drafts().locator(`[data-testid="dashboard-draft-item"][data-event-id="${eventId}"]`);

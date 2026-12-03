@@ -198,23 +198,13 @@ function UpcomingEventsCard({
         title={t("dashboard.upcomingTitle")}
         id="dashboard-upcoming-title"
         action={
-          <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-            <Link
-              data-testid="dashboard-see-all-events"
-              to="/events"
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {t("dashboard.seeAllEvents")}
-            </Link>
-            <Link
-              data-testid="dashboard-view-all-events"
-              to="/calendar"
-              search={{ view: "list" }}
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {t("dashboard.viewAll")}
-            </Link>
-          </span>
+          <Link
+            data-testid="dashboard-see-all-events"
+            to="/events"
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t("dashboard.seeAllEvents")}
+          </Link>
         }
       />
       {loading ? (

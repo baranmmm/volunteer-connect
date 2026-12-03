@@ -96,9 +96,11 @@ test.describe("Event status and dashboard cards", () => {
     await expect(dashboard.upcomingItem(soon.id)).toHaveCount(0);
     await expect(dashboard.upcomingItem(later.id)).toHaveCount(0);
 
-    await dashboard.viewAllEvents().click();
-    await expect(page).toHaveURL(/\/calendar\?view=list$/);
-    await expect(new CalendarPage(page).listView()).toBeVisible();
+    // The card's only link: See all events (the browsing page); Calendar is in the menu.
+    await expect(page.getByTestId("dashboard-view-all-events")).toHaveCount(0);
+    await dashboard.seeAllEvents().click();
+    await expect(page).toHaveURL(/\/events$/);
+    await expect(page.getByTestId("public-events-page")).toHaveAttribute("data-member", "true");
   });
 
   test("the calendar labels each status in the list and month views", async ({ freshUser, freshEvent, pageAs }) => {

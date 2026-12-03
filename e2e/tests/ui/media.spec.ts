@@ -265,11 +265,11 @@ test.describe("Media", () => {
     await expect(bar.getByTestId("nav-media")).toHaveAttribute("data-status", "active");
     await page.getByTestId("mobile-nav-more").click();
     const sheet = page.getByTestId("mobile-nav-more-sheet");
-    // Events (every role) comes first under More, then Meetings.
+    // Meetings first under More, then Events right before Training.
     const items = sheet.locator('a[data-testid^="nav-"]');
-    await expect(items.first()).toHaveAttribute("data-testid", "nav-events");
-    const first = items.nth(1);
-    await expect(first).toHaveAttribute("data-testid", "nav-meetings");
+    const moreKeys = await items.evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute("data-testid")));
+    expect(moreKeys).toEqual(["nav-meetings", "nav-events", "nav-training"]);
+    const first = items.first();
     await first.click();
     await expect(page).toHaveURL(/\/meetings/);
   });

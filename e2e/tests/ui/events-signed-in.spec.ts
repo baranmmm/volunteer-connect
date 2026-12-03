@@ -1,4 +1,4 @@
-// /events signed in: the public browsing page inside the app shell (Events in the menu right after Dashboard), with
+// /events signed in: the public browsing page inside the app shell (Events in the menu between Media and Training), with
 // every event the user can see. Members-only events carry a "Members only" badge; a card opens the in-app event page;
 // the Dashboard's Upcoming events card links here. Followers see public events only. Fresh users in a temporary
 // branch; every check looks at this test's own events.
@@ -20,13 +20,14 @@ test.describe("Events page signed in", () => {
 
     const page = await pageAs(volunteer);
     await page.goto("/dashboard");
-    // Events sits right after Dashboard (phones: first under More).
+    // Events sits between Media and Training (phones: under More, in the same order).
     const sidebar = new Sidebar(page, !!isMobile);
     if (!isMobile) {
       const links = page.getByTestId("app-sidebar").locator('a[data-testid^="nav-"]');
       await expect(links.first()).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-      const keys = await links.evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute("data-testid")));
-      expect(keys).toEqual(["nav-dashboard", "nav-events", "nav-calendar"]);
+      const keys = await links.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+      const at = keys.indexOf("nav-events");
+      expect(keys.slice(at - 1, at + 2)).toEqual(["nav-media", "nav-events", "nav-training"]);
     }
     await sidebar.go("events");
 
