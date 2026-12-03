@@ -2,12 +2,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { APP_LOAD_TIMEOUT } from "../app";
 
 export type NavKey = "dashboard" | "events" | "calendar" | "tasks" | "meetings" | "media" | "training" | "approvals" | "my-requests" | "requests" | "users" | "regions" | "recycle-bin" | "profile" | "donate";
-/** Bottom-nav items on phones (members: Meetings, then Events, first under More); followers have Dashboard, Events and
- * Media there (no Calendar; Requests under More); National Coordinators (no branch gallery) keep Meetings instead of
- * Media. */
+/** Bottom-nav items on phones (members: Meetings, then Events, first under More); followers have Dashboard, Events,
+ * Media and Requests there (no Calendar); National Coordinators (no branch gallery) keep Meetings instead of Media. */
 export const MOBILE_PRIMARY: NavKey[] = ["dashboard", "calendar", "tasks", "media"];
 export const NC_MOBILE_PRIMARY: NavKey[] = ["dashboard", "calendar", "tasks", "meetings"];
-export const FOLLOWER_MOBILE_PRIMARY: NavKey[] = ["dashboard", "events", "media"];
+export const FOLLOWER_MOBILE_PRIMARY: NavKey[] = ["dashboard", "events", "media", "requests"];
 
 /** Desktop sidebar (`app-sidebar`) or mobile bottom nav (`mobile-bottom-nav`) + "More" sheet (`mobile-nav-more-sheet`). */
 export class Sidebar {
