@@ -238,6 +238,8 @@ async function prepareMemberNotice(
   if (row.template === "task_reminder") return { ok: true, ctx: { ...ctx, links } };
   const n = asRecord(context["notice"] as Json);
   if (!n["kind"]) return { ok: false, skip: "no_longer_applies" };
+  const link = typeof n["link"] === "string" ? n["link"] : "/dashboard";
+  const place = n["kind"] === "meeting_invited" ? await meetingPlace(admin, link) : null;
   return {
     ok: true,
     ctx: {
@@ -247,11 +249,29 @@ async function prepareMemberNotice(
       notice: {
         kind: String(n["kind"]),
         title: typeof n["title"] === "string" ? n["title"] : "",
-        link: typeof n["link"] === "string" ? n["link"] : "/dashboard",
+        link,
         payload: asRecord(n["payload"] as Json),
         actor_name: typeof n["actor_name"] === "string" ? n["actor_name"] : null,
+        place,
       },
     },
+  };
+}
+
+/** The meeting's place at send time, for the invitation's "Where" line (whether a link is set, never the link). */
+async function meetingPlace(admin: Admin, link: string) {
+  const id = /^\/meetings\/([0-9a-f-]{36})(?:[/?#]|$)/i.exec(link)?.[1];
+  if (!id) return null;
+  const { data } = await admin
+    .from("meetings")
+    .select("location_type, location, online_url")
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    online: data.location_type === "online",
+    location: data.location_type === "online" ? null : (data.location ?? null),
+    link_set: data.location_type === "online" && !!data.online_url,
   };
 }
 

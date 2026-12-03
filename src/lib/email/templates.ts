@@ -812,7 +812,24 @@ export type EmailNotice = {
   link: string;
   payload: Record<string, unknown>;
   actor_name: string | null;
+  /** Meeting invitations: where it takes place, read at send time (never the online link itself). */
+  place?: { online: boolean; location: string | null; link_set: boolean } | null;
 };
+
+/** "Where" for a meeting invitation: the location, "Online", or the to-be-confirmed text when it is not set yet. */
+function meetingWhere(place: NonNullable<EmailNotice["place"]>, tr: boolean): string {
+  if (place.online)
+    return place.link_set
+      ? tr
+        ? "Çevrim içi (bağlantı toplantı sayfasında)"
+        : "Online (the link is on the meeting page)"
+      : tr
+        ? "Çevrim içi — bağlantı toplantıdan önce paylaşılacak"
+        : "Online — link will be shared before the meeting";
+  const location = place.location?.trim();
+  if (location) return location;
+  return tr ? "Yer daha sonra bildirilecek" : "Location to be confirmed";
+}
 
 function listNames(names: string[], lang: Lang): string {
   if (names.length <= 1) return names[0] ?? "";
@@ -873,6 +890,8 @@ function notice(ctx: RenderContext): RenderedEmail {
       { kind: "strong", text: title || (tr ? "Toplantı" : "Meeting") },
     ];
     if (when) blocks.push({ kind: "p", text: `${tr ? "Ne zaman" : "When"}: ${when}` });
+    if (n.place)
+      blocks.push({ kind: "p", text: `${tr ? "Nerede" : "Where"}: ${meetingWhere(n.place, tr)}` });
     blocks.push({ kind: "button", label: tr ? "Toplantıyı aç" : "Open the meeting", url });
     return memberBuild(ctx, lang, type, {
       subject: `${tr ? "Toplantı daveti" : "Meeting invitation"}: ${subjectTitle(title || (tr ? "Toplantı" : "Meeting"))}`,

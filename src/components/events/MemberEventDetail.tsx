@@ -26,6 +26,7 @@ import { isFollowerRoles } from "@/lib/roles";
 import { getEvent, cancelEvent } from "@/lib/events.functions";
 import { deleteEvent, deleteSeries } from "@/lib/delete-event.functions";
 import { eventStart, eventWhen, isMeetingEvent, londonToIso } from "@/lib/event-rules";
+import { meetingPlacePending } from "@/lib/meetings";
 import { describeRule, type SeriesInfo } from "@/lib/recurrence";
 import { AddToCalendarMenu } from "@/components/events/AddToCalendarMenu";
 import { dateLocale, translateError } from "@/lib/i18n";
@@ -389,6 +390,20 @@ export function MemberEventDetail() {
             )}
           </div>
         </div>
+        {isMeetingEvent(event) && meetingPlacePending(event) && (
+          <p
+            data-testid="event-detail-place-pending"
+            data-pending={meetingPlacePending(event)}
+            className="flex items-start gap-3 text-muted-foreground"
+          >
+            {event.location_type === "online" ? (
+              <Video className="mt-0.5 size-5 shrink-0" />
+            ) : (
+              <MapPin className="mt-0.5 size-5 shrink-0" />
+            )}
+            <span>{t(`meetings.place.pending.${meetingPlacePending(event)}`)}</span>
+          </p>
+        )}
         {event.location_type === "online" && event.online_url && (
           <a
             data-testid="event-detail-online-link"

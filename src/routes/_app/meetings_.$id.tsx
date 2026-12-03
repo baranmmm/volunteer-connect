@@ -47,6 +47,7 @@ import {
   type MeetingDetail,
   type MeetingSeriesMode,
   type MeetingStatus,
+  meetingPlacePending,
 } from "@/lib/meetings";
 import { CoreTeamBadge } from "@/components/meetings/CoreTeamParts";
 import {
@@ -335,7 +336,23 @@ function MeetingDetailPage() {
           <CalendarDays className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 [overflow-wrap:anywhere]">{meetingWhen(meeting)}</span>
         </p>
-        {meeting.location_type === "online" ? (
+        {meetingPlacePending(meeting) ? (
+          // No place yet (20261227090000): no Join button, just when it will be known.
+          <p
+            data-testid="meeting-place-pending"
+            data-pending={meetingPlacePending(meeting)}
+            className="flex min-w-0 items-start gap-3 text-muted-foreground"
+          >
+            {meeting.location_type === "online" ? (
+              <Video className="mt-0.5 size-5 shrink-0" aria-hidden />
+            ) : (
+              <MapPin className="mt-0.5 size-5 shrink-0" aria-hidden />
+            )}
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {t(`meetings.place.pending.${meetingPlacePending(meeting)}`)}
+            </span>
+          </p>
+        ) : meeting.location_type === "online" ? (
           meeting.online_url && (
             <a
               data-testid="meeting-online-link"

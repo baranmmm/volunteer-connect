@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { eventStart, isMeetingEvent } from "@/lib/event-rules";
 import type { HubEvent } from "@/lib/event-rules";
+import { meetingPlacePending } from "@/lib/meetings";
 import { eventDisplayStatus } from "@/lib/event-status";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -119,7 +120,17 @@ export function EventCard({
           </span>
           <Badge variant="secondary">{t(`events.categories.${event.category}`)}</Badge>
         </div>
-        {event.location_type === "online" ? (
+        {isMeetingEvent(event) && meetingPlacePending(event) ? (
+          <p
+            className="flex items-start gap-1 text-sm text-muted-foreground"
+            data-testid="event-card-place-pending"
+          >
+            <MapPin className="mt-0.5 size-4 shrink-0" />
+            <span className="break-words">
+              {t(`meetings.place.pending.${meetingPlacePending(event)}`)}
+            </span>
+          </p>
+        ) : event.location_type === "online" ? (
           <p className="text-sm text-muted-foreground">{t("events.online")}</p>
         ) : (
           (event.location || event.location_tba) && (

@@ -1350,7 +1350,11 @@
     },
     "place": {
       "inPerson": "Yüz yüze",
-      "online": "Çevrim içi"
+      "online": "Çevrim içi",
+      "pending": {
+        "location": "Yer daha sonra bildirilecek",
+        "link": "Bağlantı toplantıdan önce paylaşılacak"
+      }
     },
     "taskStatus": {
       "todo": "Yapılacak",
@@ -1396,7 +1400,8 @@
       "updatedMany_one": "{{count}} toplantı güncellendi.",
       "updatedMany_other": "{{count}} toplantı güncellendi.",
       "createdSeries_one": "{{count}} toplantı oluşturuldu.",
-      "createdSeries_other": "{{count}} toplantı oluşturuldu."
+      "createdSeries_other": "{{count}} toplantı oluşturuldu.",
+      "optional": "(isteğe bağlı)"
     },
     "errors": {
       "title": "Bir başlık girin.",
@@ -1707,7 +1712,9 @@
       "task_joined": "{{actor}} “{{title}}” görevinize katıldı",
       "task_joined_take": "{{actor}} “{{title}}” görevini üstlendi",
       "core_team_added": "{{branch}} çekirdek ekibine eklendiniz.",
-      "core_team_removed": "{{branch}} çekirdek ekibinden çıkarıldınız."
+      "core_team_removed": "{{branch}} çekirdek ekibinden çıkarıldınız.",
+      "meeting_changed_link_added": "{{actor}}, “{{title}}” toplantısına bağlantıyı ekledi",
+      "meeting_changed_location_added": "{{actor}}, “{{title}}” toplantısına yeri ekledi"
     },
     "taskStatus": {
       "todo": "Yapılacak",
