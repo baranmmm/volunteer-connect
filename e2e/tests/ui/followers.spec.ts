@@ -18,15 +18,15 @@ test.describe("Followers", () => {
     // Media: the gallery of the branches they follow, read-only (ui/media.spec.ts).
     expect(await sidebar.hasItem("media")).toBe(true);
     // One Events item (List/Month) instead of Calendar. Desktop: Dashboard, Events, Media, Requests, Profile, Donate;
-    // phones: Dashboard · Events · Media in the bar, Requests, Profile and Donate under More.
+    // phones: Dashboard · Events · Media · Requests in the bar (Requests with its badge), Profile and Donate under More.
     expect(await sidebar.hasItem("calendar")).toBe(false);
     if (isMobile) {
       const bar = page.getByTestId("mobile-bottom-nav").locator('a[data-testid^="nav-"]');
-      expect(await bar.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["nav-dashboard", "nav-events", "nav-media"]);
+      expect(await bar.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["nav-dashboard", "nav-events", "nav-media", "nav-requests"]);
       await page.getByTestId("mobile-nav-more").click();
       const more = page.getByTestId("mobile-nav-more-sheet").locator('a[data-testid^="nav-"]');
       await expect(more.first()).toBeVisible();
-      expect(await more.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["nav-requests", "nav-profile", "nav-donate"]);
+      expect(await more.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["nav-profile", "nav-donate"]);
       await expect(page.getByTestId("mobile-nav-more-sheet").getByTestId("mobile-nav-sign-out")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("mobile-nav-more-sheet")).toBeHidden();

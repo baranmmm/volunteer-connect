@@ -388,7 +388,7 @@ test.describe("Media", () => {
     const bar = page.getByTestId("mobile-bottom-nav");
     await expect(bar).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     const keys = await bar.locator('a[data-testid^="nav-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-    expect(keys).toEqual(["nav-dashboard", "nav-events", "nav-media"]);
+    expect(keys).toEqual(["nav-dashboard", "nav-events", "nav-media", "nav-requests"]);
     // The dashboard's Latest photos (after the one-time welcome): the album and the public event, not the members-only
     // event; a photo opens Media on its branch.
     await page.getByTestId("welcome-continue").click({ timeout: APP_LOAD_TIMEOUT });

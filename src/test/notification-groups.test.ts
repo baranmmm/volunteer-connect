@@ -196,20 +196,16 @@ describe("mobile bottom bar", () => {
       ).toEqual(["/meetings", "/events", "/training"]);
     }
   });
-  it("National Coordinators: Meetings in the bar, Media under More; followers: Dashboard · Events · Media, Requests under More", () => {
+  it("National Coordinators: Meetings in the bar, Media under More; followers: Dashboard · Events · Media · Requests, Profile and Donate under More", () => {
     expect(bar("national_coordinator")).toEqual({
       primary: ["/dashboard", "/calendar", "/tasks", "/meetings"],
       firstMore: "/media",
     });
-    // Followers: no Calendar (Events has List/Month); Requests, Profile and Donate under More.
+    // Followers: no Calendar (Events has List/Month); Requests in the bar (not again under More).
     expect(bar("follower")).toEqual({
-      primary: ["/dashboard", "/events", "/media"],
-      firstMore: "/requests",
+      primary: ["/dashboard", "/events", "/media", "/requests"],
+      firstMore: "/profile",
     });
-    expect(mobileNavFor("follower").more.map((i) => i.to)).toEqual([
-      "/requests",
-      "/profile",
-      "/donate",
-    ]);
+    expect(mobileNavFor("follower").more.map((i) => i.to)).toEqual(["/profile", "/donate"]);
   });
 });
