@@ -258,6 +258,15 @@ describe("preview, highlights", () => {
       await as(ids.bm1);
       await db.query("SELECT public.set_media_highlight('library', $1, true)", [lib]);
       await db.query("SELECT public.set_media_highlight('event', $1, true)", [page]);
+      // PGlite's clock_timestamp() has millisecond resolution, so both stars may get the same time and the order
+      // would fall back to the (random) photo id. Make the first star clearly older; the newest-first order is what
+      // is checked below.
+      await as(null);
+      await db.query(
+        "UPDATE media_highlights SET created_at = created_at - interval '1 minute' WHERE library_photo_id = $1",
+        [lib],
+      );
+      await as(ids.bm1);
       // A photo not shown in Media (the pre-start cover) cannot be starred.
       await fails("SELECT public.set_media_highlight('event', $1, true)", [id(70)], "Not allowed");
       for (const user of [ids.vol1, ids.tr1, ids.bm2]) {
