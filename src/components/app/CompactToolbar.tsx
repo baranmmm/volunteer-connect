@@ -101,6 +101,7 @@ export function IconViewSwitch<V extends string>({
 /**
  * The Filters button and its bottom sheet. Test ids (prefix = testId): `${testId}-button` (data-count; its name says
  * how many settings are active), `${testId}-badge`, `${testId}-sheet`, `${testId}-reset` and `${testId}-done`.
+ * `iconOnly`: the button shows only its icon (and the count badge); its accessible name stays "Filters".
  */
 export function FiltersSheet({
   testId,
@@ -108,10 +109,12 @@ export function FiltersSheet({
   open,
   onOpenChange,
   onReset,
+  iconOnly = false,
   children,
 }: {
   testId: string;
   count: number;
+  iconOnly?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onReset: () => void;
@@ -129,12 +132,18 @@ export function FiltersSheet({
           data-testid={`${testId}-button`}
           data-count={count}
           aria-label={label}
-          className="relative h-11 min-w-11 shrink-0 px-3 [&_svg]:size-5"
+          title={iconOnly ? t("toolbar.filters") : undefined}
+          className={cn(
+            "relative h-11 min-w-11 shrink-0 [&_svg]:size-5",
+            iconOnly ? "w-11 p-0" : "px-3",
+          )}
         >
           <SlidersHorizontal aria-hidden />
-          <span aria-hidden className="hidden min-[375px]:inline">
-            {t("toolbar.filters")}
-          </span>
+          {!iconOnly && (
+            <span aria-hidden className="hidden min-[375px]:inline">
+              {t("toolbar.filters")}
+            </span>
+          )}
           {count > 0 && (
             <span
               aria-hidden

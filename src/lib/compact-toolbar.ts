@@ -22,7 +22,7 @@ export const DEFAULT_TASK_GROUPING: TaskGrouping = "meeting";
 export const DEFAULT_TASK_ROW_SORT: TaskRowSort = "agenda";
 
 /**
- * Non-default /tasks settings that apply to the current view: Group by and Sort (List and Board), My tasks and
+ * Non-default /tasks settings in the Filters sheet that apply to the current view: Group by and Sort (List and Board),
  * Archived (every view), the status/priority/assignee/due filters (List only) and the effective branch/region
  * choice (only where those filters are offered: pass the effective selections, empty otherwise).
  */
@@ -30,12 +30,11 @@ export function taskToolbarChanges(s: {
   view: TaskView;
   grouping: TaskGrouping;
   sort: TaskRowSort;
-  filters: Pick<TaskFilters, "mine" | "archived" | "status" | "priority" | "assignee" | "due">;
+  filters: Pick<TaskFilters, "archived" | "status" | "priority" | "assignee" | "due">;
   regions: readonly string[];
   branches: readonly string[];
 }): number {
   const pairs: SettingPair[] = [
-    [s.filters.mine, false],
     [!!s.filters.archived, false],
     [s.regions, []],
     [s.branches, []],

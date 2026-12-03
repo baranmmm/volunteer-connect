@@ -85,7 +85,7 @@ test.describe("Tasks", () => {
       await managerPage.keyboard.press("Escape");
       await expect(managerPage.getByTestId("task-panel")).toBeHidden();
     }
-    await withTaskFilters(managerPage, () => expect(managerPage.getByTestId("tasks-filter-mine")).toHaveAttribute("aria-pressed", "false"));
+    await expect(managerPage.getByTestId("tasks-filter-mine")).toHaveAttribute("aria-pressed", "false");
     await expect(column(managerPage, "todo").locator(`[data-task-id="${id}"]`)).toHaveCount(1);
     const created = (await workRpc(manager, "get_task", { p_id: id })).data as { priority: string; due_date: string; assignees: { id: string }[]; reminders: { before_days: number[]; repeat_kind: string } };
     expect([created.priority, created.due_date, created.assignees.map((a) => a.id)]).toEqual(["medium", due, [volunteer.id]]);
@@ -131,7 +131,8 @@ test.describe("Tasks", () => {
     const mineFilter = page.getByTestId("tasks-filter-mine");
     // All tasks: mine is marked and first in its column, the other is not marked.
     await expect(card(page, other)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-    await withTaskFilters(page, () => expect(mineFilter).toHaveAttribute("aria-pressed", "false"));
+    // My tasks sits next to the title (phones: in the header row).
+    await expect(mineFilter).toHaveAttribute("aria-pressed", "false");
     await expect(card(page, mine)).toHaveAttribute("data-mine", "true");
     await expect(card(page, other)).toHaveAttribute("data-mine", "false");
     // No "Mine" pill taking title space: the accent bar and bold title mark it (and screen-reader text).
@@ -148,18 +149,25 @@ test.describe("Tasks", () => {
     // A volunteer works in one branch only: no scope labels on cards.
     await expect(card(page, mine).getByTestId("task-card-scope")).toHaveCount(0);
 
-    // "My tasks" narrows to mine (phones: in the Filters sheet).
-    await withTaskFilters(page, async () => {
-      await mineFilter.click();
-      await expect(mineFilter).toHaveAttribute("aria-pressed", "true");
-    });
+    // "My tasks" narrows to mine; every card is mine, so none is tinted or has the accent bar.
+    await mineFilter.click();
+    await expect(mineFilter).toHaveAttribute("aria-pressed", "true");
     await expect(card(page, mine)).toBeVisible();
     await expect(card(page, other)).toHaveCount(0);
+    expect(await card(page, mine).evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("1px");
 
-    // List: the same marking (no pill); grouped by assignee, mine sits under the volunteer; no scope label.
-    await withTaskFilters(page, () => mineFilter.click());
+    // List: mine has the tint and a thin accent border (and "You"); the other row's text is muted. No pill.
+    await mineFilter.click();
     await page.getByTestId("tasks-view-list").click();
     await expect(listRow(page, mine)).toHaveAttribute("data-mine", "true");
+    const item = (id: string) => page.getByTestId("tasks-list-item").filter({ has: listRow(page, id) });
+    await expect(item(mine)).toHaveAttribute("data-marked", "true");
+    expect(await item(mine).evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("4px");
+    expect(await item(mine).evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("gradient");
+    await expect(item(mine).getByTestId("tasks-list-row-you")).toBeVisible();
+    await expect(item(other)).toHaveAttribute("data-marked", "false");
+    const color = (id: string) => listRow(page, id).evaluate((el) => getComputedStyle(el).color);
+    expect(await color(other)).not.toBe(await color(mine));
     await expect(page.getByTestId("tasks-list-row-mine")).toHaveCount(0);
     await expect(listRow(page, other).getByTestId("tasks-list-row-scope")).toHaveCount(0);
     await withTaskFilters(page, () => page.getByTestId("tasks-group-by").selectOption("assignee"));
@@ -173,7 +181,7 @@ test.describe("Tasks", () => {
     await expect(page.getByTestId("tasks-view-kanban")).toHaveAttribute("aria-pressed", "false");
     await expect(listRow(page, mine)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await expect(listRow(page, other)).toBeVisible();
-    await withTaskFilters(page, () => expect(mineFilter).toHaveAttribute("aria-pressed", "false"));
+    await expect(mineFilter).toHaveAttribute("aria-pressed", "false");
 
     // Calendar: both on today's date (the agenda list on phones, the month grid on desktop), mine marked.
     await page.getByTestId("tasks-view-calendar").click();
@@ -183,9 +191,11 @@ test.describe("Tasks", () => {
     await expect(calendarItem(page, other).getByTestId("tasks-calendar-item-mine")).toHaveCount(0);
     await expect(day.locator(`[data-testid="tasks-calendar-item"][data-task-id="${other}"]`)).toHaveAttribute("data-mine", "false");
     await expect(calendarItem(page, other).getByTestId("tasks-calendar-item-scope")).toHaveCount(0);
-    await withTaskFilters(page, () => mineFilter.click());
+    await mineFilter.click();
     await expect(calendarItem(page, other)).toHaveCount(0);
     await expect(calendarItem(page, mine)).toBeVisible();
+    // Every item is mine: the normal style, no marker.
+    await expect(calendarItem(page, mine).getByTestId("tasks-calendar-item-mine")).toHaveCount(0);
 
     // The panel and the form show no scope either.
     await calendarItem(page, mine).click();
@@ -218,7 +228,7 @@ test.describe("Tasks", () => {
     const page = await pageAs(director);
     await openTasks(page);
     await expect(card(page, mineInB)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-    // Phones: the branch filter and My tasks are in the Filters sheet.
+    // Phones: the branch filter is in the Filters sheet (My tasks in the header).
     const branches = page.getByTestId("tasks-filter-branches");
     await openFilters(page);
     await expect(branches).toHaveAttribute("data-count", "0");
@@ -235,7 +245,7 @@ test.describe("Tasks", () => {
     await expect(card(page, mineInB)).toHaveCount(0);
 
     // My tasks shows every task assigned to me, in any branch; the branch filter is ignored and shown disabled.
-    await withTaskFilters(page, () => page.getByTestId("tasks-filter-mine").click());
+    await page.getByTestId("tasks-filter-mine").click();
     await expect(card(page, mineInB)).toBeVisible();
     await expect(card(page, inA)).toHaveCount(0);
     await openFilters(page);
@@ -244,7 +254,9 @@ test.describe("Tasks", () => {
     await expect(page.getByTestId("tasks-filter-scope-hint")).toBeVisible();
 
     // Off again: the branch choice is back (and remembered after a reload).
+    await closeFilters(page);
     await page.getByTestId("tasks-filter-mine").click();
+    await openFilters(page);
     await expect(page.getByTestId("tasks-filter-scope-hint")).toHaveCount(0);
     await expect(branches).not.toHaveAttribute("data-disabled", "true");
     await expect(branches).toHaveAttribute("data-count", "1");
