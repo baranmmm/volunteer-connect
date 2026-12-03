@@ -491,12 +491,18 @@ describe("sort inside sections", () => {
   });
   it("Agenda order keeps a meeting's decisions together; any other sort applies to the meeting's rows directly", () => {
     const meetingRows = [
-      task(1, { decision_id: uuid(202), meeting_id: M_NEW, created_at: "2026-11-01T00:00:00Z", status: "done" }),
+      task(1, {
+        decision_id: uuid(202),
+        meeting_id: M_NEW,
+        created_at: "2026-11-01T00:00:00Z",
+        status: "done",
+      }),
       task(2, { decision_id: uuid(202), meeting_id: M_NEW, created_at: "2026-11-09T00:00:00Z" }),
       task(3, { meeting_id: M_NEW, created_at: "2026-11-02T00:00:00Z" }),
       task(4, { meeting_id: M_NEW, created_at: "2026-11-08T00:00:00Z" }),
     ];
-    const by = (sort: TaskRowSort) => ids(groupTaskSections(meetingRows, "meeting", SOURCES, TODAY, LABELS, sort)[0]!.tasks);
+    const by = (sort: TaskRowSort) =>
+      ids(groupTaskSections(meetingRows, "meeting", SOURCES, TODAY, LABELS, sort)[0]!.tasks);
     expect(by("agenda")).toEqual([2, 1, 3, 4]);
     expect(by("newest")).toEqual([2, 4, 3, 1]);
     // Status: the done decision task drops below the meeting's own open tasks.
