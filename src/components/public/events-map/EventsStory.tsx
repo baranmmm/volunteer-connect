@@ -60,6 +60,9 @@ function monthYear(day: string, lang: string) {
 
 export type StoryCardEvent = MapCardEvent & StoryEvent;
 
+/** How far the reader scrolls on from a timeline jump before the scroll position takes over again in the same slice. */
+const SCROLL_ON_PX = 40;
+
 export function EventsStory({
   events,
   branches,
@@ -108,6 +111,9 @@ export function EventsStory({
   // only takes over when it reaches another slice, so a past event chosen on the timeline stays until the reader
   // scrolls on. Before the section is reached it shows Today again.
   const lastScrolled = useRef<number | null>(null);
+  // Where a timeline jump left the page: when the scroll stays in the same slice (e.g. only one coming event, so a
+  // single slice), the chosen event still gives way once the reader has scrolled on from there.
+  const jumpedAt = useRef<number | null>(null);
   useEffect(() => {
     if (reduced || !n) return;
     let raf = 0;
@@ -121,7 +127,14 @@ export function EventsStory({
         return;
       }
       const at = stepAtProgress(m.range > 0 ? (TOP_PX - m.box.top) / m.range : 0, n, start);
-      if (at === lastScrolled.current) return;
+      if (at === lastScrolled.current) {
+        if (jumpedAt.current === null || Math.abs(window.scrollY - jumpedAt.current) < SCROLL_ON_PX)
+          return;
+        jumpedAt.current = null;
+        setActive(at);
+        return;
+      }
+      jumpedAt.current = null;
       lastScrolled.current = at;
       setActive(at);
     };
@@ -155,6 +168,7 @@ export function EventsStory({
         top: window.scrollY + m.box.top - TOP_PX + progressOfStep(next, n, start) * m.range,
         behavior: "instant",
       });
+      jumpedAt.current = window.scrollY;
     },
     [n, start, reduced, measure],
   );
