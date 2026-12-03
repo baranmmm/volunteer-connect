@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { cancelledTitle } from "@/components/events/event-status-styles";
 import { useWorkScopes } from "@/components/work/use-work-scopes";
 import { cn } from "@/lib/utils";
-import { meetingCoreOnly, type Meeting } from "@/lib/meetings";
+import { meetingCoreOnly, meetingPlacePending, type Meeting } from "@/lib/meetings";
 import { MeetingStatusBadge } from "./MeetingStatusBadge";
 import { CoreTeamBadge } from "./CoreTeamParts";
 import { meetingWhen } from "./meeting-ui";
@@ -63,7 +63,23 @@ export function MeetingCard({
         {meeting.title}
       </p>
       <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
-        {meeting.location_type === "online" ? (
+        {meetingPlacePending(meeting) ? (
+          // No place yet: "Location to be confirmed" / "Link will be shared before the meeting".
+          <span
+            data-testid={`${testId}-place-pending`}
+            data-pending={meetingPlacePending(meeting)}
+            className="inline-flex min-w-0 max-w-full items-center gap-1"
+          >
+            {meeting.location_type === "online" ? (
+              <Video className="size-4 shrink-0" aria-hidden />
+            ) : (
+              <MapPin className="size-4 shrink-0" aria-hidden />
+            )}
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {t(`meetings.place.pending.${meetingPlacePending(meeting)}`)}
+            </span>
+          </span>
+        ) : meeting.location_type === "online" ? (
           <span className="inline-flex shrink-0 items-center gap-1">
             <Video className="size-4" aria-hidden />
             {t("meetings.place.online")}

@@ -479,8 +479,8 @@ export function EventForm({
           starts_at: startIso,
           ends_at: endIso,
           location_type: locationType,
-          location: locationType === "in_person" ? location.trim() : null,
-          online_url: locationType === "online" ? onlineUrl.trim() : null,
+          location: locationType === "in_person" ? location.trim() || null : null,
+          online_url: locationType === "online" ? onlineUrl.trim() || null : null,
           invitee_ids: invitees,
           ...(meetingScope.scope === "branch" && meetingAudience
             ? { audience: meetingAudience }
@@ -939,16 +939,19 @@ export function EventForm({
             </SelectContent>
           </Select>
         </div>
-        {/* The online link is required when online, so it sits with the place, never in a collapsed section. */}
+        {/* The online link is required when online (optional for a meeting), so it sits with the place, never in a
+            collapsed section. */}
         {locationType === "online" ? (
           <div className="space-y-1">
             {field(
-              t("events.onlineUrl"),
+              meetingMode
+                ? `${t("events.onlineUrl")} ${t("meetings.form.optional")}`
+                : t("events.onlineUrl"),
               "event-form-online-url",
               onlineUrl,
               setOnlineUrl,
               "url",
-              true,
+              !meetingMode,
             )}
             <p className="text-xs text-muted-foreground">{t("events.onlineUrlHint")}</p>
           </div>
@@ -957,14 +960,16 @@ export function EventForm({
             <div className="space-y-1.5">
               <Label htmlFor="event-form-location">
                 {t("events.location")}
-                {!(singleEvent && locationTba) && " *"}
+                {meetingMode
+                  ? ` ${t("meetings.form.optional")}`
+                  : !(singleEvent && locationTba) && " *"}
               </Label>
               <Input
                 id="event-form-location"
                 data-testid="event-form-location"
                 value={singleEvent && locationTba ? "" : location}
                 onChange={(e) => setLocation(e.target.value)}
-                aria-required={!(singleEvent && locationTba)}
+                aria-required={!meetingMode && !(singleEvent && locationTba)}
                 aria-invalid={!!fieldErrors["location"]}
                 aria-describedby={fieldErrors["location"] ? "event-form-location-error" : undefined}
                 disabled={busy || (singleEvent && locationTba)}

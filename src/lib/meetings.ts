@@ -343,11 +343,24 @@ export function validateMeetingForm(v: {
   else if (v.start && v.end <= v.start) errors.end = "meetings.errors.endAfterStart";
   else if (v.start && v.end.getTime() - v.start.getTime() > 7 * 86400000)
     errors.end = "meetings.errors.tooLong";
-  if (v.location_type === "in_person" && !v.location.trim())
-    errors.location = "meetings.errors.location";
-  if (v.location_type === "online" && !/^https:\/\/\S+$/.test(v.online_url.trim()))
+  // The place is optional (20261227090000); a link, when given, must be https.
+  const link = v.online_url.trim();
+  if (v.location_type === "online" && link && !/^https:\/\/\S+$/.test(link))
     errors.online_url = "meetings.errors.onlineUrl";
   return errors;
+}
+
+/**
+ * A meeting whose place is not set yet: "location" (in person, no location: "Location to be confirmed") or "link"
+ * (online, no link: "Link will be shared before the meeting"); null when the place is known.
+ */
+export function meetingPlacePending(m: {
+  location_type: string | null | undefined;
+  location?: string | null | undefined;
+  online_url?: string | null | undefined;
+}): "location" | "link" | null {
+  if (m.location_type === "online") return m.online_url?.trim() ? null : "link";
+  return m.location?.trim() ? null : "location";
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -177,6 +177,52 @@ test.describe("Meetings", () => {
     await expect(asOutsider.getByTestId("meeting-detail")).toHaveCount(0);
   });
 
+  test("optional place: an online meeting saved without a link says it will be shared; adding it later tells invitees", async ({ freshUser, freshBranch, pageAs }) => {
+    const { branch, manager, volunteer } = await branchTeam(freshBranch, freshUser, "meetings-place-later");
+    const name = title("place later");
+    const page = await pageAs(manager);
+    await openMeetings(page);
+    await page.getByTestId("meetings-new").click();
+    const form = page.getByTestId("meeting-form");
+    await form.getByTestId("meeting-form-title").fill(name);
+    await form.getByTestId("meeting-form-start-date").fill(londonDay(7));
+    await pickOption(page, "meeting-form-start-time", "meeting-form-start-time-option", "18:00");
+    await form.getByTestId("meeting-form-place-online").check();
+    // The link is optional: the field is not required and the meeting saves without it.
+    await expect(form.getByTestId("meeting-form-online-url")).toHaveAttribute("aria-required", "false");
+    await expandInvitees(page, "meeting-form-invitees-toggle");
+    await pickPerson(page, "meeting-form-invitees", volunteer.id);
+    await form.getByTestId("meeting-form-audience-all").check();
+    await form.getByTestId("meeting-form-submit").click();
+    await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });
+    const id = new URL(page.url()).pathname.split("/").pop()!;
+    await expect(page.getByTestId("meeting-place-pending")).toHaveAttribute("data-pending", "link", { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("meeting-online-link")).toHaveCount(0);
+    const saved = await adminClient().from("meetings").select("location_type, online_url").eq("id", id).single();
+    expect(saved.data).toEqual({ location_type: "online", online_url: null });
+
+    // The invitee's list card says the link is still to come.
+    const asInvitee = await pageAs(volunteer);
+    await openMeetings(asInvitee);
+    await expect(meetingCard(asInvitee, id).getByTestId("meeting-card-place-pending")).toHaveAttribute("data-pending", "link");
+
+    // The manager adds the link: the Join link appears and the invitee is told "Meeting link added".
+    await page.getByTestId("meeting-edit").click();
+    await form.getByTestId("meeting-form-online-url").fill("https://meet.example.org/e2e-place");
+    await form.getByTestId("meeting-form-submit").click();
+    await expect(page.getByTestId("toast-success")).toBeVisible();
+    await expect(page.getByTestId("meeting-online-link")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("meeting-place-pending")).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const { data } = await adminClient().from("notifications").select("payload").eq("user_id", volunteer.id).eq("kind", "meeting_changed").eq("entity_id", id);
+        return (data ?? []).map((r) => (r.payload as { change?: string } | null)?.change ?? null);
+      })
+      .toEqual(["link_added"]);
+    await openMeeting(asInvitee, id);
+    await expect(asInvitee.getByTestId("meeting-online-link")).toBeVisible();
+  });
+
   test("recurring meeting: weekly × 3 from the form creates three meetings with calendar entries; Open in calendar shows the entry", { tag: "@smoke" }, async ({ freshUser, freshBranch, pageAs }) => {
     const { branch, manager, volunteer } = await branchTeam(freshBranch, freshUser, "meetings-recurring");
     const name = title("weekly");

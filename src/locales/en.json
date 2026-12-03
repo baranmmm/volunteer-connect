@@ -1354,7 +1354,11 @@
     },
     "place": {
       "inPerson": "In person",
-      "online": "Online"
+      "online": "Online",
+      "pending": {
+        "location": "Location to be confirmed",
+        "link": "Link will be shared before the meeting"
+      }
     },
     "taskStatus": {
       "todo": "To do",
@@ -1400,7 +1404,8 @@
       "updatedMany_one": "{{count}} meeting updated.",
       "updatedMany_other": "{{count}} meetings updated.",
       "createdSeries_one": "{{count}} meeting created.",
-      "createdSeries_other": "{{count}} meetings created."
+      "createdSeries_other": "{{count}} meetings created.",
+      "optional": "(optional)"
     },
     "errors": {
       "title": "Enter a title.",
@@ -1714,7 +1719,9 @@
       "core_team_removed": "You were removed from the Core team of {{branch}}.",
       "contact_message_received": "{{actor}} sent a message to {{branch}}: “{{title}}”",
       "contact_message_received_reply": "{{actor}} replied to their message to {{branch}}: “{{title}}”",
-      "contact_message_reply": "The {{branch}} team replied to your message “{{title}}”"
+      "contact_message_reply": "The {{branch}} team replied to your message “{{title}}”",
+      "meeting_changed_link_added": "Meeting link added to “{{title}}” by {{actor}}",
+      "meeting_changed_location_added": "Location added to “{{title}}” by {{actor}}"
     },
     "taskStatus": {
       "todo": "To do",
