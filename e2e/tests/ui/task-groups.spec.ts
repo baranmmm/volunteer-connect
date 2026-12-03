@@ -204,6 +204,7 @@ test.describe("Task groups (@all)", () => {
     await form.getByTestId("meeting-form-start-date").fill(londonDay(4));
     await pickOption(page, "meeting-form-start-time", "meeting-form-start-time-option", "18:00");
     await form.getByTestId("meeting-form-location").fill("Hall");
+    await form.getByTestId("meeting-form-audience-all").check();
     const toggle = form.getByTestId("meeting-form-carry-toggle");
     await expect(toggle).toHaveAttribute("aria-expanded", "false", { timeout: APP_LOAD_TIMEOUT });
     await toggle.click();
