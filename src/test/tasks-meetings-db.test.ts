@@ -553,6 +553,7 @@ describe("meetings", () => {
         ends_at: "2027-04-01T18:00:00Z",
         location_type: "in_person",
         location: "Hall",
+        audience: "all",
         ...p,
       }),
     ]);
@@ -666,6 +667,7 @@ describe("meetings", () => {
           ends_at: "2027-04-02T18:00:00Z",
           location_type: "online",
           online_url: "https://meet.example.org/x",
+          audience: "all",
         }),
       ]);
       const approved = await one<{ created_by: string; invitees: { id: string }[]; scope: string }>(

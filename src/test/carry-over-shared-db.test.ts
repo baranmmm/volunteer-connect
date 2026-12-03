@@ -52,6 +52,7 @@ function helpers(db: PGlite) {
         ends_at: new Date(Date.now() + days * 86400000 + 3600000).toISOString(),
         location_type: "in_person",
         location: "Hall",
+        audience: "all",
       }),
     ]);
   const item = (m: string, title: string) =>

@@ -79,6 +79,7 @@ describe("take, join and leave tasks; task and meeting files", () => {
         ends_at: "2027-04-01T18:00:00Z",
         location_type: "in_person",
         location: "Hall",
+        audience: "all",
         ...p,
       }),
     ]);

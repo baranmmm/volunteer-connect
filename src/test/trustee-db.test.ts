@@ -85,6 +85,7 @@ const meetingIn = (p: Row) =>
     ends_at: "2027-04-01T18:00:00Z",
     location_type: "in_person",
     location: "Hall",
+    audience: "all",
     ...p,
   });
 const createMeeting = (p: Row = {}) =>
@@ -748,6 +749,7 @@ describe("requests and registration", () => {
           ends_at: "2027-04-02T18:00:00Z",
           location_type: "online",
           online_url: "https://meet.example.org/x",
+          audience: "all",
         }),
       ]);
       await as(ids.tr1);
