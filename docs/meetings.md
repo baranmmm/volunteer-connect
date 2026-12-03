@@ -34,6 +34,42 @@ Everyone else gets nothing. This applies to:
 
 Meetings never appear on the public `/events` pages or the ICS feed.
 
+### Who is it for? (Core team)
+
+Migration `20261226090100_core_team_meeting_audience.sql`. Every **branch** meeting has `audience`: `all` (All
+volunteers) or `core` (Core team only). The form asks "Who is it for?" with no default and cannot be saved without a
+choice (`meeting_fields`: "Choose who the meeting is for"); recurring occurrences copy it. Region and national
+meetings keep `NULL` and do not change.
+
+- **The Core team** is a per-person, branch-level flag (`profiles.core_team`), only for volunteers and trustees. The
+  branch's BM or the region's RD sets it on the user page (`set_core_team`, audited `core_team_change`, the person gets
+  a `core_team_changed` notice). It is cleared on a branch move or a role change to anything else. Neutral wording
+  only; nothing about nationality or ethnicity is recorded.
+- **Core team only** (`core`, and `NULL` on a branch meeting, which counts as Core team only until a manager chooses):
+  seen by the creator and invitees only while they are Core team eligible (`core_eligible`: a volunteer with the flag,
+  any trustee or BM of the branch, the region's RD), the branch's trustees, and the managers of its scope. Someone
+  taken out of the Core team keeps the invitee row but loses the meeting.
+- Only Core team eligible people may create or keep a Core team only meeting, and its picker lists only them
+  (`list_meeting_people.core_ok`). New invitees who are not eligible are refused ("Only Core team members can be
+  invited to this meeting"). Switching to Core team only with outsiders invited is refused by `update_meeting`
+  ("Some invitees are not in the Core team"); the form lists them and removes them after confirmation.
+- **Decisions and tasks** of a Core team only meeting follow the meeting (`work_core_only`, `work_source_open_to`):
+  hidden from other volunteers on every task list, board, calendar, dashboard count, task file and notice. A person
+  directly assigned to such a task still sees the task, without the meeting or decision (`task_json.team_meeting`,
+  shown as "From a team meeting"). A copy of the decision in a non-deleted All volunteers meeting opens its tasks to
+  the branch. "@all" groups from a Core team only decision include only eligible people.
+- **Carry-over** from a Core team only meeting into an All volunteers one needs `p_open_to_all` ("Confirm making these
+  decisions visible to all volunteers"); the UI asks first. Carrying into a Core team only meeting needs nothing.
+- **Existing meetings:** managers see a banner on the Meetings page ("N meetings need 'Who is it for?'") with a quick
+  list (`list_meetings_needing_audience`, `set_meeting_audience(p_id, p_audience, p_remove_others)`).
+- Test ids: `<form>-audience` (fieldset, data-value) with `-audience-all|core` and `-audience-error`
+  (`meeting-form`, `event-form-meeting`), `meeting-form-invitees-core-hint`, `meeting-form-core-remove` (+ `-names`),
+  `meeting-form-carry-open`, `meeting-add-from-open-all`, `meeting-card-core`, `meeting-core`,
+  `meeting-form-carry-meeting-core`, `meetings-audience-banner` (data-count), `meetings-audience-toggle`,
+  `meetings-audience-row` (data-meeting-id) with `-row-all|core`, `meetings-audience-remove`; users
+  `users-row-core-badge`, `users-filter-core`, `user-details-core-team-button` (data-core), `user-details-core-team`,
+  `user-details-core-badge`; tasks `task-panel-team-meeting`, section kind `team`.
+
 ## Who can do what
 
 Trustees (`docs/roles.md#trustees`) see every meeting of their own branch (branch scope; `can_view_meeting`,
