@@ -2834,7 +2834,8 @@
       "core": "Core team only",
       "coreHint": "Only Core team members can be invited. Its decisions and tasks stay with the Core team, the branch's trustees and managers.",
       "coreNotAllowed": "Only Core team members and managers can hold a Core team only meeting.",
-      "pickerHint": "Only Core team members, trustees and managers can be invited to a Core team only meeting."
+      "pickerHint": "Only Core team members, trustees and managers can be invited to a Core team only meeting.",
+      "info": "About these options"
     },
     "removeInvitees": {
       "title": "Remove invitees who are not in the Core team?",

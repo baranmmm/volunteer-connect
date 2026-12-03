@@ -132,7 +132,17 @@ test.describe("Meetings", () => {
     await form.getByTestId("meeting-form-submit").click();
     await expect(form.getByTestId("meeting-form-audience-error")).toBeVisible();
     await expect(form.getByTestId("meeting-form-audience-core")).toBeDisabled();
+    // One compact row as high as the other inputs; the explanations are behind the (i) next to the label.
+    const segments = form.getByRole("radiogroup");
+    expect(Math.round((await segments.boundingBox())!.height)).toBe(44);
+    await expect(form.getByTestId("meeting-form-audience-info-content")).toHaveCount(0);
+    await form.getByTestId("meeting-form-audience-info").click();
+    await expect(page.getByTestId("meeting-form-audience-info-content")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("meeting-form-audience-info-content")).toHaveCount(0);
+    await expect(form).toBeVisible();
     await form.getByTestId("meeting-form-audience-all").check();
+    await expect(form.getByTestId("meeting-form-audience")).toHaveAttribute("data-value", "all");
     await form.getByTestId("meeting-form-submit").click();
     await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });
     const id = new URL(page.url()).pathname.split("/").pop()!;
