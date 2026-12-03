@@ -1771,6 +1771,7 @@
       "dueNone": "No due date",
       "sort": "Sort by",
       "sortBy": {
+        "agenda": "Agenda order",
         "status": "Status",
         "due": "Due date",
         "newest": "Newest first",
@@ -1990,7 +1991,8 @@
       "created": "Task created for every member.",
       "allOption": "@all: every member of the branch",
       "allHint": "Each active member of the branch gets their own task now. You can add or remove members later.",
-      "allHintVolunteer": "Each active volunteer and the branch manager get their own task now. Your branch manager is notified."
+      "allHintVolunteer": "Each active volunteer and the branch manager get their own task now. Your branch manager is notified.",
+      "everyone": "Everyone"
     },
     "grouping": {
       "label": "Group by",

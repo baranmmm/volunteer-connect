@@ -122,11 +122,11 @@ test.describe("Compact toolbars on phones", () => {
       await sheet.getByTestId("tasks-filter-mine").click();
       await expect(filters).toHaveAttribute("data-count", "3");
 
-      // Reset: back to Group by Meeting, Sort Status and My tasks off.
+      // Reset: back to Group by Meeting, Sort Agenda order and My tasks off.
       await page.getByTestId("tasks-filters-reset").click();
       await expect(filters).toHaveAttribute("data-count", "0");
       await expect(sheet.getByTestId("tasks-group-by")).toHaveValue("meeting");
-      await expect(sheet.getByTestId("tasks-sort")).toHaveValue("status");
+      await expect(sheet.getByTestId("tasks-sort")).toHaveValue("agenda");
       await expect(sheet.getByTestId("tasks-filter-mine")).toHaveAttribute("aria-pressed", "false");
       await expect(page.getByTestId("tasks-filters-badge")).toHaveCount(0);
 

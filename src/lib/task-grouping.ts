@@ -75,8 +75,9 @@ export type TaskSection = {
   newest?: boolean | undefined;
   /** The task rows directly in this section. */
   tasks: Task[];
-  /** meeting: each task's agenda/decision rank (task id → rank; tasks from no decision come last). The rows follow
-   * this order first, then the chosen sort, so the tasks of one decision stay together. */
+  /** meeting: each task's agenda/decision rank (task id → rank; tasks from no decision come last). With the
+   * "Agenda order" sort the rows follow it (then status), so the tasks of one decision stay together; any other sort
+   * applies to the meeting's rows directly. */
   order?: Map<string, number> | undefined;
   /** Nested sections, shown before this section's own rows. */
   children: TaskSection[];
@@ -297,7 +298,7 @@ export function groupTaskSections(
     allMembers: string;
     formerMember: string;
   },
-  sort: TaskRowSort = "status",
+  sort: TaskRowSort = "agenda",
 ): TaskSection[] {
   return sortSections(groupUnsorted(tasks, grouping, sources, today, labels), sort);
 }
@@ -306,12 +307,13 @@ function sortSections(sections: TaskSection[], sort: TaskRowSort): TaskSection[]
   for (const s of sections) {
     const order = s.order;
     const bySort = compareTasks(sort);
-    s.tasks = order
-      ? [...s.tasks].sort(
-          (a, b) =>
-            (order.get(a.id) ?? NO_DECISION) - (order.get(b.id) ?? NO_DECISION) || bySort(a, b),
-        )
-      : sortTaskRows(s.tasks, sort);
+    s.tasks =
+      order && sort === "agenda"
+        ? [...s.tasks].sort(
+            (a, b) =>
+              (order.get(a.id) ?? NO_DECISION) - (order.get(b.id) ?? NO_DECISION) || bySort(a, b),
+          )
+        : sortTaskRows(s.tasks, sort);
     sortSections(s.children, sort);
   }
   return sections;
@@ -396,10 +398,18 @@ export function setAllCollapsed(
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Sort (inside every section): Status (then due date), Due date, Newest first, Oldest first (created).
+// Sort (inside every section): Agenda order (meeting sections: agenda/decision order; elsewhere as Status), Status
+// (then due date), Due date, Newest first, Oldest first (created). Agenda order is offered and the default only when
+// grouping by Meeting.
 
-export const TASK_ROW_SORTS = ["status", "due", "newest", "oldest"] as const;
+export const TASK_ROW_SORTS = ["agenda", "status", "due", "newest", "oldest"] as const;
 export type TaskRowSort = (typeof TASK_ROW_SORTS)[number];
+/** The sorts the toolbar offers for a grouping (Agenda order only with Group by Meeting). */
+export const rowSortsFor = (grouping: TaskGrouping): readonly TaskRowSort[] =>
+  grouping === "meeting" ? TASK_ROW_SORTS : TASK_ROW_SORTS.filter((s) => s !== "agenda");
+/** The sort in effect: Agenda order outside Group by Meeting reads as Status. */
+export const effectiveRowSort = (grouping: TaskGrouping, sort: TaskRowSort): TaskRowSort =>
+  sort === "agenda" && grouping !== "meeting" ? "status" : sort;
 
 const dueKey = (t: Pick<Task, "due_date">) => t.due_date ?? "9999-12-31";
 const statusRank = (t: Pick<Task, "status">) => TASK_STATUSES.indexOf(t.status);
@@ -415,7 +425,7 @@ export function compareTasks(sort: TaskRowSort) {
     b: Pick<Task, "id" | "title" | "status" | "due_date" | "created_at">,
   ) => {
     const primary =
-      sort === "status"
+      sort === "status" || sort === "agenda"
         ? statusRank(a) - statusRank(b)
         : sort === "newest"
           ? createdMs(b) - createdMs(a)
@@ -479,12 +489,12 @@ export function readTaskGrouping(userId: string | undefined): TaskGrouping {
 
 const sortKey = (userId: string) => `dsvh-tasks-sort:${userId}`;
 export function readTaskRowSort(userId: string | undefined): TaskRowSort {
-  if (!userId || typeof window === "undefined") return "status";
+  if (!userId || typeof window === "undefined") return "agenda";
   try {
     const v = window.localStorage.getItem(sortKey(userId));
-    return (TASK_ROW_SORTS as readonly string[]).includes(v ?? "") ? (v as TaskRowSort) : "status";
+    return (TASK_ROW_SORTS as readonly string[]).includes(v ?? "") ? (v as TaskRowSort) : "agenda";
   } catch {
-    return "status";
+    return "agenda";
   }
 }
 export function saveTaskRowSort(userId: string | undefined, sort: TaskRowSort) {

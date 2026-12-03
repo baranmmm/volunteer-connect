@@ -84,9 +84,12 @@ export function DecisionDetails({
 export function DecisionInfoButton({
   decision,
   taskTitle,
+  className,
 }: {
   decision: DecisionSource;
   taskTitle: string;
+  /** Extra classes for the icon button (the list uses a lighter colour). */
+  className?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -112,7 +115,10 @@ export function DecisionInfoButton({
           onPointerEnter={(e) => e.pointerType === "mouse" && hover(true)}
           onPointerLeave={(e) => e.pointerType === "mouse" && hover(false)}
           onClick={(e) => hovering.current && open && e.preventDefault()}
-          className="relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-inherit"
+          className={cn(
+            "relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-inherit",
+            className,
+          )}
         >
           <Gavel aria-hidden className="size-3.5" />
         </button>

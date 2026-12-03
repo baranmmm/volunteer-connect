@@ -36,7 +36,8 @@ import {
   NO_SOURCES,
   decisionsById,
   TASK_GROUPINGS,
-  TASK_ROW_SORTS,
+  effectiveRowSort,
+  rowSortsFor,
   groupTaskSections,
   readCollapsed,
   readTaskGrouping,
@@ -131,6 +132,8 @@ function TasksPage() {
   const setGrouping = (g: TaskGrouping) => {
     setGroupingState(g);
     saveTaskGrouping(uid, g);
+    // Agenda order is the default with Group by Meeting.
+    if (g === "meeting" && g !== grouping) setSort("agenda");
   };
   const [remembered, setRemembered] = useState<Record<string, boolean>>(() => readCollapsed(uid));
   const setAllSections = (collapsed: boolean) =>
@@ -160,8 +163,9 @@ function TasksPage() {
     ...DEFAULT_FILTERS,
     ...readTaskScopeFilter(uid),
   }));
-  // Sort inside every section (Status by default), remembered per user.
-  const [sort, setSortState] = useState<TaskRowSort>(() => readTaskRowSort(uid));
+  // Sort inside every section (Agenda order by default with Group by Meeting, else Status), remembered per user.
+  const [storedSort, setSortState] = useState<TaskRowSort>(() => readTaskRowSort(uid));
+  const sort = effectiveRowSort(grouping, storedSort);
   const setSort = (v: TaskRowSort) => {
     setSortState(v);
     saveTaskRowSort(uid, v);
@@ -314,7 +318,7 @@ function TasksPage() {
       value={sort}
       onChange={(e) => setSort(e.target.value as TaskRowSort)}
     >
-      {TASK_ROW_SORTS.map((v) => (
+      {rowSortsFor(grouping).map((v) => (
         <option key={v} value={v}>
           {t(`tasks.filters.sortBy.${v}`)}
         </option>
@@ -448,7 +452,8 @@ function TasksPage() {
   const changed = taskToolbarChanges({
     view,
     grouping,
-    sort,
+    // Outside Group by Meeting, Status is what the default (Agenda order) reads as.
+    sort: grouping !== "meeting" && sort === "status" ? DEFAULT_TASK_ROW_SORT : sort,
     filters,
     regions: showRegionFilter ? regions : [],
     branches: showBranchFilter ? branches : [],

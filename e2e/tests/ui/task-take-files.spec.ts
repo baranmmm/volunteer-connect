@@ -27,6 +27,9 @@ test.describe("Take, join and files", () => {
     const task = await createTaskAs(manager, { scope: "branch", branch_id: branch, title: title("hall") });
 
     const page = await pageAs(first);
+    // Nobody has it yet: the row says "Unassigned" (the only task of this fresh branch).
+    await page.goto("/tasks");
+    await expect(page.getByTestId("tasks-list-row-unassigned")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await openPanel(page, task);
     await expect(page.getByTestId("task-panel-join")).toHaveCount(0);
     await page.getByTestId("task-panel-take").click();
