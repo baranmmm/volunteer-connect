@@ -183,27 +183,30 @@ describe("mobile bottom bar", () => {
     const { primary, more } = mobileNavFor(role);
     return { primary: primary.map((i) => i.to), firstMore: more[0]?.to };
   };
-  it("members: Dashboard · Calendar · Tasks · Media, Meetings first under More, then Events before Training", () => {
+  it("members: Dashboard · Events · Tasks · Media; Calendar first under More, then Meetings and Training", () => {
     for (const role of ["volunteer", "trustee", "branch_manager", "regional_director"] as const) {
       expect(bar(role)).toEqual({
-        primary: ["/dashboard", "/calendar", "/tasks", "/media"],
-        firstMore: "/meetings",
+        primary: ["/dashboard", "/events", "/tasks", "/media"],
+        firstMore: "/calendar",
       });
       expect(
         mobileNavFor(role)
           .more.map((i) => i.to)
           .slice(0, 3),
-      ).toEqual(["/meetings", "/events", "/training"]);
+      ).toEqual(["/calendar", "/meetings", "/training"]);
     }
   });
-  it("National Coordinators keep their bar; followers get Media 4th", () => {
+  it("National Coordinators: Meetings instead of Media; followers: Requests and Media", () => {
     expect(bar("national_coordinator").primary).toEqual([
       "/dashboard",
-      "/calendar",
+      "/events",
       "/tasks",
       "/meetings",
     ]);
     // Followers see the Media of the branches they follow (read-only): Media in the 4th slot.
-    expect(bar("follower").primary).toEqual(["/dashboard", "/calendar", "/requests", "/media"]);
+    expect(bar("follower")).toEqual({
+      primary: ["/dashboard", "/events", "/requests", "/media"],
+      firstMore: "/calendar",
+    });
   });
 });

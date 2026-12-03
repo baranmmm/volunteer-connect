@@ -136,14 +136,13 @@ export const forbiddenItem = (role: AppRole, pathname: string) =>
   );
 
 /**
- * The phone bottom bar (< 1024 px): the first four of these the role has, then "More" with the rest. Members who see
- * Media: Dashboard · Calendar · Tasks · Media (Meetings is the first item under More). Followers: Dashboard ·
- * Calendar · Requests · Media (Media in the 4th slot as for members). National Coordinators (no branch gallery) keep
- * Dashboard · Calendar · Tasks · Meetings. Events stays under More, in the menu order (right before Training).
+ * The phone bottom bar (< 1024 px): the first four of these the role has, then "More" with the rest (in menu order,
+ * Calendar first). Members who see Media: Dashboard · Events · Tasks · Media. Followers: Dashboard · Events ·
+ * Requests · Media. National Coordinators (no branch gallery): Dashboard · Events · Tasks · Meetings.
  */
 export const MOBILE_PRIMARY = [
   "/dashboard",
-  "/calendar",
+  "/events",
   "/tasks",
   "/media",
   "/meetings",
@@ -151,7 +150,7 @@ export const MOBILE_PRIMARY = [
   "/regions",
 ];
 const MOBILE_PRIMARY_NO_MEDIA = MOBILE_PRIMARY.filter((to) => to !== "/media");
-const MOBILE_PRIMARY_FOLLOWER = ["/dashboard", "/calendar", "/requests", "/media"];
+const MOBILE_PRIMARY_FOLLOWER = ["/dashboard", "/events", "/requests", "/media"];
 
 /** The bottom bar's items for a role and the items under "More" (in menu order: Meetings first for members). */
 export function mobileNavFor(role: AppRole, items: NavItem[] = navItemsFor(role)) {

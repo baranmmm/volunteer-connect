@@ -1,5 +1,5 @@
-// /events: the scroll-driven map story (past and coming events on the fixed map of the United Kingdom), then the Online
-// panel and the list (or month) of the coming events. Everything here is server-rendered; no map library loads.
+// /events: the list (or month) of the coming events, then the Online panel and the scroll-driven map story (past and
+// coming events on the fixed map of the United Kingdom). Everything here is server-rendered; no map library loads.
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -47,8 +47,7 @@ export function EventsMapLayout({
   const online = shown.some((e) => e.is_online);
   return (
     <div data-testid="events-map-layout" className="space-y-6">
-      <EventsStory events={story} branches={branches} />
-      {online && <OnlinePanel shown={shown} now={now} />}
+      {/* The list first (the first card fits a phone's first screen); the map story below it. */}
       <section
         id="events-list-start"
         aria-label={t("eventsStory.listLabel")}
@@ -56,6 +55,8 @@ export function EventsMapLayout({
       >
         {children({ shown, month, setMonthOffset })}
       </section>
+      {online && <OnlinePanel shown={shown} now={now} />}
+      <EventsStory events={story} branches={branches} />
     </div>
   );
 }

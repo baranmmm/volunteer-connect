@@ -22,7 +22,6 @@ import {
 import { BranchName } from "@/components/app/BranchName";
 import { PublicRegistrationState, publicWhere } from "@/components/public/PublicEventBits";
 import type { BranchPoint } from "@/lib/events-story";
-import { branchSlug } from "@/lib/public-events";
 import type { BrowseEvent, EventsStructure } from "@/lib/browse-events";
 
 export type { BrowseEvent, EventsStructure };
@@ -31,12 +30,29 @@ import { dateLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EventsMapLayout } from "@/components/public/events-map/EventsMapLayout";
+import { BranchPicker } from "@/components/public/BranchPicker";
+import {
+  ALL_BRANCHES,
+  branchFilterParam,
+  idsFromParam,
+  paramFromIds,
+  readStoredBranches,
+  regionBranches,
+  storeBranches,
+} from "@/lib/events-branch-filter";
 
 /**
- * The /events browsing page (filters, map story, list or month): the signed-out public page and, signed in, the same
- * page inside the app shell with every event the member can see (events.index.tsx, MemberEventsBrowse.tsx).
+ * The /events browsing page (branch filter, list or month, map story): the signed-out public page and, signed in, the
+ * same page inside the app shell with every event the member can see (events.index.tsx, MemberEventsBrowse.tsx).
+ * The list comes first (the first card fits a phone's first screen); the map follows it.
  */
-export type EventsSearch = { branch?: string; region?: string; view?: "list" | "month" };
+export type EventsSearch = {
+  /** Branch slugs (`medway,brighton`), or `all`; none = the page's default (events-branch-filter.ts). */
+  branches?: string;
+  /** Older links: a region id (becomes its branches). */
+  region?: string;
+  view?: "list" | "month";
+};
 export type EventsSearchPatch = { [K in keyof EventsSearch]?: EventsSearch[K] | undefined };
 
 export function EventsBrowser({
@@ -48,6 +64,8 @@ export function EventsBrowser({
   loading,
   error,
   member = false,
+  defaultSlugs = [],
+  storageKey,
 }: {
   search: EventsSearch;
   setSearch: (next: EventsSearchPatch) => void;
@@ -56,20 +74,57 @@ export function EventsBrowser({
   past: BrowseEvent[];
   loading: boolean;
   error: boolean;
-  /** Signed in, inside the app shell: an h1 (no hero above), the members' intro and the shell's own padding. */
+  /** Signed in, inside the app shell: an h1 "Upcoming events" (no hero above, no intro) and the shell's padding. */
   member?: boolean;
+  /** The default choice (signed in: the user's own and followed branches); undefined while it is loading. */
+  defaultSlugs?: string[] | undefined;
+  /** Where the choice is remembered (per device signed out, per user signed in). */
+  storageKey: string;
 }) {
   const { t } = useTranslation();
-  const selected = new Set((search.branch ?? "").split(",").filter(Boolean));
   const view = search.view ?? "list";
-  const inRegion = (e: BrowseEvent) =>
-    !search.region || e.scope === "national" || e.region_id === search.region;
-  const shown = useMemo(() => (upcoming ?? []).filter(inRegion), [upcoming, search.region]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pastShown = useMemo(() => past.filter(inRegion), [past, search.region]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allBranches = useMemo(() => structure?.branches ?? [], [structure]);
+  const selected = useMemo(
+    () => idsFromParam(search.branches, allBranches) ?? [],
+    [search.branches, allBranches],
+  );
+  const defaultIds = useMemo(
+    () => idsFromParam(defaultSlugs?.join(","), allBranches) ?? [],
+    [defaultSlugs, allBranches],
+  );
+  // No choice in the address: an older region link, else the remembered choice, else (signed in) the user's branches.
+  useEffect(() => {
+    if (!structure) return;
+    if (search.region) {
+      const ids = regionBranches(structure, search.region).map((b) => b.id);
+      setSearch({
+        region: undefined,
+        branches: paramFromIds(ids, structure.branches) ?? (member ? ALL_BRANCHES : undefined),
+      });
+      return;
+    }
+    if (search.branches !== undefined) return;
+    const stored = readStoredBranches(storageKey);
+    if (stored && (member || stored !== ALL_BRANCHES)) {
+      setSearch({ branches: stored });
+      return;
+    }
+    if (member && defaultSlugs !== undefined)
+      setSearch({ branches: defaultSlugs.length ? defaultSlugs.join(",") : ALL_BRANCHES });
+    // setSearch is a new function each render; the inputs below decide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [structure, search.region, search.branches, storageKey, defaultSlugs, member]);
+  function apply(ids: string[]) {
+    const param = paramFromIds(ids, allBranches) ?? (member ? ALL_BRANCHES : undefined);
+    storeBranches(storageKey, param ?? null);
+    setSearch({ branches: param });
+  }
+  // Signed in, the list waits for the user's default choice (no flash of every branch).
+  const resolving = member && search.branches === undefined;
   // Every branch with a location is a dot on the map (the map is the same for every filter).
   const branchPoints = useMemo<BranchPoint[]>(
     () =>
-      (structure?.branches ?? []).flatMap((b) =>
+      allBranches.flatMap((b) =>
         b.latitude !== null && b.longitude !== null
           ? [
               {
@@ -82,16 +137,7 @@ export function EventsBrowser({
             ]
           : [],
       ),
-    [structure],
-  );
-  function toggleBranch(slug: string) {
-    const next = new Set(selected);
-    if (next.has(slug)) next.delete(slug);
-    else next.add(slug);
-    setSearch({ branch: [...next].join(",") || undefined });
-  }
-  const branches = (structure?.branches ?? []).filter(
-    (b) => !search.region || b.region_id === search.region,
+    [allBranches],
   );
   const Heading = member ? "h1" : "h2";
   return (
@@ -99,121 +145,76 @@ export function EventsBrowser({
       data-testid="public-events-page"
       data-member={member}
       className={
-        member ? "max-w-7xl space-y-6" : "mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 sm:py-14"
+        member ? "max-w-7xl space-y-4" : "mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6 sm:py-12"
       }
     >
-      <header className="space-y-2">
-        <Heading id="public-events-title" className="text-3xl font-bold">
-          {t("publicEvents.title")}
+      <header className="space-y-1">
+        <Heading id="public-events-title" className="text-2xl font-bold sm:text-3xl">
+          {t(member ? "publicEvents.upcomingTitle" : "publicEvents.title")}
         </Heading>
-        <p className="text-muted-foreground">
-          {t(member ? "publicEvents.introMember" : "publicEvents.intro")}
-        </p>
+        {!member && (
+          <p data-testid="public-events-intro" className="text-sm text-muted-foreground">
+            {t("publicEvents.introShort")}
+          </p>
+        )}
       </header>
-      <section
-        className="space-y-3 rounded-2xl border bg-card p-4"
-        aria-label={t("publicEvents.filters")}
+      <div role="group" aria-label={t("publicEvents.filters")} className="flex min-w-0">
+        <BranchPicker
+          structure={structure}
+          selected={selected}
+          defaultIds={defaultIds}
+          onApply={apply}
+        />
+      </div>
+      <div
+        data-testid="public-events-toolbar"
+        className="flex flex-wrap items-center justify-between gap-2"
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="public-region" className="text-sm font-medium">
-            {t("publicEvents.region")}
-          </label>
-          <select
-            id="public-region"
-            data-testid="public-events-region-filter"
-            value={search.region ?? ""}
-            onChange={(e) => setSearch({ region: e.target.value || undefined })}
-            className="h-11 max-w-full rounded-xl border border-input bg-background px-3 text-sm"
+        <div
+          className="inline-flex rounded-xl border p-0.5"
+          role="group"
+          aria-label={t("publicEvents.view")}
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant={view === "list" ? "default" : "ghost"}
+            aria-pressed={view === "list"}
+            data-testid="public-events-view-list"
+            className="h-11 sm:h-9"
+            onClick={() => setSearch({ view: undefined })}
           >
-            <option value="">{t("publicEvents.allRegions")}</option>
-            {(structure?.regions ?? []).map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <fieldset data-testid="public-events-branch-filter" className="min-w-0">
-          <legend className="mb-2 text-sm font-medium">{t("publicEvents.branches")}</legend>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={selected.size ? "outline" : "default"}
-              aria-pressed={!selected.size}
-              data-testid="public-events-branch-all"
-              onClick={() => setSearch({ branch: undefined })}
-            >
-              {t("publicEvents.allBranches")}
-            </Button>
-            {branches.map((b) => {
-              const slug = branchSlug(b.name),
-                on = selected.has(slug);
-              return (
-                <Button
-                  key={b.id}
-                  type="button"
-                  size="sm"
-                  variant={on ? "default" : "outline"}
-                  aria-pressed={on}
-                  data-testid="public-events-branch-option"
-                  data-slug={slug}
-                  data-branch-id={b.id}
-                  title={b.name}
-                  className="max-w-full"
-                  onClick={() => toggleBranch(slug)}
-                >
-                  <span className="min-w-0 truncate">{b.name}</span>
-                </Button>
-              );
-            })}
-          </div>
-        </fieldset>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div
-            className="inline-flex rounded-xl border p-1"
-            role="group"
-            aria-label={t("publicEvents.view")}
+            <List />
+            {t("publicEvents.list")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={view === "month" ? "default" : "ghost"}
+            aria-pressed={view === "month"}
+            data-testid="public-events-view-month"
+            className="h-11 sm:h-9"
+            onClick={() => setSearch({ view: "month" })}
           >
-            <Button
-              type="button"
-              size="sm"
-              variant={view === "list" ? "default" : "ghost"}
-              aria-pressed={view === "list"}
-              data-testid="public-events-view-list"
-              onClick={() => setSearch({ view: undefined })}
-            >
-              <List />
-              {t("publicEvents.list")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={view === "month" ? "default" : "ghost"}
-              aria-pressed={view === "month"}
-              data-testid="public-events-view-month"
-              onClick={() => setSearch({ view: "month" })}
-            >
-              <CalendarDays />
-              {t("publicEvents.month")}
-            </Button>
-          </div>
-          <Subscribe branch={search.branch} />
+            <CalendarDays />
+            {t("publicEvents.month")}
+          </Button>
         </div>
-      </section>
-      {loading ? (
+        <Subscribe branch={branchFilterParam(search)} />
+      </div>
+      {loading || resolving ? (
         <p className="text-muted-foreground">{t("common.loading")}</p>
       ) : error ? (
         <p role="alert" className="text-destructive">
           {t("publicEvents.loadError")}
         </p>
       ) : (
-        <EventsMapLayout upcoming={shown} past={pastShown} branches={branchPoints}>
+        <EventsMapLayout upcoming={upcoming ?? []} past={past} branches={branchPoints}>
           {(ctx) =>
             view === "list" ? (
               <PublicList events={ctx.shown} />
             ) : (
-              <PublicMonth events={shown} month={ctx.month} onMonth={ctx.setMonthOffset} />
+              <PublicMonth events={upcoming ?? []} month={ctx.month} onMonth={ctx.setMonthOffset} />
             )
           }
         </EventsMapLayout>
@@ -308,6 +309,7 @@ function PublicMonth({
         <Button
           variant="outline"
           size="icon"
+          className="size-11"
           aria-label={t("publicEvents.previousMonth")}
           onClick={() => onMonth(-1)}
         >
@@ -322,6 +324,7 @@ function PublicMonth({
         <Button
           variant="outline"
           size="icon"
+          className="size-11"
           aria-label={t("publicEvents.nextMonth")}
           onClick={() => onMonth(1)}
         >
@@ -401,6 +404,7 @@ function Subscribe({ branch }: { branch?: string | undefined }) {
         type="button"
         variant="outline"
         size="sm"
+        className="h-11 sm:h-9"
         data-testid="public-events-subscribe"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -413,7 +417,7 @@ function Subscribe({ branch }: { branch?: string | undefined }) {
           data-testid="public-events-subscribe-panel"
           className="absolute left-0 top-full sm:left-auto sm:right-0 z-50 mt-2 w-[min(28rem,calc(100vw-4.5rem))] space-y-2 rounded-xl border bg-popover p-3 text-sm text-popover-foreground shadow-lg"
         >
-          <Button asChild size="sm">
+          <Button asChild size="sm" className="h-11 sm:h-9">
             <a data-testid="public-events-subscribe-webcal" href={webcal}>
               {t("publicEvents.subscribeApp")}
             </a>

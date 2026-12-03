@@ -99,7 +99,7 @@ test.describe("Event status and dashboard cards", () => {
     // The card's only link: See all events (the browsing page); Calendar is in the menu.
     await expect(page.getByTestId("dashboard-view-all-events")).toHaveCount(0);
     await dashboard.seeAllEvents().click();
-    await expect(page).toHaveURL(/\/events$/);
+    await expect(page).toHaveURL(/\/events(\?|$)/);
     await expect(page.getByTestId("public-events-page")).toHaveAttribute("data-member", "true");
   });
 

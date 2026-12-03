@@ -14,6 +14,7 @@ import { getPublicEvents, getPublicStructure } from "@/lib/public-events.functio
 import { getPastPublicEvents } from "@/lib/events-map.functions";
 import { useAuth } from "@/lib/auth";
 import { hasStoredSession } from "@/lib/supabase-lazy";
+import { branchFilterParam, branchesStorageKey } from "@/lib/events-branch-filter";
 import {
   EventsBrowser,
   type EventsSearch,
@@ -36,7 +37,7 @@ if (typeof window !== "undefined" && hasStoredSession()) {
 
 type Search = EventsSearch;
 
-/** Public, signed-out list of upcoming public events of every branch (/events?branch=medway,brighton). */
+/** Public, signed-out list of upcoming public events of every branch (/events?branches=medway,brighton). */
 const structureQuery = queryOptions({
   queryKey: ["public-structure"],
   queryFn: () => getPublicStructure(),
@@ -72,15 +73,17 @@ const DESCRIPTION =
 // preview, counters, highlights and gallery. Signed in (client only): the same browsing page inside the app shell.
 export const Route = createFileRoute("/events/")({
   validateSearch: (search: Record<string, unknown>): Search => ({
-    ...(typeof search["branch"] === "string" && search["branch"].length <= 4000
-      ? { branch: search["branch"] }
+    // `branches` (older links: `branch`), at most 4000 characters.
+    ...(typeof (search["branches"] ?? search["branch"]) === "string" &&
+    String(search["branches"] ?? search["branch"]).length <= 4000
+      ? { branches: String(search["branches"] ?? search["branch"]) }
       : {}),
     ...(typeof search["region"] === "string" && /^[0-9a-f-]{36}$/i.test(search["region"])
       ? { region: search["region"] }
       : {}),
     ...(search["view"] === "month" ? { view: "month" as const } : {}),
   }),
-  loaderDeps: ({ search }) => ({ branch: search.branch }),
+  loaderDeps: ({ search }) => ({ branch: branchFilterParam(search) }),
   // Server: everything goes into the HTML. Browser: the page shows at once and the queries load as before.
   loader: async ({ context, deps }) => {
     const origin = await siteOrigin();
@@ -189,17 +192,18 @@ function PublicEventsPage({
   setSearch: (next: EventsSearchPatch) => void;
 }) {
   const loaded = Route.useLoaderData();
+  const branch = branchFilterParam(search);
   const structure = useQuery({
     ...structureQuery,
     ...(loaded.structure ? { initialData: loaded.structure } : {}),
   });
   const events = useQuery({
-    ...eventsQuery(search.branch),
-    ...(loaded.events && loaded.branch === search.branch ? { initialData: loaded.events } : {}),
+    ...eventsQuery(branch),
+    ...(loaded.events && loaded.branch === branch ? { initialData: loaded.events } : {}),
   });
   const past = useQuery({
-    ...pastQuery(search.branch),
-    ...(loaded.past && loaded.branch === search.branch ? { initialData: loaded.past } : {}),
+    ...pastQuery(branch),
+    ...(loaded.past && loaded.branch === branch ? { initialData: loaded.past } : {}),
   });
   const landing = useLanding(loaded.landing);
   return (
@@ -219,6 +223,7 @@ function PublicEventsPage({
           past={past.data?.events ?? []}
           loading={events.isLoading}
           error={events.isError}
+          storageKey={branchesStorageKey(undefined)}
         />
       </section>
       <LandingSections landing={landing} />

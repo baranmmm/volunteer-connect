@@ -8,6 +8,8 @@ import { listEvents } from "@/lib/events.functions";
 import { getPublicEvents, getPublicStructure } from "@/lib/public-events.functions";
 import { getPastPublicEvents } from "@/lib/events-map.functions";
 import { memberBrowseLists } from "@/lib/browse-events";
+import { branchFilterParam, branchesStorageKey } from "@/lib/events-branch-filter";
+import { branchSlug } from "@/lib/public-events";
 import {
   EventsBrowser,
   type EventsSearch,
@@ -55,8 +57,19 @@ export function MemberEventsBrowse({
     queryFn: () => getPublicStructure(),
     staleTime: 600_000,
   });
-  const followed = useFollowedBranches(follower ? userId : undefined);
+  // Followers' events and everyone's default branch choice: the user's own and followed branches.
+  const followed = useFollowedBranches(userId);
+  const defaultSlugs = useMemo(
+    () =>
+      followed.isError
+        ? []
+        : followed.data
+          ? followed.data.map((b) => branchSlug(b.name))
+          : undefined,
+    [followed.data, followed.isError],
+  );
 
+  const branchParam = branchFilterParam(search);
   const data = useMemo(
     () =>
       memberBrowseLists({
@@ -65,7 +78,7 @@ export function MemberEventsBrowse({
         publicPast: publicPast.data?.events ?? [],
         structure: structure.data as EventsStructure | undefined,
         followed: follower ? (followed.data ?? []) : null,
-        branch: search.branch,
+        branch: branchParam,
         now: new Date(),
       }),
     [
@@ -75,13 +88,15 @@ export function MemberEventsBrowse({
       structure.data,
       followed.data,
       follower,
-      search.branch,
+      branchParam,
     ],
   );
 
   return (
     <EventsBrowser
       member
+      defaultSlugs={defaultSlugs}
+      storageKey={branchesStorageKey(userId)}
       search={search}
       setSearch={setSearch}
       structure={structure.data as EventsStructure | undefined}
