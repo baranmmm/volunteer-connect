@@ -233,6 +233,7 @@ describe("immediate notice emails", () => {
           ends_at: "2027-02-01T19:00:00Z",
           location_type: "in_person",
           location: "Hall",
+          audience: "all",
           invitee_ids: [ids.vol1],
         }),
       ]);

@@ -64,6 +64,7 @@ describe("task sources for everyone who can see the task", () => {
         ends_at: new Date(Date.now() - 7 * 86400000 + 3600000).toISOString(),
         location_type: "in_person",
         location: "Hall",
+        audience: "all",
       }),
     ]);
     const item = await one<string>("SELECT public.add_agenda_item($1,$2) v", [meeting, "Iftar"]);

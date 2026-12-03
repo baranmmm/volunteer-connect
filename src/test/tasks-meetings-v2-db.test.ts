@@ -66,6 +66,7 @@ const meeting = (extra: Row = {}) => ({
   ends_at: inDays(5, 19),
   location_type: "in_person",
   location: "Hall",
+  audience: "all",
   ...extra,
 });
 const createMeeting = (p: Row) =>

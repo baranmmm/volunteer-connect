@@ -365,6 +365,7 @@ describe("from a meeting decision, and meeting carry-over", () => {
     ends_at: new Date(Date.now() - 7 * 86400000 + 3600000).toISOString(),
     location_type: "in_person",
     location: "Hall",
+    audience: "all",
     ...extra,
   });
   const create = (p: Row) =>
@@ -558,7 +559,7 @@ describe("grants", () => {
       "get_task_group(uuid)",
       "list_task_groups()",
       "list_meeting_carry_over(text,uuid,uuid)",
-      "carry_over_agenda(uuid,jsonb)",
+      "carry_over_agenda(uuid,jsonb,boolean)",
     ]) {
       expect(await one(`SELECT has_function_privilege('anon','public.${fn}','EXECUTE') v`)).toBe(
         false,
@@ -596,7 +597,7 @@ const CLIENT_RPCS = [
   "get_task_group(uuid)",
   "list_task_groups()",
   "list_meeting_carry_over(text,uuid,uuid)",
-  "carry_over_agenda(uuid,jsonb)",
+  "carry_over_agenda(uuid,jsonb,boolean)",
   "list_task_sources()",
 ];
 const INTERNAL = [
@@ -648,6 +649,7 @@ describe("write RPC permissions", () => {
     ends_at: new Date(Date.now() - 7 * 86400000 + 3600000).toISOString(),
     location_type: "in_person",
     location: "Hall",
+    audience: "all",
   };
   const nextMeeting = {
     ...pastMeeting,
