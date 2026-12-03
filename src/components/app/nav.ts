@@ -9,6 +9,7 @@ import {
   UserCircle,
   Trash2,
   Inbox,
+  Ticket,
   Network,
   HeartHandshake,
   type LucideIcon,
@@ -46,6 +47,8 @@ export const NAV_ITEMS: NavItem[] = [
     labelKey: "navigation.dashboard",
     icon: LayoutDashboard,
   },
+  // Every role: the events browsing page (public and members-only events the user can see); Calendar is for planning.
+  { to: "/events", testId: "nav-events", labelKey: "navigation.events", icon: Ticket },
   { to: "/calendar", testId: "nav-calendar", labelKey: "navigation.calendar", icon: CalendarDays },
   {
     to: "/tasks",
@@ -137,7 +140,7 @@ export const forbiddenItem = (role: AppRole, pathname: string) =>
  * The phone bottom bar (< 1024 px): the first four of these the role has, then "More" with the rest. Members who see
  * Media: Dashboard · Calendar · Tasks · Media (Meetings is the first item under More). Followers: Dashboard ·
  * Calendar · Requests · Media (Media in the 4th slot as for members). National Coordinators (no branch gallery) keep
- * Dashboard · Calendar · Tasks · Meetings.
+ * Dashboard · Calendar · Tasks · Meetings. Events is the first item under More.
  */
 export const MOBILE_PRIMARY = [
   "/dashboard",

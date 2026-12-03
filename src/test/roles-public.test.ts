@@ -95,6 +95,7 @@ describe("roles and menus", () => {
     const follower = navItemsFor("follower").map((i) => i.testId);
     expect(follower).toEqual([
       "nav-dashboard",
+      "nav-events",
       "nav-calendar",
       "nav-media",
       "nav-requests",
@@ -113,6 +114,14 @@ describe("roles and menus", () => {
       expect(forbiddenItem("follower", path), path).toBeTruthy();
     }
     expect(forbiddenItem("follower", "/requests")).toBeFalsy();
+    // Events (the browsing page) is for every role, right after Dashboard.
+    expect(forbiddenItem("follower", "/events")).toBeFalsy();
+    for (const role of ["follower", "volunteer", "national_coordinator"] as const)
+      expect(
+        navItemsFor(role)
+          .map((i) => i.testId)
+          .slice(0, 2),
+      ).toEqual(["nav-dashboard", "nav-events"]);
     expect(navItemsFor("national_coordinator").map((i) => i.testId)).toContain("nav-regions");
     // National Coordinators open Requests to decide task and meeting requests sent to them.
     expect(forbiddenItem("national_coordinator", "/requests")).toBeFalsy();

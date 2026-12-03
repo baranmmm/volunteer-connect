@@ -50,8 +50,13 @@ function useSignOut() {
 
 /** Rendered by the /_app layout only for a signed-in session (it handles loading and signed-out visitors). */
 const WIDE_PAGES = ["/tasks"];
+/** Wide only at this exact address (/events lists cards and the map; an event's page keeps the reading width). */
+const WIDE_EXACT = ["/events", "/events/"];
 
-export function MemberShell() {
+/**
+ * `children`: a page outside the /_app layout rendered in the shell (/events signed in); otherwise the route's Outlet.
+ */
+export function MemberShell({ children }: { children?: ReactNode } = {}) {
   const { loading, session, profile, roles, refresh } = useAuth();
   const signOut = useSignOut();
   const { t } = useTranslation();
@@ -161,7 +166,9 @@ export function MemberShell() {
   const moreCount = moreBadgeCount(more, badgeCounts);
   const active = (to: string) => pathname === to || pathname.startsWith(to + "/");
   // Pages that use the whole content width (boards and long rows); every other page keeps the reading width.
-  const wide = WIDE_PAGES.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const wide =
+    WIDE_EXACT.includes(pathname) ||
+    WIDE_PAGES.some((p) => pathname === p || pathname.startsWith(p + "/"));
   const width = wide ? "max-w-none" : "max-w-5xl";
 
   return (
@@ -220,7 +227,7 @@ export function MemberShell() {
             width,
           )}
         >
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
       </div>
 
