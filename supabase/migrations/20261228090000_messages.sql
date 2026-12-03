@@ -1113,6 +1113,22 @@ BEGIN
   RETURN 'unsubscribed';
 END $function$;
 
+-- A new type's email follows the person's current Email choice (Profile > Notifications: all / important only / none):
+-- until they set it, "message" emails are on exactly when their "Decisions on my requests" emails are (both are
+-- daily-summary types), so nobody who chose fewer emails starts getting these.
+CREATE OR REPLACE FUNCTION public.notification_email_on(_user uuid, _type text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE WHEN _type = 'task_reminder' THEN public.wants_task_reminder_emails(_user)
+    ELSE coalesce((SELECT (p.types->_type->>'email')::boolean FROM public.notification_preferences p WHERE p.user_id = _user),
+      CASE WHEN _type = 'message' THEN coalesce((SELECT (p.types->'request_decided'->>'email')::boolean
+          FROM public.notification_preferences p WHERE p.user_id = _user), true)
+        ELSE _type <> 'media' END) END
+$function$;
+
 -- Push: the sender's name for message notices (read at send time; never for a deleted account), never the text.
 DROP FUNCTION public.claim_push_batch(integer);
 CREATE FUNCTION public.claim_push_batch(p_max integer DEFAULT 50)

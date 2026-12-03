@@ -825,6 +825,21 @@ describe("notices", () => {
       expect(await q("SELECT 1 FROM email_outbox WHERE user_id=$1", [ids.v2])).toEqual([]);
     }));
 
+  it("message emails follow the person's current Email choice until they set them", () =>
+    tx(async () => {
+      const email = async () => {
+        await as(null);
+        return one<boolean>("SELECT public.notification_email_on($1,'message') v", [ids.v2]);
+      };
+      expect(await email()).toBe(true);
+      await as(ids.v2);
+      await db.query("SELECT public.set_notification_email('request_decided', false)");
+      expect(await email()).toBe(false);
+      await as(ids.v2);
+      await db.query("SELECT public.set_notification_email('message', true)");
+      expect(await email()).toBe(true);
+    }));
+
   it("message notices can be switched off like other optional notices", () =>
     tx(async () => {
       await as(ids.v2);
