@@ -39,7 +39,7 @@ SECURITY DEFINER functions; the menus and screens only reflect it.
 | Training | Hidden and refused | Yes | Yes | Yes | Yes |
 | Requests (`/requests`) | "My requests" (volunteer application) | "My requests" | "My requests" and "Waiting for my approval": volunteer applications, pending sign-ups, account deletion requests, event, task and meeting requests of own branch | Same, for the region | "Waiting for my approval" only: task and meeting requests sent to them |
 | Delete own account | Directly (type full name) | Request to manager | Request to RD | Contact the office | Contact the office (never in the app) |
-| Donate (external link) | Menu and dashboard | Menu | Menu | Menu | Menu |
+| Donate (in-app page; payment on the Dialogue Society site) | Menu and dashboard | Menu | Menu | Menu | Menu |
 
 Signed-out visitors can open `/events`, `/events/:id` and `/api/ics`. They see only these fields of public events:
 - title, description, dates (Europe/London), all-day, branch, region and category;

@@ -1164,6 +1164,33 @@
     "noteHelp": "{{count}} karakter kaldı",
     "iWouldLikeToVolunteer": "Gönüllü olmak istiyorum"
   },
+  "donatePage": {
+    "title": "Bağış yap",
+    "intro": "Dialogue Society'nin toplulukları bir araya getiren çalışmalarını destekleyin. Nasıl bağış yapmak istediğinizi seçin, ardından işlemi Dialogue Society web sitesinde güvenle tamamlayın.",
+    "type": "Bağış türünü seçin",
+    "monthly": "Aylık",
+    "oneTime": "Tek seferlik",
+    "typeRequired": "Bir bağış türü seçin.",
+    "amount": "Bağış tutarını seçin",
+    "other": "Diğer",
+    "otherAmount": "Tutarınız",
+    "otherHint": "Sterlin olarak, £{{min}} ile £{{max}} arasında.",
+    "amountRequired": "Bir tutar seçin.",
+    "cause": "Bağış amacını seçin",
+    "causeHint": "Bağışınızla belirli bir Dialogue Society projesini desteklemek isterseniz aşağıdan seçin.",
+    "causes": {
+      "general": "Genel",
+      "the-life-of-a-chickpea": "The Life of a Chickpea",
+      "open-doors": "Open Doors",
+      "talking-bubble": "Talking Bubble – Telefonla Arkadaşlık Hizmeti",
+      "youth-leaders-in-dialogue": "Youth Leaders in Dialogue",
+      "dialogue-in-islam-course": "Dialogue in Islam Kursu",
+      "christmas-dinners": "Noel Topluluk Yemekleri",
+      "dialogue-iftars": "Topluluk İftarları"
+    },
+    "continue": "Güvenli ödemeye devam et",
+    "note": "Dialogue Society bağış sayfası seçimlerinizle yeni bir sekmede açılır. Gift Aid, bilgileriniz ve kartla ödeme orada tamamlanır; bu uygulama ödeme bilgilerinizi hiçbir zaman görmez."
+  },
   "donate": {
     "title": "Çalışmalarımızı destekleyin",
     "text": "Bağışınız Dialogue Society'nin toplulukları bir araya getirmesine yardım eder.",

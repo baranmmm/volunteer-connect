@@ -1164,6 +1164,33 @@
     "noteHelp": "{{count}} characters left",
     "iWouldLikeToVolunteer": "I'd like to volunteer"
   },
+  "donatePage": {
+    "title": "Donate",
+    "intro": "Support the Dialogue Society's work bringing communities together. Choose how you would like to give, then finish securely on the Dialogue Society website.",
+    "type": "Choose a donation type",
+    "monthly": "Monthly",
+    "oneTime": "One-time",
+    "typeRequired": "Choose a donation type.",
+    "amount": "Choose an amount to donate",
+    "other": "Other",
+    "otherAmount": "Your amount",
+    "otherHint": "In pounds, from £{{min}} to £{{max}}.",
+    "amountRequired": "Choose an amount.",
+    "cause": "Choose a donation cause",
+    "causeHint": "If you wish to support a specific Dialogue Society project with your donation, choose it below.",
+    "causes": {
+      "general": "General",
+      "the-life-of-a-chickpea": "The Life of a Chickpea",
+      "open-doors": "Open Doors",
+      "talking-bubble": "Talking Bubble – Phone Befriending Service",
+      "youth-leaders-in-dialogue": "Youth Leaders in Dialogue",
+      "dialogue-in-islam-course": "Dialogue in Islam Course",
+      "christmas-dinners": "Christmas Community Dinners",
+      "dialogue-iftars": "Dialogue Community Iftars"
+    },
+    "continue": "Continue to secure payment",
+    "note": "The Dialogue Society donation page opens in a new tab with your choices. Gift Aid, your details and the card payment are completed there; this app never sees your payment details."
+  },
   "donate": {
     "title": "Support our work",
     "text": "Your donation helps the Dialogue Society bring communities together.",

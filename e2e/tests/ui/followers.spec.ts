@@ -5,16 +5,13 @@ import { adminClient, getRoles } from "../../api/SupabaseClient";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
 import { FOLLOWER_MOBILE_PRIMARY, Sidebar } from "../../pages/components/Sidebar";
 
-const DONATE = "https://www.dialoguesociety.org/donation/";
-
 test.describe("Followers", () => {
-  test("follower dashboard and menu: no member pages (redirected), Donate opens the donation page in a new tab", { tag: "@smoke" }, async ({ freshUser, pageAs, isMobile }) => {
+  test("follower dashboard and menu: no member pages (redirected), Donate opens the in-app Donate page", { tag: "@smoke" }, async ({ freshUser, pageAs, isMobile }) => {
     const follower = await freshUser({ role: "follower" });
     const page = await pageAs(follower);
     await page.goto("/dashboard");
     await expect(page.getByTestId("follower-dashboard")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-    await expect(page.getByTestId("follower-dashboard-donate")).toHaveAttribute("href", DONATE);
-    await expect(page.getByTestId("follower-dashboard-donate")).toHaveAttribute("target", "_blank");
+    await expect(page.getByTestId("follower-dashboard-donate")).toHaveAttribute("href", "/donate");
     const sidebar = new Sidebar(page, !!isMobile, FOLLOWER_MOBILE_PRIMARY);
     for (const hidden of ["users", "approvals", "tasks", "meetings", "recycle-bin"] as const) expect(await sidebar.hasItem(hidden), hidden).toBe(false);
     expect(await sidebar.hasItem("donate")).toBe(true);

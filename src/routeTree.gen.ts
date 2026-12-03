@@ -19,6 +19,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppApprovalsRouteImport } from './routes/_app/approvals'
 import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppDonateRouteImport } from './routes/_app/donate'
 import { Route as AppMediaRouteImport } from './routes/_app/media'
 import { Route as AppMeetingsRouteImport } from './routes/_app/meetings'
 import { Route as AppMyRequestsRouteImport } from './routes/_app/my-requests'
@@ -97,6 +98,11 @@ const AppCalendarRoute = AppCalendarRouteImport.update({
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppDonateRoute = AppDonateRouteImport.update({
+  id: '/donate',
+  path: '/donate',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppMediaRoute = AppMediaRouteImport.update({
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/approvals': typeof AppApprovalsRoute
   '/calendar': typeof AppCalendarRoute
   '/dashboard': typeof AppDashboardRoute
+  '/donate': typeof AppDonateRoute
   '/media': typeof AppMediaRoute
   '/meetings': typeof AppMeetingsRoute
   '/my-requests': typeof AppMyRequestsRoute
@@ -303,6 +310,7 @@ export interface FileRoutesByTo {
   '/approvals': typeof AppApprovalsRoute
   '/calendar': typeof AppCalendarRoute
   '/dashboard': typeof AppDashboardRoute
+  '/donate': typeof AppDonateRoute
   '/media': typeof AppMediaRoute
   '/meetings': typeof AppMeetingsRoute
   '/my-requests': typeof AppMyRequestsRoute
@@ -346,6 +354,7 @@ export interface FileRoutesById {
   '/_app/approvals': typeof AppApprovalsRoute
   '/_app/calendar': typeof AppCalendarRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/donate': typeof AppDonateRoute
   '/_app/media': typeof AppMediaRoute
   '/_app/meetings': typeof AppMeetingsRoute
   '/_app/my-requests': typeof AppMyRequestsRoute
@@ -389,6 +398,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/calendar'
     | '/dashboard'
+    | '/donate'
     | '/media'
     | '/meetings'
     | '/my-requests'
@@ -430,6 +440,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/calendar'
     | '/dashboard'
+    | '/donate'
     | '/media'
     | '/meetings'
     | '/my-requests'
@@ -472,6 +483,7 @@ export interface FileRouteTypes {
     | '/_app/approvals'
     | '/_app/calendar'
     | '/_app/dashboard'
+    | '/_app/donate'
     | '/_app/media'
     | '/_app/meetings'
     | '/_app/my-requests'
@@ -599,6 +611,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/donate': {
+      id: '/_app/donate'
+      path: '/donate'
+      fullPath: '/donate'
+      preLoaderRoute: typeof AppDonateRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/media': {
@@ -818,6 +837,7 @@ interface AppRouteRouteChildren {
   AppApprovalsRoute: typeof AppApprovalsRoute
   AppCalendarRoute: typeof AppCalendarRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppDonateRoute: typeof AppDonateRoute
   AppMediaRoute: typeof AppMediaRoute
   AppMeetingsRoute: typeof AppMeetingsRoute
   AppMyRequestsRoute: typeof AppMyRequestsRoute
@@ -839,6 +859,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppApprovalsRoute: AppApprovalsRoute,
   AppCalendarRoute: AppCalendarRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppDonateRoute: AppDonateRoute,
   AppMediaRoute: AppMediaRoute,
   AppMeetingsRoute: AppMeetingsRoute,
   AppMyRequestsRoute: AppMyRequestsRoute,

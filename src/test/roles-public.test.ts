@@ -128,9 +128,13 @@ describe("roles and menus", () => {
     // Regional Directors see their own region on Regions & branches (the map); Branch Managers do not.
     expect(forbiddenItem("regional_director", "/regions")).toBeFalsy();
     expect(forbiddenItem("branch_manager", "/regions")).toBeTruthy();
-    expect(navItemsFor("volunteer").find((i) => i.testId === "nav-donate")?.href).toBe(
-      "https://www.dialoguesociety.org/donation/",
-    );
+    // Donate is the in-app page (payment on the Dialogue Society site), open to every role.
+    for (const role of ["follower", "volunteer", "national_coordinator"] as const) {
+      const donate = navItemsFor(role).find((i) => i.testId === "nav-donate");
+      expect(donate).toMatchObject({ to: "/donate" });
+      expect(donate?.href).toBeUndefined();
+      expect(forbiddenItem(role, "/donate")).toBeFalsy();
+    }
   });
 
   it("the calendar's followed-branches view keeps members events, filters public ones by followed branch/region", () => {
