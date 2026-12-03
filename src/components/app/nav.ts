@@ -15,7 +15,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { AppRole } from "@/lib/auth";
-import { DONATE_URL } from "@/lib/config";
 
 export type NavBadge = "requests" | "tasks" | "meetings";
 export type NavItem = {
@@ -119,7 +118,6 @@ export const NAV_ITEMS: NavItem[] = [
     testId: "nav-donate",
     labelKey: "navigation.donate",
     icon: HeartHandshake,
-    href: DONATE_URL,
   },
 ];
 

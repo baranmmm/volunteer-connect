@@ -7,7 +7,6 @@ import { useNcDashboard, useRegionsTree } from "@/lib/national";
 import { useMyApplications } from "@/lib/volunteer-applications";
 import { useFollowedBranches } from "@/lib/followed-branches";
 import { branchList } from "@/lib/notification-text";
-import { DONATE_URL } from "@/lib/config";
 import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -102,15 +101,9 @@ export function FollowerCards() {
       </div>
       <p className="text-sm text-muted-foreground">{t("donate.text")}</p>
       <Button asChild className="h-11">
-        <a
-          data-testid="follower-dashboard-donate"
-          href={DONATE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <Link data-testid="follower-dashboard-donate" to="/donate">
           {t("donate.button")}
-          <span className="sr-only"> {t("common.opensInNewTab")}</span>
-        </a>
+        </Link>
       </Button>
     </section>
   );
