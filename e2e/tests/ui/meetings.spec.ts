@@ -612,6 +612,7 @@ test.describe("Meetings", () => {
     await expect(approve.getByTestId("work-review-meeting-invitees")).toHaveCount(0);
     await approve.getByTestId("work-review-meeting-place-in-person").check();
     await approve.getByTestId("work-review-meeting-location").fill("E2E Branch Office");
+    await approve.getByTestId("work-review-meeting-audience-all").check();
     await approve.getByTestId("work-review-meeting-submit").click();
     await expect(approve).toBeHidden();
     await expect.poll(async () => (await adminClient().from("meeting_requests").select("status").eq("id", requestId).single()).data?.status).toBe("approved");

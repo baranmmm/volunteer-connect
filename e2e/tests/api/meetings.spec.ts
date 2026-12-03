@@ -72,7 +72,7 @@ test.describe("Meetings (database rules)", () => {
     })).data as string;
     const declinedRequest = (await workRpc(volunteer, "submit_meeting_request", { p: { target_id: manager.id, topic: title("another"), proposed_times: [] } })).data as string;
     const meeting = (await workRpc(manager, "approve_meeting_request", {
-      p_id: request, p_meeting: { title: title("talk"), starts_at: inDays(8), ends_at: inDays(8, 1), location_type: "online", online_url: "https://meet.example.org/e2e" },
+      p_id: request, p_meeting: { title: title("talk"), starts_at: inDays(8), ends_at: inDays(8, 1), location_type: "online", online_url: "https://meet.example.org/e2e", audience: "all" },
     })).data as string;
     const detail = (await workRpc(volunteer, "get_meeting", { p_id: meeting })).data as { created_by: string; invitees: { id: string }[]; scope: string };
     expect([detail.created_by, detail.invitees.map((i) => i.id), detail.scope]).toEqual([manager.id, [volunteer.id], "branch"]);
