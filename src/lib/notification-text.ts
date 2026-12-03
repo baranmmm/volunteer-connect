@@ -29,6 +29,11 @@ export function notificationText(n: Notification, t: TFunction, lang: Lang = cur
       role: t(`common.roles.${p.role ?? "follower"}`, { defaultValue: p.role ?? "" }),
       branch: p.branch ?? n.title,
     });
+  if (n.kind === "core_team_changed")
+    return t(
+      p.core ? "notifications.kinds.core_team_added" : "notifications.kinds.core_team_removed",
+      { branch: p.branch ?? n.title },
+    );
   if (n.kind === "email_budget_warning")
     return t("notifications.kinds.email_budget_warning", {
       sent: p.sent ?? 0,

@@ -42,7 +42,13 @@ import { useAuth } from "@/lib/auth";
 import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import type { MeetingDetail, MeetingSeriesMode, MeetingStatus } from "@/lib/meetings";
+import {
+  meetingCoreOnly,
+  type MeetingDetail,
+  type MeetingSeriesMode,
+  type MeetingStatus,
+} from "@/lib/meetings";
+import { CoreTeamBadge } from "@/components/meetings/CoreTeamParts";
 import {
   deleteMeeting,
   deleteMeetingSeries,
@@ -262,6 +268,7 @@ function MeetingDetailPage() {
       <header className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <MeetingStatusBadge status={meeting.status} testId="meeting-status" />
+          {meetingCoreOnly(meeting) && <CoreTeamBadge testId="meeting-core" />}
           {meeting.invited && (
             <span data-testid="meeting-invited" className="text-sm text-muted-foreground">
               {t("meetings.invitedText")}

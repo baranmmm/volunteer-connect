@@ -607,6 +607,7 @@ export function ReviewWorkRequests({
         <MeetingFormDialog
           open
           mode="approve"
+          approveScope={approving.scope}
           testId="work-review-meeting"
           onClose={() => setApproving(null)}
           initial={{

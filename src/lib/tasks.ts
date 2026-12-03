@@ -40,6 +40,8 @@ export const task = z.object({
   event_id: z.string().uuid().nullable(),
   meeting_id: z.string().uuid().nullable(),
   decision_id: z.string().uuid().nullable(),
+  /** From a Core team only meeting the caller may not open (an assignee outside it): no meeting or decision shown. */
+  team_meeting: z.boolean().optional(),
   created_at: z.string(),
   /** Done tasks can be archived: hidden from Kanban, list and calendar unless the "Archived" filter is on. */
   archived_at: z.string().nullable(),
@@ -148,6 +150,8 @@ export const taskGroup = z.object({
   event_id: z.string().uuid().nullable(),
   meeting_id: z.string().uuid().nullable(),
   decision_id: z.string().uuid().nullable(),
+  /** From a Core team only meeting the caller may not open (an assignee outside it): no meeting or decision shown. */
+  team_meeting: z.boolean().optional(),
   created_by: z.string().uuid().nullable(),
   created_by_name: z.string().nullable(),
   created_at: z.string(),
@@ -249,6 +253,7 @@ export function groupRow(g: TaskGroupData): Task {
     event_id: g.event_id,
     meeting_id: g.meeting_id,
     decision_id: g.decision_id,
+    team_meeting: g.team_meeting,
     created_at: g.created_at,
     archived_at: g.archived ? g.created_at : null,
     group_id: null,

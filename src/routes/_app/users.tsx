@@ -9,6 +9,7 @@ import { useRegionsTree } from "@/lib/national";
 import { useTranslation } from "react-i18next";
 import { fetchMembers, fetchDirectorBranches } from "@/lib/members";
 import { filterMembers, canEditRoleOrBranch } from "@/lib/member-rules";
+import { CoreTeamBadge } from "@/components/meetings/CoreTeamParts";
 import { pageHead } from "@/components/app/head";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -87,11 +88,18 @@ function UsersPage() {
   const [status, setStatusFilter] = useState("all");
   const [role, setRoleFilter] = useState("all");
   const [branch, setBranchFilter] = useState("all");
+  const [core, setCoreFilter] = useState("all");
   if (!isManager && !nc) return <Navigate to="/dashboard" replace />;
 
   const all = members.data ?? [];
   // Accounts created in the last 14 days carry a "New" badge and come first (the newest first, as loaded).
-  const filtered = filterMembers(all, { search, status, role, branch: director ? branch : "all" })
+  const filtered = filterMembers(all, {
+    search,
+    status,
+    role,
+    branch: director ? branch : "all",
+    core: nc ? "all" : core,
+  })
     .map((m, i) => ({ m, i, fresh: isNewAccount(m.created_at) }))
     .sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.i - b.i)
     .map(({ m, fresh }) => ({ ...m, fresh }));
@@ -143,7 +151,9 @@ function UsersPage() {
           </ul>
         </section>
       )}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div
+        className={`grid gap-3 sm:grid-cols-2 ${director && !nc ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}
+      >
         <div className="relative">
           <Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden />
           <Input
@@ -172,6 +182,19 @@ function UsersPage() {
           onChange={setRoleFilter}
           options={[{ value: "all", label: t("users.allRoles") }, ...roleOptions]}
         />
+        {!nc && (
+          <Choice
+            testId="users-filter-core"
+            label={t("users.filterCore")}
+            value={core}
+            onChange={setCoreFilter}
+            options={[
+              { value: "all", label: t("users.coreAll") },
+              { value: "core", label: t("coreTeam.badge") },
+              { value: "not-core", label: t("users.coreNot") },
+            ]}
+          />
+        )}
         {director && (
           <Choice
             testId="users-filter-branch"
@@ -269,6 +292,7 @@ function UsersPage() {
                   <Badge data-testid="users-row-role-badge" variant="outline">
                     {t(`common.roles.${primaryRole(m.roles)}`)}
                   </Badge>
+                  {m.core_team && <CoreTeamBadge testId="users-row-core-badge" />}
                   <Badge
                     data-testid="users-row-status-badge"
                     variant={m.status === "active" ? "default" : "secondary"}

@@ -23,6 +23,8 @@ export function historyChange(e: Entry): {
         key: "history.roleChange",
         params: { from: roleKey(e.old_value), to: roleKey(e.new_value) },
       };
+    case "core_team_change":
+      return { key: e.new_value === "true" ? "history.coreAdded" : "history.coreRemoved" };
     case "branch_change":
       return { key: "history.branchChange", branch: true };
   }

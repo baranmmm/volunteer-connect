@@ -45,7 +45,7 @@ import { submitOnEnter } from "@/lib/enter-submit";
 import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import type { AgendaItem, MeetingDetail } from "@/lib/meetings";
+import { meetingCoreOnly, type AgendaItem, type MeetingDetail } from "@/lib/meetings";
 import {
   addAgendaItem,
   addMeetingDecision,
@@ -199,7 +199,13 @@ export function MeetingAgenda({ meeting }: { meeting: MeetingDetail }) {
               {t("meetings.agenda.add")}
             </Button>
           )}
-          {editable && <MeetingCarryIn meetingId={meeting.id} disabled={busy} />}
+          {editable && (
+            <MeetingCarryIn
+              meetingId={meeting.id}
+              coreOnly={meetingCoreOnly(meeting)}
+              disabled={busy}
+            />
+          )}
         </div>
       </div>
       {editable && adding && (

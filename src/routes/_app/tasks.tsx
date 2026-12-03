@@ -237,6 +237,7 @@ function TasksPage() {
         today,
         {
           other: t("tasks.grouping.other"),
+          team: t("tasks.grouping.team"),
           events: t("tasks.grouping.events"),
           unassigned: t("tasks.unassigned"),
           allMembers: t("tasks.grouping.allMembers"),

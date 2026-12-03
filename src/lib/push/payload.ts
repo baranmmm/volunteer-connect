@@ -47,6 +47,7 @@ export const PUSH_TITLE_KINDS = [
   "media_photo_nudge",
   "member_joined",
   "role_changed",
+  "core_team_changed",
   "task_joined",
 ] as const;
 

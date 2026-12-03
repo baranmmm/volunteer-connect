@@ -3,8 +3,27 @@ import { primaryRole } from "@/lib/roles";
 
 type ListedMember = Pick<Profile, "id" | "full_name" | "email" | "status" | "branch_id"> & {
   roles: AppRole[];
+  core_team?: boolean | undefined;
 };
-export type MemberFilters = { search: string; status: string; role: string; branch: string };
+/** core: "all", "core" (in their branch's Core team) or "not-core" (everyone else). */
+export type MemberFilters = {
+  search: string;
+  status: string;
+  role: string;
+  branch: string;
+  core?: string | undefined;
+};
+
+/** Only volunteers and trustees can be in a branch's Core team (set_core_team). */
+export function canBeCoreTeam(member: { roles: AppRole[]; branch_id: string | null }) {
+  return (
+    member.branch_id !== null &&
+    (member.roles.includes("volunteer") || member.roles.includes("trustee")) &&
+    !member.roles.some((r) =>
+      ["follower", "branch_manager", "regional_director", "national_coordinator"].includes(r),
+    )
+  );
+}
 
 export function filterMembers<T extends ListedMember>(members: T[], filters: MemberFilters): T[] {
   const search = filters.search.trim().toLocaleLowerCase();
@@ -17,6 +36,7 @@ export function filterMembers<T extends ListedMember>(members: T[], filters: Mem
           ? primaryRole(m.roles) === "follower"
           : m.roles.includes(filters.role as AppRole))) &&
       (filters.branch === "all" || m.branch_id === filters.branch) &&
+      (!filters.core || filters.core === "all" || (filters.core === "core") === !!m.core_team) &&
       (!search || `${m.full_name} ${m.email ?? ""}`.toLocaleLowerCase().includes(search)),
   );
 }

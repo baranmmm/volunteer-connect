@@ -21,9 +21,14 @@ import { cn } from "@/lib/utils";
 import {
   MEETING_FILE_ACCEPT,
   MEETING_REPEAT_FREQS,
+  carryNeedsConfirm,
+  meetingCoreOnly,
+  nonCoreInvitees,
   validateMeetingFile,
   validateMeetingForm,
   type CarryOverChoice,
+  type CarryOverMeeting,
+  type MeetingAudience,
   type MeetingDetail,
   type MeetingFormErrors,
   type MeetingInput,
@@ -40,6 +45,7 @@ import {
 } from "@/lib/meetings.functions";
 import { listMyWorkScopes, scopeKey, type WorkScopeOption } from "@/lib/work-scopes";
 import { MeetingCarryOver } from "./MeetingCarryOver";
+import { ConfirmStep, MeetingAudienceField, useCoreTeamAllowed } from "./CoreTeamParts";
 import { MeetingScopeDialog } from "./MeetingScopeDialog";
 import { inviteesHeader, meetingRecurrenceError } from "./meeting-ui";
 import { uploadMeetingFiles } from "./meeting-upload";
@@ -58,6 +64,8 @@ type Props = {
    * left out, the form asks (this / this and following / all) before saving.
    */
   seriesMode?: MeetingSeriesMode;
+  /** Approve only: the request's scope (a branch request asks "Who is it for?"). */
+  approveScope?: string;
 };
 
 const MAX_FORM_AGENDA = 30;
@@ -117,6 +125,7 @@ function MeetingForm({
   onClose,
   testId = "meeting-form",
   seriesMode,
+  approveScope,
   busy,
   setBusy,
 }: Props & { busy: boolean; setBusy: (busy: boolean) => void }) {
@@ -189,6 +198,15 @@ function MeetingForm({
   const [location, setLocation] = useState(source?.location ?? "");
   const [onlineUrl, setOnlineUrl] = useState(source?.online_url ?? "");
   const [invitees, setInvitees] = useState<string[]>(source?.invitees.map((p) => p.id) ?? []);
+  // Who it is for: branch meetings only, required, nothing chosen until the user picks (also for older meetings).
+  const [audience, setAudience] = useState<MeetingAudience | null>(source?.audience ?? null);
+  const needsAudience =
+    mode === "approve" ? approveScope === "branch" : effectiveScope?.scope === "branch";
+  const coreAllowed = useCoreTeamAllowed();
+  // Asked before saving: invitees who cannot join a Core team only meeting, and carrying Core team only items into
+  // an All volunteers meeting.
+  const [removeAsk, setRemoveAsk] = useState<{ input: MeetingInput; ids: string[] } | null>(null);
+  const [openAsk, setOpenAsk] = useState<MeetingInput | null>(null);
 
   const showPeople = mode !== "approve" && !!effectiveScope;
   const people = useQuery({
@@ -210,6 +228,18 @@ function MeetingForm({
     const extra = (source?.invitees ?? []).filter((p) => !list.some((x) => x.id === p.id));
     return [...list, ...extra];
   }, [people.data, source?.invitees]);
+
+  // A Core team only meeting: the picker offers the Core team (and managers, trustees); current invitees stay listed
+  // so they can be removed.
+  const pickerPeople = useMemo(
+    () =>
+      needsAudience && audience === "core"
+        ? peopleList.filter(
+            (p) => ("core_ok" in p && p.core_ok === true) || invitees.includes(p.id),
+          )
+        : peopleList,
+    [needsAudience, audience, peopleList, invitees],
+  );
 
   // Invitees: collapsed on every open; the header names the first three.
   const [inviteesOpen, setInviteesOpen] = useState(false);
@@ -289,7 +319,7 @@ function MeetingForm({
     onClose();
   }
 
-  async function save(input: MeetingInput, scopeMode: MeetingSeriesMode | null) {
+  async function save(input: MeetingInput, scopeMode: MeetingSeriesMode | null, openToAll = false) {
     setError("");
     setScopeError("");
     setBusy(true);
@@ -324,7 +354,9 @@ function MeetingForm({
       if (carry.length) {
         // One transaction for every chosen item (copies, task moves); the meeting stays if it is refused.
         try {
-          const { count: carried } = await carryOver({ data: { meetingId: id, items: carry } });
+          const { count: carried } = await carryOver({
+            data: { meetingId: id, items: carry, openToAll },
+          });
           toast.success(t("meetings.carry.done", { count: carried }));
         } catch (e) {
           toast.error(translateError(e));
@@ -375,6 +407,8 @@ function MeetingForm({
       location_type: locationType,
       location,
       online_url: onlineUrl,
+      audience,
+      needsAudience,
     });
     if (startIso === undefined) found.start = "meetings.errors.start";
     if (endIso === undefined) found.end = "meetings.errors.end";
@@ -400,15 +434,42 @@ function MeetingForm({
       location: locationType === "in_person" ? location.trim() : null,
       online_url: locationType === "online" ? onlineUrl.trim() : null,
       ...(mode !== "approve" ? { invitee_ids: invitees } : {}),
+      ...(needsAudience && audience ? { audience } : {}),
     };
+    proceed(input);
+  }
+
+  /** The steps after the form rules: the Core team questions, then the series question, then saving. */
+  function proceed(input: MeetingInput, checked: { invitees?: boolean; carry?: boolean } = {}) {
+    if (!checked.invitees && input.audience === "core" && showPeople) {
+      const ids = nonCoreInvitees(peopleList, input.invitee_ids ?? []);
+      if (ids.length) {
+        setRemoveAsk({ input, ids });
+        return;
+      }
+    }
+    if (!checked.carry && mode === "create" && !submit && carry.length && effectiveScope) {
+      const offered =
+        qc.getQueryData<CarryOverMeeting[]>(["meeting-carry-over", scopeKey(effectiveScope)]) ?? [];
+      const targetCoreOnly = meetingCoreOnly({
+        scope: effectiveScope.scope,
+        audience: input.audience ?? null,
+      });
+      if (carryNeedsConfirm(targetCoreOnly, offered, carry)) {
+        setOpenAsk(input);
+        return;
+      }
+    }
     // An occurrence of a recurring meeting: ask which occurrences change, unless the caller already chose.
     if (mode === "edit" && source?.series_id && !seriesMode) {
       setScopeError("");
       setPending(input);
       return;
     }
-    await save(input, seriesMode ?? null);
+    void save(input, seriesMode ?? null, checked.carry === true);
   }
+  const nameOf = (id: string) =>
+    peopleList.find((p) => p.id === id)?.full_name ?? t("common.formerMember");
 
   const input = (
     key: "title" | "location" | "online_url",
@@ -745,6 +806,16 @@ function MeetingForm({
           <p className="text-xs text-muted-foreground">{t("meetings.form.onlineUrlHint")}</p>
         </div>
       )}
+      {needsAudience && (
+        <MeetingAudienceField
+          testId={testId}
+          value={audience}
+          onChange={setAudience}
+          coreAllowed={coreAllowed || audience === "core"}
+          disabled={busy || !!createdId}
+          error={errors.audience ? t(errors.audience) : undefined}
+        />
+      )}
       {showPeople && (
         <Collapsible
           open={inviteesOpen}
@@ -773,13 +844,21 @@ function MeetingForm({
               testId={`${testId}-invitees`}
               label={t("meetings.form.invitees")}
               hideLabel
-              people={peopleList}
+              people={pickerPeople}
               selected={invitees}
               onChange={setInvitees}
               disabled={busy || !!createdId}
               loading={people.isLoading}
               emptyText={t("meetings.form.noPeople")}
             />
+            {needsAudience && audience === "core" && (
+              <p
+                className="mt-2 text-xs text-muted-foreground"
+                data-testid={`${testId}-invitees-core-hint`}
+              >
+                {t("coreTeam.audience.pickerHint")}
+              </p>
+            )}
           </CollapsibleContent>
         </Collapsible>
       )}
@@ -890,6 +969,51 @@ function MeetingForm({
                   : t("meetings.form.createSubmit")}
         </Button>
       </div>
+      <ConfirmStep
+        open={!!removeAsk}
+        testId={`${testId}-core-remove`}
+        title={t("coreTeam.removeInvitees.title")}
+        confirmLabel={t("coreTeam.removeInvitees.confirm")}
+        busy={busy}
+        onClose={() => setRemoveAsk(null)}
+        onConfirm={() => {
+          if (!removeAsk) return;
+          const drop = new Set(removeAsk.ids);
+          const kept = invitees.filter((x) => !drop.has(x));
+          setInvitees(kept);
+          setRemoveAsk(null);
+          proceed(
+            {
+              ...removeAsk.input,
+              invitee_ids: (removeAsk.input.invitee_ids ?? []).filter((x) => !drop.has(x)),
+            },
+            { invitees: true },
+          );
+        }}
+      >
+        <p>{t("coreTeam.removeInvitees.text")}</p>
+        <ul className="list-disc pl-5 text-foreground" data-testid={`${testId}-core-remove-names`}>
+          {(removeAsk?.ids ?? []).map((x) => (
+            <li key={x}>{nameOf(x)}</li>
+          ))}
+        </ul>
+      </ConfirmStep>
+      <ConfirmStep
+        open={!!openAsk}
+        testId={`${testId}-carry-open`}
+        title={t("coreTeam.carryOpen.title")}
+        confirmLabel={t("coreTeam.carryOpen.confirm")}
+        busy={busy}
+        onClose={() => setOpenAsk(null)}
+        onConfirm={() => {
+          if (!openAsk) return;
+          const input = openAsk;
+          setOpenAsk(null);
+          proceed(input, { invitees: true, carry: true });
+        }}
+      >
+        <p>{t("coreTeam.carryOpen.text")}</p>
+      </ConfirmStep>
       <MeetingScopeDialog
         open={!!pending}
         action="edit"

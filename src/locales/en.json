@@ -173,7 +173,10 @@
     "viewDetailsFor": "View details for {{name}}",
     "volunteerCounts": "Volunteers by branch",
     "branchCount": "{{branch}} ({{region}}): {{volunteers}} volunteers, {{trustees}} trustees, {{followers}} followers",
-    "newBadge": "New"
+    "newBadge": "New",
+    "filterCore": "Core team",
+    "coreAll": "Everyone",
+    "coreNot": "Not in the Core team"
   },
   "userDetails": {
     "confirmEventTitle": "Type the event title to confirm: {{title}}",
@@ -240,7 +243,13 @@
     "deletePermanently": "Delete permanently",
     "userDeleted": "User deleted",
     "newRegion": "Region",
-    "chooseRegion": "Choose a region"
+    "chooseRegion": "Choose a region",
+    "coreAdd": "Add to Core team",
+    "coreRemove": "Remove from Core team",
+    "coreAdded": "Added to the Core team",
+    "coreRemoved": "Removed from the Core team",
+    "coreYes": "Yes",
+    "coreNo": "No"
   },
   "approvals": {
     "newVolunteers": "New volunteers",
@@ -330,7 +339,9 @@
     "userDeleted": "User deletion authorized",
     "userDeletionFailed": "User deletion failed",
     "deletionRequested": "Account deletion requested",
-    "deletionCancelled": "Account deletion request cancelled"
+    "deletionCancelled": "Account deletion request cancelled",
+    "coreAdded": "Added to the Core team",
+    "coreRemoved": "Removed from the Core team"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -443,7 +454,13 @@
     "bmRoleChoice": "Branch Managers can choose Follower, Volunteer or Trustee.",
     "volunteerNoteTooLong": "The note can be at most 500 characters.",
     "cannotTakeTask": "You cannot take or join this task.",
-    "cannotLeaveTask": "You cannot leave this task."
+    "cannotLeaveTask": "You cannot leave this task.",
+    "meetingAudienceRequired": "Choose who the meeting is for.",
+    "meetingCoreOnlyCreator": "Only Core team members and managers can hold a Core team only meeting.",
+    "meetingCoreInvitee": "Only Core team members can be invited to this meeting.",
+    "meetingCoreInviteesLeft": "Some invitees are not in the Core team. Remove them first.",
+    "coreTeamRoles": "Only volunteers and trustees can be in the Core team.",
+    "carryOpenToAllConfirm": "Confirm that these decisions and their tasks will be visible to all volunteers."
   },
   "events": {
     "title": "Calendar & Events",
@@ -1388,7 +1405,8 @@
       "endAfterStart": "The end must be after the start.",
       "tooLong": "A meeting can last at most 7 days.",
       "location": "Enter the location.",
-      "onlineUrl": "Enter a link that starts with https://."
+      "onlineUrl": "Enter a link that starts with https://.",
+      "audience": "Choose who the meeting is for."
     },
     "agenda": {
       "title": "Agenda",
@@ -1687,7 +1705,9 @@
       "member_joined": "{{title}} joined {{branch}}. Choose their role.",
       "role_changed": "Your role in {{branch}} is now {{role}}.",
       "task_joined": "{{actor}} joined your task “{{title}}”",
-      "task_joined_take": "{{actor}} took the task “{{title}}”"
+      "task_joined_take": "{{actor}} took the task “{{title}}”",
+      "core_team_added": "You were added to the Core team of {{branch}}.",
+      "core_team_removed": "You were removed from the Core team of {{branch}}."
     },
     "taskStatus": {
       "todo": "To do",
@@ -2056,7 +2076,8 @@
       "progress": "{{done}} of {{total}} done",
       "events": "Events",
       "expandAll": "Expand all",
-      "collapseAll": "Collapse all"
+      "collapseAll": "Collapse all",
+      "team": "From a team meeting"
     },
     "assigneeNames": {
       "you": "You",
@@ -2095,7 +2116,8 @@
       "count_one": "{{count}} file",
       "count_other": "{{count}} files",
       "loadError": "The files could not be loaded."
-    }
+    },
+    "teamMeeting": "From a team meeting"
   },
   "landing": {
     "skip": "Skip to content",
@@ -2486,7 +2508,8 @@
       "media_photo_nudge": "Share your photos from yesterday's event",
       "member_joined": "Someone joined your branch",
       "role_changed": "Your role has changed",
-      "task_joined": "Someone took or joined a task"
+      "task_joined": "Someone took or joined a task",
+      "core_team_changed": "Your Core team membership has changed"
     },
     "bodies": {
       "default": "Open the Volunteer Hub to see it.",
@@ -2785,5 +2808,36 @@
       "all": "All photos"
     },
     "selectToDownload": "Select to download"
+  },
+  "coreTeam": {
+    "badge": "Core team",
+    "audience": {
+      "label": "Who is it for?",
+      "all": "All volunteers",
+      "allHint": "Invitees from the whole branch. Its decisions and tasks are visible to the branch's volunteers.",
+      "core": "Core team only",
+      "coreHint": "Only Core team members can be invited. Its decisions and tasks stay with the Core team, the branch's trustees and managers.",
+      "coreNotAllowed": "Only Core team members and managers can hold a Core team only meeting.",
+      "pickerHint": "Only Core team members, trustees and managers can be invited to a Core team only meeting."
+    },
+    "removeInvitees": {
+      "title": "Remove invitees who are not in the Core team?",
+      "text": "A Core team only meeting can only have Core team members as invitees. These people will be removed from the meeting and will no longer see it:",
+      "confirm": "Remove them and save"
+    },
+    "carryOpen": {
+      "title": "Make these visible to all volunteers?",
+      "text": "This will make these decisions and their tasks visible to all volunteers.",
+      "confirm": "Make visible and add"
+    },
+    "banner": {
+      "title_one": "{{count}} meeting needs “Who is it for?”",
+      "title_other": "{{count}} meetings need “Who is it for?”",
+      "text": "Until you choose, these meetings count as Core team only: volunteers outside the Core team do not see them, their decisions or their tasks.",
+      "open": "Choose now",
+      "hide": "Hide list",
+      "counts": "{{invitees}} invitees · {{tasks}} tasks",
+      "saved": "Saved “{{title}}”"
+    }
   }
 }

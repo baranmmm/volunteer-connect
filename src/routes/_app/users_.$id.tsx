@@ -9,6 +9,7 @@ import {
   Sparkles,
   Trash2,
   UserCog,
+  UsersRound,
   X,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -24,8 +25,15 @@ import {
   setStatus,
   setRole,
   setBranch,
+  setCoreTeam,
 } from "@/lib/members";
-import { canEditRoleOrBranch, deleteBlockReason, isLastBranchManager } from "@/lib/member-rules";
+import {
+  canBeCoreTeam,
+  canEditRoleOrBranch,
+  deleteBlockReason,
+  isLastBranchManager,
+} from "@/lib/member-rules";
+import { CoreTeamBadge } from "@/components/meetings/CoreTeamParts";
 import { MemberHistory } from "@/components/app/MemberHistory";
 import { DeleteUserDialog } from "@/components/app/DeleteUserDialog";
 import { pageHead } from "@/components/app/head";
@@ -137,6 +145,14 @@ function UserDetails() {
   const canChangeRole = director || (branchManager && switchable);
   // A follower seen by a Branch Manager: only the role can change (status, delete and history are for members).
   const bmFollower = branchManager && targetRole === "follower";
+  // Core team (branch-level): volunteers and trustees, set by their Branch Manager or Regional Director
+  // (set_core_team checks it again; National Coordinators do not set it).
+  const coreEligible = canBeCoreTeam(m);
+  const canSetCore =
+    coreEligible &&
+    !nc &&
+    profile?.status === "active" &&
+    (roles.includes("branch_manager") || roles.includes("regional_director"));
   const roleOptions = [
     ...(branchManager ? [{ value: "follower", label: t("common.roles.follower") }] : []),
     { value: "volunteer", label: t("common.roles.volunteer") },
@@ -157,6 +173,19 @@ function UserDetails() {
     try {
       await setStatus(m.id, next);
       toast.success(msg);
+      await refresh();
+    } catch (e) {
+      toast.error(translateError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function toggleCore() {
+    setBusy(true);
+    try {
+      const next = !m.core_team;
+      await setCoreTeam(m.id, next);
+      toast.success(next ? t("userDetails.coreAdded") : t("userDetails.coreRemoved"));
       await refresh();
     } catch (e) {
       toast.error(translateError(e));
@@ -203,6 +232,15 @@ function UserDetails() {
     [t("userDetails.branch"), m.branches?.name ?? t("common.noBranch"), "user-details-branch"],
     [t("userDetails.region"), m.branches?.regions?.name ?? "—", "user-details-region"],
     [t("userDetails.role"), t(`common.roles.${primaryRole(m.roles)}`), "user-details-role"],
+    ...(coreEligible
+      ? [
+          [
+            t("coreTeam.badge"),
+            m.core_team ? t("userDetails.coreYes") : t("userDetails.coreNo"),
+            "user-details-core-team",
+          ] as [string, string, string],
+        ]
+      : []),
     [t("userDetails.status"), t(`common.status.${m.status}`), "user-details-status"],
     [t("userDetails.joined"), formatDate(m.created_at)],
   ];
@@ -221,6 +259,7 @@ function UserDetails() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-bold break-words">{m.full_name || t("common.unnamed")}</h1>
           <Badge variant="outline">{t(`common.roles.${primaryRole(m.roles)}`)}</Badge>
+          {m.core_team && <CoreTeamBadge testId="user-details-core-badge" />}
           <Badge variant={m.status === "active" ? "default" : "secondary"}>
             {t(`common.status.${m.status}`)}
           </Badge>
@@ -295,6 +334,20 @@ function UserDetails() {
             >
               <UserCog className="mr-2 h-4 w-4" />
               {t("userDetails.changeRole")}
+            </Button>
+          )}
+          {canSetCore && (
+            <Button
+              variant="outline"
+              className="h-11"
+              disabled={busy}
+              aria-pressed={!!m.core_team}
+              data-testid="user-details-core-team-button"
+              data-core={m.core_team ? "true" : "false"}
+              onClick={() => void toggleCore()}
+            >
+              <UsersRound className="mr-2 h-4 w-4" aria-hidden />
+              {m.core_team ? t("userDetails.coreRemove") : t("userDetails.coreAdd")}
             </Button>
           )}
           {director && (

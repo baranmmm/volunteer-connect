@@ -47,7 +47,7 @@ import {
   type SeriesInfo,
 } from "@/lib/recurrence";
 import { validateEventForm } from "@/lib/event-form-rules";
-import { validateMeetingForm } from "@/lib/meetings";
+import { nonCoreInvitees, validateMeetingForm, type MeetingAudience } from "@/lib/meetings";
 import { createMeeting, listMeetingPeople } from "@/lib/meetings.functions";
 import { listMyWorkScopes } from "@/lib/work-scopes";
 import { translateError } from "@/lib/i18n";
@@ -81,6 +81,7 @@ import {
   type MeetingRepeatState,
 } from "@/lib/event-meeting-repeat";
 import { PeopleCombobox } from "@/components/work/PeopleCombobox";
+import { MeetingAudienceField, useCoreTeamAllowed } from "@/components/meetings/CoreTeamParts";
 
 /** Collapsible sections of the form (all collapsed when the form opens). */
 const SECTIONS = [
@@ -238,6 +239,9 @@ export function EventForm({
   const [savedId, setSavedId] = useState(event?.id ?? null);
   // Meeting mode: invitees from the meeting's scope, and the meeting repeat.
   const [invitees, setInvitees] = useState<string[]>([]);
+  // Branch meetings: who it is for (required, nothing chosen by default).
+  const [meetingAudience, setMeetingAudience] = useState<MeetingAudience | null>(null);
+  const coreAllowed = useCoreTeamAllowed();
   const [meetingRepeat, setMeetingRepeat] = useState<MeetingRepeatState>(defaultMeetingRepeat);
   const workScopes = useQuery({
     queryKey: ["work-scopes", session?.user.id],
@@ -453,6 +457,14 @@ export function EventForm({
     if (found.online_url) validation["online-url"] = found.online_url;
     if (!meetingScopeReady)
       validation[director && scope === "branch" ? "branch" : "scope"] = "events.fieldRequired";
+    if (meetingScope.scope === "branch" && !meetingAudience)
+      validation["meeting-audience"] = "meetings.errors.audience";
+    else if (
+      meetingScope.scope === "branch" &&
+      meetingAudience === "core" &&
+      nonCoreInvitees(people.data ?? [], invitees).length
+    )
+      validation["meeting-audience"] = "errors.meetingCoreInviteesLeft";
     const repeatError = meetingRepeatError(meetingRepeat);
     if (repeatError) validation["meeting-repeat-count"] = repeatError;
     if (showErrors(validation) || !startIso || !endIso) return;
@@ -470,6 +482,9 @@ export function EventForm({
           location: locationType === "in_person" ? location.trim() : null,
           online_url: locationType === "online" ? onlineUrl.trim() : null,
           invitee_ids: invitees,
+          ...(meetingScope.scope === "branch" && meetingAudience
+            ? { audience: meetingAudience }
+            : {}),
           recurrence: meetingRecurrenceOf(meetingRepeat),
         },
       });
@@ -1044,11 +1059,25 @@ export function EventForm({
             {t("errors.branchesLoad")}
           </p>
         )}
+        {meetingMode && meetingScope.scope === "branch" && (
+          <MeetingAudienceField
+            testId="event-form-meeting"
+            value={meetingAudience}
+            onChange={setMeetingAudience}
+            coreAllowed={coreAllowed}
+            disabled={busy}
+            error={fieldErrors["meeting-audience"] ? t(fieldErrors["meeting-audience"]) : undefined}
+          />
+        )}
         {meetingMode && (
           <PeopleCombobox
             testId="event-form-invitees"
             label={t("events.meetingForm.invitees")}
-            people={people.data ?? []}
+            people={
+              meetingScope.scope === "branch" && meetingAudience === "core"
+                ? (people.data ?? []).filter((p) => p.core_ok === true || invitees.includes(p.id))
+                : (people.data ?? [])
+            }
             selected={invitees}
             onChange={setInvitees}
             disabled={busy}

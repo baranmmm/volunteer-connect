@@ -7,9 +7,10 @@ import { EventDialog } from "@/components/events/EventDialog";
 import { Button } from "@/components/ui/button";
 import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
-import type { CarryOverChoice } from "@/lib/meetings";
+import { carryNeedsConfirm, type CarryOverChoice } from "@/lib/meetings";
 import { carryOverAgenda, listMeetingCarryIn } from "@/lib/meetings.functions";
 import { MeetingCarryPicker } from "./MeetingCarryOver";
+import { ConfirmStep } from "./CoreTeamParts";
 
 /**
  * "Add from other meetings" on the meeting page (people who can edit the meeting): the carry-over picker for this
@@ -17,14 +18,20 @@ import { MeetingCarryPicker } from "./MeetingCarryOver";
  * chain, none the meeting already has). The chosen items and decisions are copied after the agenda
  * (carry_over_agenda, the same checks as for a new meeting); their tasks show here too, never moved or copied.
  *
+ * Items from a Core team only meeting going into a meeting that is not: a confirmation first (their decisions and tasks
+ * become visible to all volunteers; `meeting-add-from-open-all`, `-confirm`, `-cancel`).
+ *
  * Test ids: `meeting-add-from-open`, `meeting-add-from-dialog`, `meeting-add-from-loading`, `meeting-add-from-empty`,
  * `meeting-add-from-cancel`, `meeting-add-from-submit` (data-count), and the picker's with prefix `meeting-add-from`.
  */
 export function MeetingCarryIn({
   meetingId,
+  coreOnly,
   disabled,
 }: {
   meetingId: string;
+  /** This meeting is Core team only (or undecided): nothing to confirm. */
+  coreOnly: boolean;
   disabled?: boolean | undefined;
 }) {
   const { t } = useTranslation();
@@ -34,6 +41,7 @@ export function MeetingCarryIn({
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<CarryOverChoice[]>([]);
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
   const query = useQuery({
     queryKey: ["meeting-carry-in", meetingId],
     queryFn: () => fetchCarryIn({ data: { meetingId } }),
@@ -47,10 +55,15 @@ export function MeetingCarryIn({
     setValue([]);
   };
 
-  async function submit() {
+  async function submit(openToAll = false) {
+    if (!openToAll && carryNeedsConfirm(coreOnly, meetings, value)) {
+      setAsk(true);
+      return;
+    }
+    setAsk(false);
     setBusy(true);
     try {
-      const { count } = await carry({ data: { meetingId, items: value } });
+      const { count } = await carry({ data: { meetingId, items: value, openToAll } });
       toast.success(t("meetings.carry.done", { count }));
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["meeting", meetingId] }),
@@ -126,7 +139,7 @@ export function MeetingCarryIn({
             data-testid="meeting-add-from-submit"
             data-count={value.length}
             disabled={busy || value.length === 0}
-            onClick={() => void submit()}
+            onClick={() => void submit(false)}
           >
             {value.length
               ? t("meetings.carryIn.submit", { count: value.length })
@@ -134,6 +147,17 @@ export function MeetingCarryIn({
           </Button>
         </div>
       </EventDialog>
+      <ConfirmStep
+        open={ask}
+        testId="meeting-add-from-open-all"
+        title={t("coreTeam.carryOpen.title")}
+        confirmLabel={t("coreTeam.carryOpen.confirm")}
+        busy={busy}
+        onClose={() => setAsk(false)}
+        onConfirm={() => void submit(true)}
+      >
+        <p>{t("coreTeam.carryOpen.text")}</p>
+      </ConfirmStep>
     </>
   );
 }
