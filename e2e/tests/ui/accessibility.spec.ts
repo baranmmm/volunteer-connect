@@ -104,6 +104,8 @@ test.describe("Accessibility (axe)", () => {
     const manager = await freshUser({ role: "branch_manager", branch });
     const volunteer = await freshUser({ role: "volunteer", branch });
     const task = await createTaskAs(manager, { scope: "branch", branch_id: branch, title: `${TASK_TITLE_PREFIX}${runId} axe`, assignee_ids: [volunteer.id] });
+    // One of the manager's own too: the tinted "mine" row next to the muted rows of others (contrast on both).
+    await createTaskAs(manager, { scope: "branch", branch_id: branch, title: `${TASK_TITLE_PREFIX}${runId} axe mine`, assignee_ids: [manager.id] });
     const meeting = await createMeetingAs(manager, { scope: "branch", branch_id: branch, title: `${MEETING_TITLE_PREFIX}${runId} axe`, starts_at: inDays(4), ends_at: inDays(4, 1), invitee_ids: [volunteer.id] });
     const page = await pageAs(manager);
     await page.goto("/tasks");

@@ -36,6 +36,8 @@ describe("countChanged", () => {
 });
 
 describe("taskToolbarChanges", () => {
+  const mine = { ...DEFAULT_FILTERS, mine: true };
+  const mineArchived = { ...mine, archived: true };
   const base = {
     view: "list" as const,
     grouping: DEFAULT_TASK_GROUPING,
@@ -54,7 +56,7 @@ describe("taskToolbarChanges", () => {
     );
   });
 
-  it("counts Group by, Sort, My tasks and Archived", () => {
+  it("counts Group by, Sort and Archived; not My tasks (its own button in the header)", () => {
     expect(taskToolbarChanges({ ...base, grouping: "due" })).toBe(1);
     expect(taskToolbarChanges({ ...base, grouping: "none", sort: "newest" })).toBe(2);
     expect(
@@ -62,9 +64,9 @@ describe("taskToolbarChanges", () => {
         ...base,
         grouping: "assignee",
         sort: "due",
-        filters: { ...DEFAULT_FILTERS, mine: true, archived: true },
+        filters: mineArchived,
       }),
-    ).toBe(4);
+    ).toBe(3);
   });
 
   it("counts the List filters only in the List view", () => {
@@ -81,9 +83,9 @@ describe("taskToolbarChanges", () => {
       taskToolbarChanges({
         ...base,
         view: "calendar",
-        filters: { ...DEFAULT_FILTERS, mine: true },
+        filters: mine,
       }),
-    ).toBe(1);
+    ).toBe(0);
   });
 
   it("counts a branch or region choice once each", () => {

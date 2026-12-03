@@ -3,7 +3,7 @@
 // Other tasks), done/total per section with a progress bar only on meeting headers, only the newest meeting open by
 // default, all-done sections closed, Expand all / Collapse all, collapse remembered per user, the Sort inside each
 // decision, the decision icon (decision, meeting, date), fixed Due / Assignees / Status columns on desktop (phones:
-// "due · assignees" under the title), the "You" badge for one's own tasks (no bold, no accent bar), no Created date on
+// "due · assignees" under the title), one's own tasks tinted with a thin accent bar and the "You" badge, no Created date on
 // rows (the drawer's "Created … by …" stays), @all groups as one row, and the Board with the same sections as
 // swimlanes. Fresh users in a temporary branch; checks look at own ids only.
 import type { Page } from "@playwright/test";
@@ -173,15 +173,17 @@ test.describe("Tasks: grouping and compact rows", () => {
     // No Created date on the rows (the drawer keeps it).
     await expect(page.getByTestId("tasks-list").getByTestId("task-created")).toHaveCount(0);
 
-    // Compact rows; one's own task: no bold title and no accent bar (the "You" badge marks it).
+    // Compact rows (phones: the title may take two lines); one's own task: tinted, a thin accent bar, no bold title.
     const row = listRow(page, s.tasks.mine);
     await expect(row).toHaveAttribute("data-mine", "true");
     const box = (await mineItem.boundingBox())!;
-    expect(box.height).toBeLessThanOrEqual(56);
+    expect(box.height).toBeLessThanOrEqual(isMobile ? 76 : 56);
+    const lineHeight = await mineItem.getByTestId("tasks-list-row-title").evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect((await mineItem.getByTestId("tasks-list-row-title").boundingBox())!.height).toBeLessThanOrEqual(2 * lineHeight + 1);
     const titleBox = (await mineItem.getByTestId("tasks-list-row-title").boundingBox())!;
     expect(titleBox.width / box.width).toBeGreaterThan(0.3);
     expect(await mineItem.getByTestId("tasks-list-row-title").evaluate((el) => Number(getComputedStyle(el).fontWeight))).toBeLessThan(600);
-    expect(await mineItem.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("0px");
+    expect(await mineItem.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("4px");
     await expect(page.getByTestId("tasks-list-row-mine")).toHaveCount(0);
     const cell = (id: string, testId: string) => page.getByTestId("tasks-list-item").filter({ has: listRow(page, id) }).getByTestId(testId);
     if (isMobile) {

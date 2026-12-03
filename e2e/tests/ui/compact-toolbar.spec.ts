@@ -61,7 +61,8 @@ test.describe("Compact toolbars on phones", () => {
       const head = await box(header);
       expect(head.height).toBeLessThanOrEqual(viewport.height * 0.15);
       await expect(page.getByTestId("tasks-group-by")).toHaveCount(0);
-      await expect(page.getByTestId("tasks-filter-mine")).toHaveCount(0);
+      // My tasks is in the header row, next to the view icons.
+      await expect(header.getByTestId("tasks-filter-mine")).toHaveAttribute("aria-pressed", "false");
       await expect(page.getByTestId("tasks-expand-controls")).toHaveCount(0);
       // The first task row is in view without scrolling, directly below the header and above the bottom navigation.
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -101,11 +102,13 @@ test.describe("Compact toolbars on phones", () => {
       const sheet = page.getByTestId("tasks-filters-sheet");
       await expect(filters).toHaveAttribute("data-count", "0");
       await expect(filters).toHaveAttribute("aria-label", "Filters");
+      // Icon only (the name stays "Filters").
+      await expect(filters).toHaveText("");
       await expect(page.getByTestId("tasks-filters-badge")).toHaveCount(0);
       await filters.click();
       await expect(sheet).toBeVisible();
       await expect(sheet).toHaveAttribute("role", "dialog");
-      for (const id of ["tasks-group-by", "tasks-sort", "tasks-filter-mine", "tasks-filter-archived", "tasks-expand-all", "tasks-collapse-all"])
+      for (const id of ["tasks-group-by", "tasks-sort", "tasks-filter-archived", "tasks-expand-all", "tasks-collapse-all"])
         await expect(sheet.getByTestId(id)).toBeVisible();
       await expectTouchTargets(sheet);
       const focusInSheet = () => sheet.evaluate((el) => el.contains(document.activeElement));
@@ -119,15 +122,15 @@ test.describe("Compact toolbars on phones", () => {
       await expect(filters).toHaveAttribute("data-count", "2");
       await expect(filters).toHaveAttribute("aria-label", "Filters, 2 active");
       await expect(page.getByTestId("tasks-filters-badge")).toHaveText("2");
-      await sheet.getByTestId("tasks-filter-mine").click();
+      await sheet.getByTestId("tasks-filter-archived").click();
       await expect(filters).toHaveAttribute("data-count", "3");
 
-      // Reset: back to Group by Meeting, Sort Agenda order and My tasks off.
+      // Reset: back to Group by Meeting, Sort Agenda order and Archived off.
       await page.getByTestId("tasks-filters-reset").click();
       await expect(filters).toHaveAttribute("data-count", "0");
       await expect(sheet.getByTestId("tasks-group-by")).toHaveValue("meeting");
       await expect(sheet.getByTestId("tasks-sort")).toHaveValue("agenda");
-      await expect(sheet.getByTestId("tasks-filter-mine")).toHaveAttribute("aria-pressed", "false");
+      await expect(sheet.getByTestId("tasks-filter-archived")).toHaveAttribute("aria-pressed", "false");
       await expect(page.getByTestId("tasks-filters-badge")).toHaveCount(0);
 
       // Escape closes it and focus returns to Filters.

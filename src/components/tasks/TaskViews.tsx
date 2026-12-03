@@ -70,6 +70,11 @@ type ViewProps = {
   today: string;
   onOpen: (id: string) => void;
   showScope: boolean;
+  /**
+   * Mark the caller's own tasks (tint and accent border) and quieten everyone else's. Off with "My tasks" on: every
+   * row is the caller's, so they all take the normal style instead of a page that is all tinted.
+   */
+  highlightMine?: boolean;
 };
 
 /** "Created 25 Nov" on wide screens (hidden on phones, where the row has no room). */
@@ -398,12 +403,12 @@ function StatusMenu({
             data-status={task.status}
             aria-label={t("tasks.changeStatus", { title: task.title })}
             className={cn(
-              "inline-flex h-7 w-[6.75rem] shrink-0 items-center justify-between gap-0.5 whitespace-nowrap rounded-full border px-2 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex h-7 w-[6.75rem] shrink-0 items-center justify-between gap-0.5 whitespace-nowrap rounded-full border px-2 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:h-6 max-sm:w-[5.75rem] max-sm:px-1.5 max-sm:text-[10px]",
               TASK_STATUS_BADGE[task.status],
             )}
           >
             {t(`tasks.status.${task.status}`)}
-            <ChevronDown aria-hidden className="size-3" />
+            <ChevronDown aria-hidden className="size-3 max-sm:size-2.5" />
           </button>
         ) : (
           <button
@@ -456,6 +461,7 @@ export function KanbanView({
   onToggle,
   grouping,
   autoCollapse,
+  highlightMine = true,
 }: ViewProps & SectionProps) {
   const { t } = useTranslation();
   const setStatus = useSetTaskStatus();
@@ -510,6 +516,7 @@ export function KanbanView({
               showScope={showScope}
               today={today}
               onOpen={onOpen}
+              highlightMine={highlightMine}
               onDragStart={() => setDragging(task)}
               onDragEnd={() => {
                 setDragging(null);
@@ -605,11 +612,13 @@ function TaskCard({
   onDragStart,
   onDragEnd,
   onStatus,
+  highlightMine,
 }: {
   task: Task;
   showScope: boolean;
   today: string;
   onOpen: (id: string) => void;
+  highlightMine: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
   onStatus: (s: TaskStatus) => void;
@@ -634,7 +643,7 @@ function TaskCard({
       className={cn(
         "min-w-0 rounded-lg border px-2 py-1 shadow-sm",
         TASK_STATUS_CARD[task.status],
-        task.mine ? TASK_MINE : TASK_OTHER,
+        !task.mine ? TASK_OTHER : highlightMine && TASK_MINE,
         changeable && "cursor-grab active:cursor-grabbing",
       )}
     >
@@ -645,7 +654,11 @@ function TaskCard({
           onClick={() => onOpen(task.id)}
           className={cn(
             "group relative block min-h-8 min-w-0 flex-1 py-0.5 text-left text-sm leading-snug hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            task.mine ? "font-bold" : cn("font-normal", TASK_OTHER_TEXT),
+            !task.mine
+              ? cn("font-normal", TASK_OTHER_TEXT)
+              : highlightMine
+                ? "font-bold"
+                : "font-medium",
           )}
         >
           <span
@@ -765,10 +778,13 @@ const CELL_DUE = "min-w-0 shrink-0 sm:col-start-2 sm:row-start-1";
 const CELL_WHO = "flex min-w-0 items-center gap-1 sm:col-start-3 sm:row-start-1";
 /** Read-only status pills in the list: the same fixed width as the status menu pill, so right edges line up. */
 const STATUS_PILL_FIXED =
-  "h-7 w-[6.75rem] shrink-0 justify-center whitespace-nowrap rounded-full px-2 py-0 text-[11px]";
-/** The decision icon's slot at the end of the title column (wider screens): always there, so icons line up. */
+  "h-7 w-[6.75rem] shrink-0 justify-center whitespace-nowrap rounded-full px-2 py-0 text-[11px] max-sm:h-6 max-sm:w-[5.75rem] max-sm:px-1.5 max-sm:text-[10px]";
+/**
+ * The decision icon's slot at the end of the title column: on wider screens always there, so icons line up; on phones
+ * only with a decision, at the end of the (up to two-line) title.
+ */
 const DECISION_SLOT =
-  "relative z-10 hidden size-6 shrink-0 items-center justify-center sm:order-last sm:ml-auto sm:flex";
+  "relative z-10 order-last ml-auto hidden size-6 shrink-0 items-center justify-center sm:flex";
 const CELL_STATUS =
   "relative z-10 col-start-2 row-span-2 row-start-1 flex min-w-0 items-center justify-end sm:col-start-4 sm:row-span-1";
 
@@ -804,7 +820,7 @@ function GroupListRow({
   const bodyId = `task-group-row-body-${group.id}`;
   return (
     <li
-      className="min-w-0"
+      className="group min-w-0"
       data-testid="task-group-row"
       data-group-id={group.id}
       data-status={task.status}
@@ -834,10 +850,14 @@ function GroupListRow({
           className={cn(
             ROW_GRID,
             "w-full flex-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            TASK_OTHER_TEXT,
           )}
         >
           <span className={CELL_TITLE}>
-            <span className="min-w-0 truncate text-sm font-normal" title={task.title}>
+            <span
+              className="min-w-0 break-words text-sm font-normal max-sm:line-clamp-2 sm:truncate"
+              title={task.title}
+            >
               {task.title}
             </span>
             <TaskLinkIcons task={task} />
@@ -902,6 +922,7 @@ export function ListView({
   grouping,
   autoCollapse,
   decisions,
+  highlightMine = true,
 }: ViewProps & SectionProps) {
   const setStatus = useSetTaskStatus();
   const render = (section: TaskSection, depth: number): ReactNode => {
@@ -962,6 +983,7 @@ export function ListView({
                         today={today}
                         showScope={showScope}
                         decision={task.decision_id ? decisions.get(task.decision_id) : undefined}
+                        highlightMine={highlightMine}
                         onOpen={onOpen}
                         onStatus={(st) => void setStatus(task.id, st)}
                       />
@@ -996,6 +1018,7 @@ function TaskListRow({
   today,
   showScope,
   decision,
+  highlightMine,
   onOpen,
   onStatus,
 }: {
@@ -1003,6 +1026,7 @@ function TaskListRow({
   today: string;
   showScope: boolean;
   decision: DecisionSource | undefined;
+  highlightMine: boolean;
   onOpen: (id: string) => void;
   onStatus: (s: TaskStatus) => void;
 }) {
@@ -1011,11 +1035,19 @@ function TaskListRow({
   const me = session?.user.id;
   // The caller shows as the "You" badge; the Assignees names list the others.
   const others = task.mine ? task.assignees.filter((p) => p.id !== me) : task.assignees;
+  // Mine: primary tint and a thin accent border (its 4px plus pl-2 keep the text where pl-3 puts it). Others: muted
+  // title and details, back to full strength on hover/focus (no opacity: text keeps 4.5:1, status pills their colours).
+  const marked = task.mine && highlightMine;
   return (
     <li
       data-testid="tasks-list-item"
       data-mine={task.mine}
-      className={cn(ROW_GRID, "relative pl-3 hover:bg-muted/60 focus-within:bg-muted/60")}
+      data-marked={marked}
+      className={cn(
+        ROW_GRID,
+        "group relative hover:bg-muted/60 focus-within:bg-muted/60",
+        marked ? cn(TASK_MINE, "pl-2") : "pl-3",
+      )}
     >
       <span className={CELL_TITLE}>
         <button
@@ -1027,9 +1059,18 @@ function TaskListRow({
           data-mine={task.mine}
           data-archived={!!task.archived_at}
           onClick={() => onOpen(task.id)}
-          className="min-w-0 text-left text-sm font-normal after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          className={cn(
+            "min-w-0 text-left text-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
+            marked ? "font-medium" : "font-normal",
+            !task.mine && TASK_OTHER_TEXT,
+          )}
         >
-          <span data-testid="tasks-list-row-title" className="block truncate" title={task.title}>
+          {/* Phones: up to two lines before the ellipsis; wider screens: one line. */}
+          <span
+            data-testid="tasks-list-row-title"
+            className="block break-words max-sm:line-clamp-2 sm:truncate"
+            title={task.title}
+          >
             {task.title}
           </span>
           {task.mine && <MineText />}
@@ -1044,7 +1085,7 @@ function TaskListRow({
             <DecisionInfoButton
               decision={decision}
               taskTitle={task.title}
-              className="text-muted-foreground/60 dark:text-inherit"
+              className="text-muted-foreground/50 dark:text-inherit dark:opacity-70"
             />
           )}
         </span>
@@ -1073,7 +1114,7 @@ function TaskListRow({
           </span>
         )}
       </span>
-      <span className={CELL_DETAILS}>
+      <span className={cn(CELL_DETAILS, !task.mine && TASK_OTHER_TEXT)}>
         <span className={CELL_DUE} data-testid="tasks-list-row-due-cell">
           <DueText task={task} today={today} />
         </span>
@@ -1146,7 +1187,7 @@ function shiftMonth(month: string, by: number) {
   return d.toISOString().slice(0, 7);
 }
 
-export function CalendarView({ tasks, today, onOpen, showScope }: ViewProps) {
+export function CalendarView({ tasks, today, onOpen, showScope, highlightMine = true }: ViewProps) {
   const { t, i18n } = useTranslation();
   const phone = useIsPhone();
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -1188,11 +1229,11 @@ export function CalendarView({ tasks, today, onOpen, showScope }: ViewProps) {
             "group flex w-full min-w-0 items-center gap-1 rounded-md border px-1.5 py-1 text-left text-xs hover:bg-muted",
             phone && "min-h-11 px-3 text-sm",
             overdue ? "border-destructive/40 bg-destructive/10 text-destructive" : "bg-card",
-            task.mine ? cn(TASK_MINE, "font-bold") : !overdue && TASK_OTHER_TEXT,
+            !task.mine ? !overdue && TASK_OTHER_TEXT : highlightMine && cn(TASK_MINE, "font-bold"),
             task.status === "done" && "line-through",
           )}
         >
-          {task.mine && <MineBadge testId="tasks-calendar-item-mine" iconOnly />}
+          {task.mine && highlightMine && <MineBadge testId="tasks-calendar-item-mine" iconOnly />}
           {task.group && <Users className="size-3 shrink-0" aria-hidden />}
           <span className="min-w-0 flex-1 truncate">{task.title}</span>
           {task.group && (

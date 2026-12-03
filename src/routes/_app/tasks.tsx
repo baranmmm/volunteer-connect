@@ -325,12 +325,13 @@ function TasksPage() {
       ))}
     </select>
   );
+  // My tasks: next to the title (phones: in the header row, next to the view icons).
   const mineToggle = (
     <Button
       data-testid="tasks-filter-mine"
       variant={filters.mine ? "default" : "outline"}
       aria-pressed={filters.mine}
-      className="h-11 rounded-full"
+      className={cn("h-11 shrink-0 rounded-full", narrow && "px-3")}
       onClick={() => set("mine", !filters.mine)}
     >
       {t("dashboard.tasksTitle")}
@@ -461,7 +462,8 @@ function TasksPage() {
   const resetToolbar = () => {
     setGrouping(DEFAULT_TASK_GROUPING);
     setSort(DEFAULT_TASK_ROW_SORT);
-    setFilters({ ...DEFAULT_FILTERS });
+    // My tasks is its own button in the header, so the sheet's Reset leaves it as it is.
+    setFilters((f) => ({ ...DEFAULT_FILTERS, mine: f.mine }));
     saveTaskScopeFilter(uid, { branches: [], regions: [] });
   };
 
@@ -471,6 +473,7 @@ function TasksPage() {
     >
       {narrow ? (
         <CompactHeader title={t("navigation.tasks")} testId="tasks-compact-header">
+          {mineToggle}
           <IconViewSwitch
             label={t("tasks.viewLabel")}
             value={view}
@@ -488,6 +491,7 @@ function TasksPage() {
             open={sheetOpen}
             onOpenChange={setSheetOpen}
             onReset={resetToolbar}
+            iconOnly
           >
             {view !== "calendar" && (
               <div className="grid grid-cols-2 gap-3">
@@ -505,10 +509,7 @@ function TasksPage() {
                 </SheetField>
               </div>
             )}
-            <div className="flex flex-wrap gap-2">
-              {mineToggle}
-              {archivedToggle}
-            </div>
+            <div className="flex flex-wrap gap-2">{archivedToggle}</div>
             {scopeFilterRow}
             {listFilters}
             {canFold && (
@@ -521,7 +522,10 @@ function TasksPage() {
       ) : (
         <>
           <header className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-3xl font-bold">{t("navigation.tasks")}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-3xl font-bold">{t("navigation.tasks")}</h1>
+              {mineToggle}
+            </div>
             {canCreate && (
               <Button data-testid="tasks-new" className="h-11" onClick={() => setCreating(true)}>
                 <Plus />
@@ -565,7 +569,6 @@ function TasksPage() {
                   {sortSelect("h-11 w-auto")}
                 </div>
               )}
-              {mineToggle}
               {archivedToggle}
             </div>
           </div>
@@ -626,6 +629,7 @@ function TasksPage() {
               grouping={grouping}
               autoCollapse={!filters.archived}
               decisions={decisions}
+              highlightMine={!filters.mine}
             />
           ) : view === "list" ? (
             <ListView
@@ -639,9 +643,16 @@ function TasksPage() {
               grouping={grouping}
               autoCollapse={!filters.archived}
               decisions={decisions}
+              highlightMine={!filters.mine}
             />
           ) : (
-            <CalendarView tasks={shown} today={today} onOpen={open} showScope={showScope} />
+            <CalendarView
+              tasks={shown}
+              today={today}
+              onOpen={open}
+              showScope={showScope}
+              highlightMine={!filters.mine}
+            />
           )}
         </>
       )}
