@@ -7,6 +7,13 @@ import { linkedTask, person, WORK_SCOPES } from "./tasks";
 export const MEETING_STATUSES = ["scheduled", "completed", "cancelled"] as const;
 export type MeetingStatus = (typeof MEETING_STATUSES)[number];
 export const LOCATION_TYPES = ["in_person", "online"] as const;
+/**
+ * Who a branch meeting is for (20261226090100): "all" (All volunteers) or "core" (Core team only). Required for
+ * branch meetings; region and national meetings have none. A branch meeting without one (made before the field
+ * existed) counts as Core team only until a manager chooses.
+ */
+export const MEETING_AUDIENCES = ["all", "core"] as const;
+export type MeetingAudience = (typeof MEETING_AUDIENCES)[number];
 
 export const meeting = z.object({
   id: z.string().uuid(),
@@ -33,8 +40,49 @@ export const meeting = z.object({
   series_id: z.string().uuid().nullable(),
   series_position: z.number().nullable(),
   series_count: z.number().nullable(),
+  audience: z.enum(MEETING_AUDIENCES).nullable().optional(),
 });
 export type Meeting = z.infer<typeof meeting>;
+
+/** A branch meeting that is Core team only, or not decided yet (it then counts as Core team only). */
+export function meetingCoreOnly(m: {
+  scope: string;
+  audience?: MeetingAudience | null | undefined;
+}) {
+  return m.scope === "branch" && m.audience !== "all";
+}
+/** A branch meeting whose audience nobody has chosen yet (the Meetings page banner lists them for managers). */
+export function meetingNeedsAudience(m: {
+  scope: string;
+  audience?: MeetingAudience | null | undefined;
+}) {
+  return m.scope === "branch" && !m.audience;
+}
+/** list_meetings_needing_audience: the banner's quick list. */
+export const meetingNeedingAudience = meeting.extend({ task_count: z.number() });
+export type MeetingNeedingAudience = z.infer<typeof meetingNeedingAudience>;
+/** set_meeting_audience: done, or refused with the invitees who are not in the Core team (nothing changed). */
+export const meetingAudienceResult = z.object({
+  ok: z.boolean(),
+  not_core: z
+    .array(z.object({ id: z.string().uuid(), full_name: z.string().nullable() }))
+    .optional(),
+});
+export type MeetingAudienceResult = z.infer<typeof meetingAudienceResult>;
+/**
+ * The invitees who may not join a Core team only meeting: everyone the picker does not mark core_ok (the picker only
+ * marks people for core-eligible callers), current invitees no longer in its list included.
+ */
+export function nonCoreInvitees<P extends { id: string; core_ok?: boolean | undefined }>(
+  people: readonly P[],
+  invitees: readonly string[],
+): string[] {
+  const byId = new Map(people.map((p) => [p.id, p]));
+  return invitees.filter((id) => {
+    const p = byId.get(id);
+    return !p || p.core_ok !== true;
+  });
+}
 
 export const meetingDecision = z.object({
   id: z.string().uuid(),
@@ -125,6 +173,7 @@ export const meetingInput = z.object({
   location: z.string().max(300).nullable().optional(),
   online_url: z.string().max(500).nullable().optional(),
   invitee_ids: z.array(z.string().uuid()).max(100).optional(),
+  audience: z.enum(MEETING_AUDIENCES).optional(),
 });
 export type MeetingInput = z.infer<typeof meetingInput>;
 /** Create only: agenda titles of the form, and the repeat settings of a recurring meeting. */
@@ -153,6 +202,8 @@ export const carryOverMeeting = z.object({
   meeting_id: z.string().uuid(),
   meeting_title: z.string(),
   starts_at: z.string(),
+  /** Core team only (or undecided): carrying it into an All volunteers meeting asks first. */
+  core_only: z.boolean().optional(),
   items: z.array(
     z.object({
       id: z.string().uuid(),
@@ -188,6 +239,20 @@ export const carryOverChoice = z.object({
   task_ids: z.array(z.string().uuid()).max(500),
 });
 export type CarryOverChoice = z.infer<typeof carryOverChoice>;
+
+/**
+ * Carrying items into a meeting that is not Core team only, when one of them comes from a Core team only meeting: their
+ * decisions and tasks become visible to all volunteers, so the app asks first.
+ */
+export function carryNeedsConfirm(
+  targetCoreOnly: boolean,
+  meetings: readonly CarryOverMeeting[],
+  choices: readonly CarryOverChoice[],
+) {
+  if (targetCoreOnly) return false;
+  const chosen = new Set(choices.map((c) => c.item_id));
+  return meetings.some((m) => m.core_only && m.items.some((i) => chosen.has(i.id)));
+}
 
 /** Everything of an item: every decision (the default when an item is ticked). */
 export function fullCarryOver(item: CarryOverItem): CarryOverChoice {
@@ -256,7 +321,7 @@ export function meetingTimeline<T extends { id: string; starts_at: string }>(
 }
 
 export type MeetingFormErrors = Partial<
-  Record<"title" | "start" | "end" | "location" | "online_url", string>
+  Record<"title" | "start" | "end" | "location" | "online_url" | "audience", string>
 >;
 /** Form rules (the database checks them again). Error values are i18n keys. */
 export function validateMeetingForm(v: {
@@ -266,8 +331,12 @@ export function validateMeetingForm(v: {
   location_type: "in_person" | "online";
   location: string;
   online_url: string;
+  /** Branch meetings: who it is for (required, no default). Leave out for region and national meetings. */
+  audience?: MeetingAudience | null;
+  needsAudience?: boolean;
 }): MeetingFormErrors {
   const errors: MeetingFormErrors = {};
+  if (v.needsAudience && !v.audience) errors.audience = "meetings.errors.audience";
   if (!v.title.trim()) errors.title = "meetings.errors.title";
   if (!v.start) errors.start = "meetings.errors.start";
   if (!v.end) errors.end = "meetings.errors.end";

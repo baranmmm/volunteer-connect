@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TaskStatusBadge } from "@/components/tasks/TaskBadges";
 import { formatDate } from "@/lib/i18n";
+import { CoreTeamBadge } from "./CoreTeamParts";
 
 /** Meetings shown at first and per "Show more" (the database sends at most 100). */
 const PAGE = 10;
@@ -182,6 +183,12 @@ export function MeetingCarryPicker({
             <span className="font-normal text-muted-foreground">
               · {formatDate(m.starts_at, { dateStyle: "medium", timeZone: "Europe/London" })}
             </span>
+            {m.core_only && (
+              <CoreTeamBadge
+                testId={`${testId}-carry-meeting-core`}
+                className="ml-2 align-middle"
+              />
+            )}
           </legend>
           <ul className="min-w-0 space-y-1">
             {m.items.map((item) => {

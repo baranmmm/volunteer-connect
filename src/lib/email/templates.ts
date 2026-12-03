@@ -1014,6 +1014,10 @@ const DIGEST_LINES: Record<string, { en: [string, string]; tr: string }> = {
     en: ["{n} change to your role", "{n} changes to your role"],
     tr: "Rolünüzde {n} değişiklik",
   },
+  core_team_changed: {
+    en: ["{n} change to your Core team membership", "{n} changes to your Core team membership"],
+    tr: "Çekirdek ekip üyeliğinizde {n} değişiklik",
+  },
   task_joined: {
     en: ["{n} person took or joined your tasks", "{n} people took or joined your tasks"],
     tr: "{n} kişi görevlerinizi üstlendi veya görevlerinize katıldı",

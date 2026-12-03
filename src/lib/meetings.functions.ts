@@ -12,6 +12,9 @@ import {
   meetingSeriesTask,
   carryOverChoice,
   carryOverMeeting,
+  MEETING_AUDIENCES,
+  meetingAudienceResult,
+  meetingNeedingAudience,
 } from "./meetings";
 import { person, WORK_SCOPES } from "./tasks";
 
@@ -125,7 +128,38 @@ export const listMeetingPeople = createServerFn({ method: "GET" })
       ...(data.regionId ? { p_region: data.regionId } : {}),
     });
     fail(result.error);
-    return z.array(person).parse(result.data ?? []);
+    return z.array(meetingPerson).parse(result.data ?? []);
+  });
+/** core_ok: may join a Core team only meeting (only sent to callers who are core eligible in the branch). */
+const meetingPerson = person.extend({ core_ok: z.boolean().optional() });
+export type MeetingPerson = z.infer<typeof meetingPerson>;
+
+/** Branch meetings the caller manages that have no audience yet (the Meetings page banner). */
+export const listMeetingsNeedingAudience = createServerFn({ method: "GET" })
+  .middleware([requireMember])
+  .handler(async ({ context }) => {
+    const result = await context.supabase.rpc("list_meetings_needing_audience");
+    fail(result.error);
+    return z.array(meetingNeedingAudience).parse(result.data ?? []);
+  });
+
+/**
+ * Sets only the audience. Core team only with invitees who are not in the Core team: returns them and changes nothing,
+ * unless removeOthers (then they are removed first).
+ */
+export const setMeetingAudience = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(
+    meetingId.extend({ audience: z.enum(MEETING_AUDIENCES), removeOthers: z.boolean().optional() }),
+  )
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("set_meeting_audience", {
+      p_id: data.id,
+      p_audience: data.audience,
+      p_remove_others: data.removeOthers ?? false,
+    });
+    fail(result.error);
+    return meetingAudienceResult.parse(result.data);
   });
 
 // Agenda and decisions -----------------------------------------------------------------------------------------
@@ -369,12 +403,18 @@ export const listMeetingCarryIn = createServerFn({ method: "GET" })
 export const carryOverAgenda = createServerFn({ method: "POST" })
   .middleware([requireMember])
   .inputValidator(
-    z.object({ meetingId: z.string().uuid(), items: z.array(carryOverChoice).min(1).max(50) }),
+    z.object({
+      meetingId: z.string().uuid(),
+      items: z.array(carryOverChoice).min(1).max(50),
+      /** Confirmed: items from a Core team only meeting may go into an All volunteers one. */
+      openToAll: z.boolean().optional(),
+    }),
   )
   .handler(async ({ data, context }) => {
     const result = await context.supabase.rpc("carry_over_agenda", {
       p_meeting: data.meetingId,
       p: data.items,
+      p_open_to_all: data.openToAll ?? false,
     });
     fail(result.error);
     return { count: z.number().parse(result.data) };

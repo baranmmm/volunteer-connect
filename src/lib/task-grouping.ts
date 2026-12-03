@@ -72,6 +72,7 @@ export type TaskSection = {
     | "events"
     | "event"
     | "other"
+    | "team"
     | "person"
     | "unassigned"
     | "allMembers"
@@ -214,13 +215,15 @@ const NO_DECISION = Number.MAX_SAFE_INTEGER;
 export function meetingTree(
   tasks: readonly Task[],
   sources: TaskSources,
-  labels: { events: string; other: string },
+  labels: { events: string; other: string; team?: string | undefined },
 ) {
   type MeetingAcc = { section: TaskSection; start: string | null };
   const meetings = new Map<string, MeetingAcc>();
   const events = new Map<string, TaskSection>();
   const eventStarts = new Map<string, string | null>();
   const other = section("other", "other", labels.other);
+  /** Tasks of a Core team only meeting the caller may not open (assignees outside it): no meeting shown. */
+  const team = section("team", "team", labels.team ?? labels.other);
   const rank = new Map(sources.decisions.map((d, i) => [d.id, i]));
   const meetingInfo = (id: string) => {
     const m = sources.meetings.find((x) => x.id === id);
@@ -259,7 +262,8 @@ export function meetingTree(
         events.set(place.eventId, ev);
       }
       add(ev, t);
-    } else add(other, t);
+    } else if (t.team_meeting) add(team, t);
+    else add(other, t);
   }
   const meetingSections = [...meetings.values()]
     .sort(
@@ -281,6 +285,7 @@ export function meetingTree(
   const out = [...meetingSections];
   if (eventSections.length)
     out.push(withChildren(section("events", "events", labels.events), eventSections));
+  if (team.total) out.push(team);
   if (other.total) out.push(other);
   return out;
 }
@@ -306,6 +311,7 @@ export function groupTaskSections(
   today: string,
   labels: {
     other: string;
+    team?: string | undefined;
     events: string;
     unassigned: string;
     allMembers: string;
@@ -339,6 +345,7 @@ function groupUnsorted(
   today: string,
   labels: {
     other: string;
+    team?: string | undefined;
     events: string;
     unassigned: string;
     allMembers: string;

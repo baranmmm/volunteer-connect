@@ -77,6 +77,13 @@ Test ids: approval `volunteer-application-approve-role` (fieldset, data-value) w
 `volunteer-application-approve` carries data-role. User page: `change-role-option-trustee`, `change-role-trustee-hint`.
 Counts: `data-trustees` on `users-branch-count` and the Regions branch lines, `nc-stat-trustees`.
 
+## Core team
+
+A branch-level flag on volunteers and trustees (`profiles.core_team`), set by the branch's BM or the region's RD on the
+user page (`set_core_team`; audited, with a notice). It decides who sees "Core team only" branch meetings and their
+decisions and tasks; trustees of the branch see those meetings regardless of the flag. Details: `docs/meetings.md`
+("Who is it for?").
+
 ## Rules worth knowing
 
 - **Privacy notice.** Every client write RPC first checks that the current notice is confirmed. The exceptions are the confirmation itself and account deletion.

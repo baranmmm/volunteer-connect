@@ -8,6 +8,7 @@ import { pageHead } from "@/components/app/head";
 import { Button } from "@/components/ui/button";
 import { MeetingCard } from "@/components/meetings/MeetingCard";
 import { MeetingFormDialog } from "@/components/meetings/MeetingFormDialog";
+import { MeetingAudienceBanner } from "@/components/meetings/MeetingAudienceBanner";
 import { useAuth } from "@/lib/auth";
 import { meetingTimeline, type Meeting } from "@/lib/meetings";
 import { listMeetings } from "@/lib/meetings.functions";
@@ -42,6 +43,7 @@ function MeetingsPage() {
           </Button>
         )}
       </header>
+      <MeetingAudienceBanner />
       <MeetingTimeline />
       <MeetingFormDialog
         open={creating}

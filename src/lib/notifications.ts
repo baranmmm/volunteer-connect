@@ -31,6 +31,8 @@ export const NOTIFICATION_KINDS = [
   // Sign-up and roles chosen by the Branch Manager (20261223090000): someone joined the branch; a role was changed.
   "member_joined",
   "role_changed",
+  // Core team (20261226090100): added to or removed from the branch's Core team (payload.core).
+  "core_team_changed",
   // Take / Join (20261224090000): someone took or joined a task you created or are on.
   "task_joined",
 ] as const;
@@ -62,6 +64,8 @@ export const notification = z.object({
     /** volunteer_application_approved: the role the applicant was approved as (volunteer or trustee); role_changed:
      * the new role (and `previous`). */
     role: z.string().optional(),
+    /** core_team_changed: true when added to the branch's Core team, false when removed. */
+    core: z.boolean().optional(),
     /** task_joined: "take" (nobody was on the task) or "join". */
     action: z.string().optional(),
     status: z.string().optional(),

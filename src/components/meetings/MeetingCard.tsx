@@ -6,8 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { cancelledTitle } from "@/components/events/event-status-styles";
 import { useWorkScopes } from "@/components/work/use-work-scopes";
 import { cn } from "@/lib/utils";
-import type { Meeting } from "@/lib/meetings";
+import { meetingCoreOnly, type Meeting } from "@/lib/meetings";
 import { MeetingStatusBadge } from "./MeetingStatusBadge";
+import { CoreTeamBadge } from "./CoreTeamParts";
 import { meetingWhen } from "./meeting-ui";
 
 /** Scope text of a meeting: "National", or the region/branch name (one line, cut with a tooltip). */
@@ -78,6 +79,7 @@ export function MeetingCard({
           )
         )}
         <MeetingStatusBadge status={meeting.status} testId={`${testId}-status`} />
+        {meetingCoreOnly(meeting) && <CoreTeamBadge testId={`${testId}-core`} />}
         {meeting.series_id && (
           <span
             data-testid="meeting-card-recurring"

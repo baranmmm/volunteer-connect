@@ -1495,6 +1495,7 @@ export type Database = {
       };
       meetings: {
         Row: {
+          audience: string | null;
           branch_id: string | null;
           created_at: string;
           created_by: string | null;
@@ -1519,6 +1520,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          audience?: string | null;
           branch_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1543,6 +1545,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          audience?: string | null;
           branch_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1814,6 +1817,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          core_team: boolean;
           branch_id: string | null;
           created_at: string;
           deleted_at: string | null;
@@ -1827,6 +1831,7 @@ export type Database = {
           welcome_seen_at: string | null;
         };
         Insert: {
+          core_team?: boolean;
           branch_id?: string | null;
           created_at?: string;
           deleted_at?: string | null;
@@ -1840,6 +1845,7 @@ export type Database = {
           welcome_seen_at?: string | null;
         };
         Update: {
+          core_team?: boolean;
           branch_id?: string | null;
           created_at?: string;
           deleted_at?: string | null;
@@ -3053,7 +3059,7 @@ export type Database = {
         Returns: undefined;
       };
       carry_over_agenda: {
-        Args: { p: Json; p_meeting: string };
+        Args: { p: Json; p_meeting: string; p_open_to_all?: boolean };
         Returns: number;
       };
       check_volunteer_answers: {
@@ -3737,6 +3743,12 @@ export type Database = {
         Returns: Json;
       };
       list_task_sources: { Args: never; Returns: Json };
+      list_meetings_needing_audience: { Args: never; Returns: Json };
+      set_meeting_audience: {
+        Args: { p_audience: string; p_id: string; p_remove_others?: boolean };
+        Returns: Json;
+      };
+      set_core_team: { Args: { _core: boolean; _target: string }; Returns: undefined };
       list_tasks: { Args: never; Returns: Json };
       list_volunteer_applications: {
         Args: { p_filter?: string };
@@ -4662,7 +4674,8 @@ export type Database = {
         | "user_deleted"
         | "deletion_requested"
         | "deletion_cancelled"
-        | "user_deletion_failed";
+        | "user_deletion_failed"
+        | "core_team_change";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -4802,6 +4815,7 @@ export const Constants = {
         "deletion_requested",
         "deletion_cancelled",
         "user_deletion_failed",
+        "core_team_change",
       ],
     },
   },

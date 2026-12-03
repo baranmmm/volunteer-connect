@@ -72,6 +72,7 @@ test.describe("Meetings in the calendar", () => {
     await form.setStart(`${londonDay(6)}T18:00`);
     await form.location().fill("E2E Meeting Room");
     await form.invite(invitee.id);
+    await form.root.getByTestId("event-form-meeting-audience-all").check();
     await expect(form.root).toBeVisible();
     await form.publishButton().click();
     await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });

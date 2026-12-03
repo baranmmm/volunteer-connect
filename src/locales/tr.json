@@ -173,7 +173,10 @@
     "viewDetailsFor": "{{name}} için ayrıntıları görün",
     "volunteerCounts": "Şubelere göre gönüllüler",
     "branchCount": "{{branch}} ({{region}}): {{volunteers}} gönüllü, {{trustees}} mütevelli, {{followers}} takipçi",
-    "newBadge": "Yeni"
+    "newBadge": "Yeni",
+    "filterCore": "Çekirdek ekip",
+    "coreAll": "Herkes",
+    "coreNot": "Çekirdek ekipte değil"
   },
   "userDetails": {
     "confirmEventTitle": "Onaylamak için etkinlik başlığını yazın: {{title}}",
@@ -240,7 +243,13 @@
     "deletePermanently": "Kalıcı olarak sil",
     "userDeleted": "Kullanıcı silindi",
     "newRegion": "Bölge",
-    "chooseRegion": "Bir bölge seçin"
+    "chooseRegion": "Bir bölge seçin",
+    "coreAdd": "Çekirdek ekibe ekle",
+    "coreRemove": "Çekirdek ekipten çıkar",
+    "coreAdded": "Çekirdek ekibe eklendi",
+    "coreRemoved": "Çekirdek ekipten çıkarıldı",
+    "coreYes": "Evet",
+    "coreNo": "Hayır"
   },
   "approvals": {
     "newVolunteers": "Yeni gönüllüler",
@@ -330,7 +339,9 @@
     "userDeleted": "Kullanıcı silme işlemi onaylandı",
     "userDeletionFailed": "Kullanıcı silinemedi",
     "deletionRequested": "Hesap silme talep edildi",
-    "deletionCancelled": "Hesap silme talebi iptal edildi"
+    "deletionCancelled": "Hesap silme talebi iptal edildi",
+    "coreAdded": "Çekirdek ekibe eklendi",
+    "coreRemoved": "Çekirdek ekipten çıkarıldı"
   },
   "errors": {
     "generic": "Bir sorun oluştu. Lütfen tekrar deneyin.",
@@ -443,7 +454,13 @@
     "bmRoleChoice": "Şube Yöneticileri Takipçi, Gönüllü veya Mütevelli rolünü seçebilir.",
     "volunteerNoteTooLong": "Not en fazla 500 karakter olabilir.",
     "cannotTakeTask": "Bu görevi üstlenemez veya katılamazsınız.",
-    "cannotLeaveTask": "Bu görevden ayrılamazsınız."
+    "cannotLeaveTask": "Bu görevden ayrılamazsınız.",
+    "meetingAudienceRequired": "Toplantının kimin için olduğunu seçin.",
+    "meetingCoreOnlyCreator": "Yalnızca çekirdek ekip üyeleri ve yöneticiler yalnızca çekirdek ekibe açık toplantı düzenleyebilir.",
+    "meetingCoreInvitee": "Bu toplantıya yalnızca çekirdek ekip üyeleri davet edilebilir.",
+    "meetingCoreInviteesLeft": "Bazı davetliler çekirdek ekipte değil. Önce onları çıkarın.",
+    "coreTeamRoles": "Çekirdek ekipte yalnızca gönüllüler ve mütevelliler olabilir.",
+    "carryOpenToAllConfirm": "Bu kararların ve görevlerinin tüm gönüllülere görünür olacağını onaylayın."
   },
   "events": {
     "title": "Takvim ve Etkinlikler",
@@ -1388,7 +1405,8 @@
       "endAfterStart": "Bitiş, başlangıçtan sonra olmalıdır.",
       "tooLong": "Bir toplantı en fazla 7 gün sürebilir.",
       "location": "Adresi girin.",
-      "onlineUrl": "https:// ile başlayan bir bağlantı girin."
+      "onlineUrl": "https:// ile başlayan bir bağlantı girin.",
+      "audience": "Toplantının kimin için olduğunu seçin."
     },
     "agenda": {
       "title": "Gündem",
@@ -1687,7 +1705,9 @@
       "member_joined": "{{title}} {{branch}} şubesine katıldı. Rolünü seçin.",
       "role_changed": "{{branch}} şubesindeki rolünüz artık {{role}}.",
       "task_joined": "{{actor}} “{{title}}” görevinize katıldı",
-      "task_joined_take": "{{actor}} “{{title}}” görevini üstlendi"
+      "task_joined_take": "{{actor}} “{{title}}” görevini üstlendi",
+      "core_team_added": "{{branch}} çekirdek ekibine eklendiniz.",
+      "core_team_removed": "{{branch}} çekirdek ekibinden çıkarıldınız."
     },
     "taskStatus": {
       "todo": "Yapılacak",
@@ -2056,7 +2076,8 @@
       "progress": "{{total}} görevin {{done}} tanesi tamamlandı",
       "events": "Etkinlikler",
       "expandAll": "Tümünü aç",
-      "collapseAll": "Tümünü kapat"
+      "collapseAll": "Tümünü kapat",
+      "team": "Bir ekip toplantısından"
     },
     "assigneeNames": {
       "you": "Sen",
@@ -2095,7 +2116,8 @@
       "count_one": "{{count}} dosya",
       "count_other": "{{count}} dosya",
       "loadError": "Dosyalar yüklenemedi."
-    }
+    },
+    "teamMeeting": "Bir ekip toplantısından"
   },
   "landing": {
     "skip": "İçeriğe geç",
@@ -2486,7 +2508,8 @@
       "media_photo_nudge": "Dünkü etkinlikten fotoğraflarınızı paylaşın",
       "member_joined": "Şubenize biri katıldı",
       "role_changed": "Rolünüz değişti",
-      "task_joined": "Bir göreve katılım oldu"
+      "task_joined": "Bir göreve katılım oldu",
+      "core_team_changed": "Çekirdek ekip üyeliğiniz değişti"
     },
     "bodies": {
       "default": "Görmek için Gönüllü Merkezi'ni açın.",
@@ -2785,5 +2808,36 @@
       "all": "Tüm fotoğraflar"
     },
     "selectToDownload": "İndirmek için seç"
+  },
+  "coreTeam": {
+    "badge": "Çekirdek ekip",
+    "audience": {
+      "label": "Kimin için?",
+      "all": "Tüm gönüllüler",
+      "allHint": "Tüm şubeden davetliler. Kararları ve görevleri şubenin gönüllüleri tarafından görülebilir.",
+      "core": "Yalnızca çekirdek ekip",
+      "coreHint": "Yalnızca çekirdek ekip üyeleri davet edilebilir. Kararları ve görevleri çekirdek ekipte, şubenin mütevellilerinde ve yöneticilerde kalır.",
+      "coreNotAllowed": "Yalnızca çekirdek ekip üyeleri ve yöneticiler yalnızca çekirdek ekibe açık toplantı düzenleyebilir.",
+      "pickerHint": "Yalnızca çekirdek ekibe açık bir toplantıya yalnızca çekirdek ekip üyeleri, mütevelliler ve yöneticiler davet edilebilir."
+    },
+    "removeInvitees": {
+      "title": "Çekirdek ekipte olmayan davetliler çıkarılsın mı?",
+      "text": "Yalnızca çekirdek ekibe açık bir toplantının davetlileri yalnızca çekirdek ekip üyeleri olabilir. Bu kişiler toplantıdan çıkarılacak ve toplantıyı artık görmeyecek:",
+      "confirm": "Çıkar ve kaydet"
+    },
+    "carryOpen": {
+      "title": "Bunlar tüm gönüllülere görünür olsun mu?",
+      "text": "Bu işlem bu kararları ve görevlerini tüm gönüllülere görünür yapacak.",
+      "confirm": "Görünür yap ve ekle"
+    },
+    "banner": {
+      "title_one": "{{count}} toplantı için “Kimin için?” seçilmeli",
+      "title_other": "{{count}} toplantı için “Kimin için?” seçilmeli",
+      "text": "Siz seçene kadar bu toplantılar yalnızca çekirdek ekibe açık sayılır: çekirdek ekipte olmayan gönüllüler bu toplantıları, kararlarını ve görevlerini görmez.",
+      "open": "Şimdi seç",
+      "hide": "Listeyi gizle",
+      "counts": "{{invitees}} davetli · {{tasks}} görev",
+      "saved": "“{{title}}” kaydedildi"
+    }
   }
 }

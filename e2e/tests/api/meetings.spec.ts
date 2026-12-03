@@ -43,7 +43,7 @@ test.describe("Meetings (database rules)", () => {
     // Invitees read only.
     expect((await workRpc(invitee, "add_agenda_item", { p_meeting: meeting, p_title: "Item" })).error?.message).toBe("Not allowed");
     expect((await workRpc(invitee, "update_meeting", { p_id: meeting, p: { title: title("x") } })).error?.message).toBe("Not allowed");
-    expect((await workRpc(follower, "create_meeting", { p: { scope: "branch", branch_id: branch, title: title("x"), starts_at: inDays(5), ends_at: inDays(5, 1), location_type: "in_person", location: "Hall" } })).error?.message).toBe("Not allowed");
+    expect((await workRpc(follower, "create_meeting", { p: { scope: "branch", branch_id: branch, title: title("x"), starts_at: inDays(5), ends_at: inDays(5, 1), location_type: "in_person", location: "Hall", audience: "all" } })).error?.message).toBe("Not allowed");
   });
 
   test("National Coordinators invite only RDs, BMs and NCs; invitees hear about time changes and cancellation", async ({ freshUser, seed }) => {
@@ -72,7 +72,7 @@ test.describe("Meetings (database rules)", () => {
     })).data as string;
     const declinedRequest = (await workRpc(volunteer, "submit_meeting_request", { p: { target_id: manager.id, topic: title("another"), proposed_times: [] } })).data as string;
     const meeting = (await workRpc(manager, "approve_meeting_request", {
-      p_id: request, p_meeting: { title: title("talk"), starts_at: inDays(8), ends_at: inDays(8, 1), location_type: "online", online_url: "https://meet.example.org/e2e" },
+      p_id: request, p_meeting: { title: title("talk"), starts_at: inDays(8), ends_at: inDays(8, 1), location_type: "online", online_url: "https://meet.example.org/e2e", audience: "all" },
     })).data as string;
     const detail = (await workRpc(volunteer, "get_meeting", { p_id: meeting })).data as { created_by: string; invitees: { id: string }[]; scope: string };
     expect([detail.created_by, detail.invitees.map((i) => i.id), detail.scope]).toEqual([manager.id, [volunteer.id], "branch"]);
@@ -166,7 +166,7 @@ test.describe("Meetings (database rules)", () => {
     expect(listed.some((e) => eventIds.includes(e.id))).toBe(false);
     for (const id of eventIds) expect((await anon.rpc("get_public_event", { p_id: id })).data).toBeNull();
     // Out of range repeat settings are refused.
-    expect((await workRpc(manager, "create_meeting", { p: { scope: "branch", branch_id: branch, title: title("too long"), starts_at: inDays(5), ends_at: inDays(5, 1), location_type: "in_person", location: "Hall", recurrence: { freq: "monthly", interval: 1, count: 14 } } })).error?.message).toBe("A recurring meeting can span at most 12 months");
+    expect((await workRpc(manager, "create_meeting", { p: { scope: "branch", branch_id: branch, title: title("too long"), starts_at: inDays(5), ends_at: inDays(5, 1), location_type: "in_person", location: "Hall", audience: "all", recurrence: { freq: "monthly", interval: 1, count: 14 } } })).error?.message).toBe("A recurring meeting can span at most 12 months");
   });
 
   test("series: edit this and following, from last meeting (unresolved items, open tasks), series tasks, delete following", async ({ freshUser, freshBranch }) => {

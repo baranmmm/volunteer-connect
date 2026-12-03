@@ -80,6 +80,12 @@ export async function setRole(
   if (error) throw error;
 }
 
+/** Adds to or removes from the branch's Core team (set_core_team: audited, the person gets a notice). */
+export async function setCoreTeam(userId: string, core: boolean) {
+  const { error } = await supabase.rpc("set_core_team", { _target: userId, _core: core });
+  if (error) throw error;
+}
+
 export async function setBranch(userId: string, branch: string) {
   const { error } = await supabase.rpc("set_user_branch", { _target: userId, _branch: branch });
   if (error) throw error;

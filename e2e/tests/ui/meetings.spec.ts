@@ -126,6 +126,13 @@ test.describe("Meetings", () => {
       buffer: Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"),
     });
     await expect(form.getByTestId("meeting-form-file")).toHaveCount(1);
+    // "Who is it for?" has no default: saving without a choice is refused. A volunteer outside the Core team can
+    // only choose All volunteers.
+    await expect(form.getByTestId("meeting-form-audience")).toHaveAttribute("data-value", "");
+    await form.getByTestId("meeting-form-submit").click();
+    await expect(form.getByTestId("meeting-form-audience-error")).toBeVisible();
+    await expect(form.getByTestId("meeting-form-audience-core")).toBeDisabled();
+    await form.getByTestId("meeting-form-audience-all").check();
     await form.getByTestId("meeting-form-submit").click();
     await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });
     const id = new URL(page.url()).pathname.split("/").pop()!;
@@ -189,6 +196,7 @@ test.describe("Meetings", () => {
     await expect(form.getByTestId("meeting-form-agenda-item")).toHaveCount(1);
     await form.getByTestId("meeting-form-repeat-weekly").check();
     await form.getByTestId("meeting-form-repeat-count").fill("3");
+    await form.getByTestId("meeting-form-audience-all").check();
     await form.getByTestId("meeting-form-submit").click();
     await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });
     const first = new URL(page.url()).pathname.split("/").pop()!;
@@ -604,6 +612,7 @@ test.describe("Meetings", () => {
     await expect(approve.getByTestId("work-review-meeting-invitees")).toHaveCount(0);
     await approve.getByTestId("work-review-meeting-place-in-person").check();
     await approve.getByTestId("work-review-meeting-location").fill("E2E Branch Office");
+    await approve.getByTestId("work-review-meeting-audience-all").check();
     await approve.getByTestId("work-review-meeting-submit").click();
     await expect(approve).toBeHidden();
     await expect.poll(async () => (await adminClient().from("meeting_requests").select("status").eq("id", requestId).single()).data?.status).toBe("approved");

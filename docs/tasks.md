@@ -32,6 +32,9 @@ nothing.
   branch's Branch Manager assigns them (`list_task_people` offers them only to that BM); Regional Directors and
   volunteers cannot. "@all" groups never include them (`task_group_people`, `task_group_member_ok`,
   `task_group_add_member`). New task and Add task are hidden for them.
+- **Core team only meetings** (`docs/meetings.md`, "Who is it for?"). Tasks and "@all" groups from such a meeting's
+  decisions are hidden from volunteers outside the Core team, except a person directly assigned, who sees the task
+  without the meeting or decision ("From a team meeting", `team_meeting`). They cannot take or join the hidden ones.
 - **NC privacy.** National Coordinators never see volunteer names. National tasks can only have RD, BM or NC assignees,
   and NCs cannot see branch or region tasks.
 

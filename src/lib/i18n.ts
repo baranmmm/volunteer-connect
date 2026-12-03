@@ -124,6 +124,13 @@ export function formatDate(
 }
 
 const ERROR_KEYS: Record<string, string> = {
+  // Core team and meeting audience (20261226090100_core_team_meeting_audience.sql)
+  "Choose who the meeting is for": "errors.meetingAudienceRequired",
+  "Only the Core team can hold a Core team only meeting": "errors.meetingCoreOnlyCreator",
+  "Only Core team members can be invited to this meeting": "errors.meetingCoreInvitee",
+  "Some invitees are not in the Core team": "errors.meetingCoreInviteesLeft",
+  "Core team is only for volunteers and trustees": "errors.coreTeamRoles",
+  "Confirm making these decisions visible to all volunteers": "errors.carryOpenToAllConfirm",
   // Media tab (20261216090000_media_library.sql)
   "Album title is required": "media.errors.albumTitle",
   "Invalid album values": "media.errors.invalidAlbum",

@@ -297,6 +297,14 @@ function PanelDetail({
             </Link>
           </Row>
         )}
+        {task.team_meeting && !task.meeting_id && (
+          <Row label={t("tasks.panel.meeting")}>
+            {/* A Core team only meeting the assignee may not open: neither its title nor the decision. */}
+            <span data-testid="task-panel-team-meeting" className="text-muted-foreground">
+              {t("tasks.teamMeeting")}
+            </span>
+          </Row>
+        )}
         {task.meeting_id && (
           <Row label={t("tasks.panel.meeting")}>
             {/* A link only for someone who may open the meeting; anyone who sees the task sees its title. */}
