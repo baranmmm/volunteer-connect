@@ -37,7 +37,7 @@ We do not collect special category data (such as health, religion or ethnicity) 
 
 We use your information to run our volunteering activities: organising events, managing registrations and waiting lists, coordinating branches and regions, and keeping the Hub secure. Our lawful basis is our legitimate interests in running our charity's volunteer programme. You can object at any time (see Your rights). If you follow a branch, we use this to show you its events.
 
-We use tasks, meetings and notices to coordinate volunteering in your branch and region. We use Messages so members of a branch can talk to each other and so managers can answer questions sent through Contact us. Our lawful basis for this is the same legitimate interests. Message notifications show the sender's name but never the message text. If reminders are turned on for a task assigned to you, we remind you in the Hub and, unless you turn it off in your profile, by email.
+We use tasks, meetings and notices to coordinate volunteering in your branch and region. We use Messages so members of a branch can talk to each other and so managers can answer questions sent through Contact us. Our lawful basis for this is also our legitimate interests. Message notifications show the sender's name but never the message text. If reminders are turned on for a task assigned to you, we remind you in the Hub and, unless you turn it off in your profile, by email.
 
 One thing is optional and is only used with your consent, which you can withdraw at any time in your profile: sending you occasional updates by email.
 
