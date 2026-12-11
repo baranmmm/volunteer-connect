@@ -185,7 +185,7 @@ export function EventForm({
     loadedQuestions.current = drafts;
     setQuestions(drafts);
   }, [existingQuestions.data]);
-  // Ticket types and "Collect each person's name": single events only (a series keeps one ticket per place for now).
+  // Ticket types and "Collect each person's name" (a series: saved to its template and upcoming dates, as questions).
   const ticketSettingsFn = useServerFn(getTicketSettings),
     saveTicketsFn = useServerFn(saveTicketSettings);
   const [ticketTypes, setTicketTypes] = useState<TicketTypeDraft[]>([]);
@@ -195,7 +195,7 @@ export function EventForm({
     types: [],
   });
   const [ticketErrors, setTicketErrors] = useState<Record<string, string>>({});
-  const ticketsApply = !event?.series_id && !(event && isMeetingEvent(event));
+  const ticketsApply = !(event && isMeetingEvent(event));
   const existingTickets = useQuery({
     queryKey: ["event-ticket-settings", event?.id],
     queryFn: () => ticketSettingsFn({ data: { eventId: event!.id } }),
@@ -204,6 +204,12 @@ export function EventForm({
     gcTime: 0,
   });
   const ticketsReady = !event?.id || !ticketsApply || existingTickets.isSuccess;
+  // An edit waits for its questions and ticket types before Save / Publish (saving before they load would clear them);
+  // a failed load leaves the buttons on and the save explains why it cannot go ahead.
+  const editLoading =
+    !!event?.id &&
+    !(event && isMeetingEvent(event)) &&
+    (existingQuestions.isPending || (ticketsApply && existingTickets.isPending));
   const ticketsLoaded = useRef(false);
   useEffect(() => {
     if (!existingTickets.data || ticketsLoaded.current) return;
@@ -357,6 +363,14 @@ export function EventForm({
   const repeatTouched = useRef(false);
   // "To be announced", places per registration and the gallery tick apply to single events only.
   const singleEvent = !event?.series_id && !(repeatEditable && repeat.freq !== "none");
+  // Where ticket types are saved: this event, or series-wide (template and upcoming dates, no sales windows).
+  const ticketScope =
+    event?.series_id && (seriesMode === "following" || seriesMode === "all")
+      ? seriesMode
+      : !event && !singleEvent
+        ? ("all" as const)
+        : ("event" as const);
+  const seriesTickets = ticketScope !== "event";
   const hasImage = items.some((x) => x.kind === "image");
   function setRepeat(next: RepeatState) {
     repeatTouched.current = true;
@@ -638,10 +652,16 @@ export function EventForm({
     const questionProblems = meetingMode ? {} : draftErrors(questions);
     setQuestionErrors(questionProblems);
     if (Object.keys(questionProblems).length) validation["questions"] = "eventQuestions.errors.fix";
-    const ticketProblems = meetingMode || !singleEvent ? {} : ticketDraftErrors(ticketTypes);
+    const ticketProblems = meetingMode
+      ? {}
+      : ticketDraftErrors(
+          seriesTickets
+            ? ticketTypes.map((d) => ({ ...d, sales_start: "", sales_end: "" }))
+            : ticketTypes,
+        );
     setTicketErrors(ticketProblems);
     if (Object.keys(ticketProblems).length) validation["tickets"] = "tickets.errors.fix";
-    if (!ticketsReady && !meetingMode && singleEvent) {
+    if (!ticketsReady && !meetingMode) {
       setError(t("tickets.loading"));
       return;
     }
@@ -830,12 +850,20 @@ export function EventForm({
         });
         if (saved.failed) toast.error(t("eventQuestions.someFailed", { count: saved.failed }));
       }
-      // Ticket types and "Collect each person's name" (single events; only when they changed).
+      // Ticket types and "Collect each person's name" (only when they changed; a series as its questions).
       const ticketDraft = { collectNames, types: ticketTypes };
-      if (!meetingMode && singleEvent && !sameTicketSettings(ticketDraft, loadedTickets.current)) {
+      if (!meetingMode && !sameTicketSettings(ticketDraft, loadedTickets.current)) {
         const savedTickets = await saveTicketsFn({
-          data: { eventId: id, collectNames, types: ticketTypes.map(toTicketTypeInput) },
+          data: {
+            eventId: id,
+            collectNames,
+            types: ticketTypes.map(toTicketTypeInput),
+            scope: ticketScope,
+            loadedFrom: event?.id && event.id !== id ? event.id : null,
+          },
         });
+        if (savedTickets.failed)
+          toast.error(t("tickets.someFailed", { count: savedTickets.failed }));
         const types = savedTickets.types.filter((x) => !x.archived).map(draftFromTicketType);
         loadedTickets.current = { collectNames: savedTickets.collect_names, types };
         setTicketTypes(types);
@@ -1309,7 +1337,6 @@ export function EventForm({
               </div>,
             )}
           {!meetingMode &&
-            singleEvent &&
             section(
               "tickets",
               <>
@@ -1323,7 +1350,8 @@ export function EventForm({
                   onCollectNamesChange={setCollectNames}
                   errors={ticketErrors}
                   disabled={busy || !ticketsReady}
-                  maxPlaces={Number(maxPlaces) || 1}
+                  maxPlaces={singleEvent ? Number(maxPlaces) || 1 : (event?.max_places ?? 1)}
+                  series={seriesTickets}
                 />
                 {fieldError("tickets")}
               </>,
@@ -1588,13 +1616,13 @@ export function EventForm({
               data-testid="event-form-save-draft"
               type="button"
               variant="outline"
-              disabled={busy}
+              disabled={busy || editLoading}
               onClick={() => void submit("draft")}
             >
               {busy ? t("common.saving") : t("events.saveDraft")}
             </Button>
           )}
-          <Button data-testid="event-form-publish" type="submit" disabled={busy}>
+          <Button data-testid="event-form-publish" type="submit" disabled={busy || editLoading}>
             {busy
               ? t("common.saving")
               : meetingMode

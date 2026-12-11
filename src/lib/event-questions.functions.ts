@@ -43,9 +43,6 @@ export const listQuestionSources = createServerFn({ method: "POST" })
       .parse(result.data ?? []);
   });
 
-const London = "Europe/London";
-const todayLondon = () => new Intl.DateTimeFormat("en-CA", { timeZone: London }).format(new Date());
-
 /**
  * Saves the questions of an event. `scope` "series" (a new recurring event, or an edit of "this and following" / "all")
  * also updates the series' template and its upcoming occurrences ("following": from this one on). Returns how many
@@ -83,39 +80,8 @@ export const saveEventQuestions = createServerFn({ method: "POST" })
     await write(data.eventId, await listFor(data.eventId));
     if (data.scope === "event") return { failed: 0 };
 
-    const self = await db
-      .from("events")
-      .select("id, series_id, start_at, start_date")
-      .eq("id", data.eventId)
-      .maybeSingle();
-    fail(self.error);
-    if (!self.data?.series_id) return { failed: 0 };
-    const series = await db
-      .from("event_series")
-      .select("media_event_id")
-      .eq("id", self.data.series_id)
-      .maybeSingle();
-    fail(series.error);
-    const occurrences = await db
-      .from("events")
-      .select("id, start_at, start_date")
-      .eq("series_id", self.data.series_id)
-      .eq("series_template", false)
-      .is("deleted_at", null)
-      .neq("id", data.eventId);
-    fail(occurrences.error);
-    const startKey = (e: { start_at: string | null; start_date: string | null }) =>
-      e.start_at ?? e.start_date ?? "";
-    const from = startKey(self.data);
-    const now = new Date().toISOString(),
-      today = todayLondon();
-    const targets = [
-      ...(series.data?.media_event_id ? [series.data.media_event_id] : []),
-      ...(occurrences.data ?? [])
-        .filter((e) => (e.start_at ? e.start_at > now : (e.start_date ?? "") > today))
-        .filter((e) => data.scope === "all" || startKey(e) >= from)
-        .map((e) => e.id),
-    ];
+    const { seriesTargets } = await import("./series-targets.server");
+    const targets = await seriesTargets(db, data.eventId, data.scope);
     let failed = 0;
     for (const id of targets) {
       try {

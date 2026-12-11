@@ -3451,8 +3451,11 @@
       "membersOnly": "Members only (not offered to guests or followers)",
       "full_one": "You can add up to {{count}} ticket type.",
       "full_other": "You can add up to {{count}} ticket types.",
-      "add": "Add ticket type"
-    }
+      "add": "Add ticket type",
+      "seriesNote": "Every upcoming date of the series gets these ticket types. Sales start and end can be set on a single date (edit \"This event\")."
+    },
+    "someFailed_one": "{{count}} date of the series could not take the new ticket types (for example a capacity below the places already booked there).",
+    "someFailed_other": "{{count}} dates of the series could not take the new ticket types (for example a capacity below the places already booked there)."
   },
   "groupCheckIn": {
     "title": "Check in this booking",

@@ -274,8 +274,19 @@ describe("simpler event form", () => {
         eventId: "saved-draft",
         collectNames: true,
         types: [expect.objectContaining({ id: null, name: "Adult", price_pence: 1250 })],
+        scope: "event",
+        loadedFrom: null,
       },
     });
+  });
+  it("a new recurring event offers ticket types for every date, without sales windows", () => {
+    render(<EventForm onClose={vi.fn()} onSaved={mocks.saved} />);
+    fireEvent.click(screen.getByTestId("ticket-types-add"));
+    expect(screen.getByTestId("ticket-types-sales-start")).toBeTruthy();
+    expect(screen.queryByTestId("ticket-types-series-note")).toBeNull();
+    pick("event-form-repeat", "weekly");
+    expect(screen.getByTestId("ticket-types-series-note")).toBeTruthy();
+    expect(screen.queryByTestId("ticket-types-sales-start")).toBeNull();
   });
   it("a question without a label stops the save and opens Registration questions", async () => {
     render(<EventForm onClose={vi.fn()} onSaved={mocks.saved} />);

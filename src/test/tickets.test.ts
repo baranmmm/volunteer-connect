@@ -5,6 +5,7 @@ import {
   bookingPayload,
   formatPrice,
   hasBookingErrors,
+  mapTicketTypeIds,
   parsePrice,
   syncPeople,
   ticketDraftErrors,
@@ -154,5 +155,31 @@ describe("the booking form", () => {
         { name: "N1", ticket_type_id: null, answers: {} },
       ],
     });
+  });
+});
+
+describe("recurring series", () => {
+  it("matches an edited type on another date by the name it had; new types stay new", () => {
+    const source = [
+      { id: "a1", name: "Adult" },
+      { id: "c1", name: "Child" },
+    ];
+    const target = [
+      { id: "c2", name: " child " },
+      { id: "a2", name: "Adult" },
+    ];
+    expect(
+      mapTicketTypeIds(source, target, [
+        { id: "a1", name: "Grown-up" },
+        { id: null, name: "Infant" },
+        { id: "c1", name: "Child" },
+        { id: "x", name: "Unknown" },
+      ]),
+    ).toEqual([
+      { id: "a2", name: "Grown-up" },
+      { id: null, name: "Infant" },
+      { id: "c2", name: "Child" },
+      { id: null, name: "Unknown" },
+    ]);
   });
 });

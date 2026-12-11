@@ -13,7 +13,7 @@ import { GuestLinkPage } from "../../pages/public/GuestLinkPage";
 import { useOwnClientIp } from "../../pages/public/clientIp";
 import { AttendeesPage } from "../../pages/AttendeesPage";
 import { MailingListPage } from "../../pages/MailingListPage";
-import { addConfirmedGuest, startEventMinutesAgo } from "../../api/events";
+import { addConfirmedGuest, occurrencesOf, startEventMinutesAgo } from "../../api/events";
 
 const IN_FOUR_DAYS = 4 * 24 * 60;
 type TicketType = { id: string; name: string; price_pence: number | null; capacity: number | null; counts_toward_capacity: boolean };
@@ -188,6 +188,32 @@ test.describe("Ticket types", () => {
   });
 });
 
+test.describe("Ticket types: recurring series", () => {
+  test("ticket types set for all dates of a series reach the series and every upcoming date, without sales windows", async ({
+    freshUser,
+    freshSeries,
+    pageAs,
+  }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const day = new Date(Date.now() + 7 * 24 * 60 * 60_000).toISOString().slice(0, 10);
+    const series = await freshSeries(manager, { label: "tickets series", startLocal: `${day}T18:00`, rule: "FREQ=WEEKLY;COUNT=3" });
+    const dates = await occurrencesOf(series.mediaEventId);
+    expect(dates).toHaveLength(3);
+    const detail = new EventPage(await pageAs(manager));
+    await detail.goto(dates[0]!.id);
+    const form = await detail.editSeries("all");
+    await form.addTicketType({ name: "Adult", price: "5", capacity: 20 });
+    await expect(form.root.getByTestId("ticket-types-series-note")).toBeVisible();
+    await expect(form.ticketType(0).getByTestId("ticket-types-sales-start")).toHaveCount(0);
+    await form.publish();
+    for (const id of [series.mediaEventId, ...dates.map((d) => d.id)]) {
+      await expect
+        .poll(async () => (await ticketTypesOf(id)).map((x) => [x.name, x.price_pence, x.capacity]))
+        .toEqual([["Adult", 500, 20]]);
+    }
+  });
+});
+
 test.describe("Ticket types: attendees and segments", () => {
   const contactEmails: string[] = [];
   test.afterEach(async () => {
@@ -289,5 +315,16 @@ test.describe("Ticket types: attendees and segments", () => {
     await list.page.getByTestId("mailing-filter-ticket-types-type").selectOption(child!.id);
     await expect(list.page.getByTestId("mailing-filter-ticket-types-chip")).toContainText("Child");
     await mailing.expectTotal(1);
+
+    // A saved segment shows the event and type names on its ticket-type chip.
+    const segment = await rpcAs<{ id: string }>(manager.email, "save_mailing_segment", {
+      p_id: null,
+      p_name: "Child tickets",
+      p_filter: { ticket_types: [child!.id] },
+    });
+    expect(segment.error).toBeNull();
+    await mailing.tab("segments").click();
+    await list.page.locator(`[data-testid="mailing-segment-row"][data-segment-id="${segment.data!.id}"]`).getByTestId("mailing-segment-edit").click();
+    await expect(mailing.segmentDialog().getByTestId("mailing-segment-filter-ticket-types-chip")).toContainText(`${event.title}: Child`);
   });
 });

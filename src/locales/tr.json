@@ -3451,8 +3451,11 @@
       "membersOnly": "Yalnızca üyeler (misafirlere ve takipçilere sunulmaz)",
       "full_one": "En çok {{count}} bilet türü ekleyebilirsiniz.",
       "full_other": "En çok {{count}} bilet türü ekleyebilirsiniz.",
-      "add": "Bilet türü ekle"
-    }
+      "add": "Bilet türü ekle",
+      "seriesNote": "Serinin yaklaşan her tarihi bu bilet türlerini alır. Satış başlangıcı ve bitişi tek bir tarihte ayarlanabilir (\"Bu etkinlik\"i düzenleyin)."
+    },
+    "someFailed_one": "Serinin {{count}} tarihi yeni bilet türlerini alamadı (örneğin kapasite orada ayrılmış yer sayısının altında kalıyor).",
+    "someFailed_other": "Serinin {{count}} tarihi yeni bilet türlerini alamadı (örneğin kapasite orada ayrılmış yer sayısının altında kalıyor)."
   },
   "groupCheckIn": {
     "title": "Bu kaydın girişini yap",
