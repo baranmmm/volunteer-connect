@@ -35,8 +35,10 @@ const b64 = (s: string) => base64urlDecode(s);
 function nodeKeyPair() {
   const ecdh = createECDH("prime256v1");
   ecdh.generateKeys();
+  // getPrivateKey() drops leading zero bytes (about 1 key in 256): a raw P-256 scalar is always 32 bytes.
+  const raw = ecdh.getPrivateKey();
   return {
-    privateKey: base64urlEncode(ecdh.getPrivateKey()),
+    privateKey: base64urlEncode(Buffer.concat([Buffer.alloc(32 - raw.length), raw])),
     publicKey: base64urlEncode(ecdh.getPublicKey()),
   };
 }
