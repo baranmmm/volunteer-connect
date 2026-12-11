@@ -84,7 +84,8 @@ function ScannerBody({ eventId }: { eventId: string }) {
         setScans((n) => n + 1);
         if (r.result === "checked_in") {
           navigator.vibrate?.(120);
-          await qc.invalidateQueries({ queryKey: ["attendee-list", eventId] });
+          // The table refreshes in the background: the next scan never waits for it.
+          void qc.invalidateQueries({ queryKey: ["attendee-list", eventId] });
         }
       } catch (e) {
         setResult(null);
@@ -182,7 +183,10 @@ function ScannerBody({ eventId }: { eventId: string }) {
         className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault();
-          void submit(typed, false).then(() => setTyped(""));
+          // Cleared at once, so a code typed while this one is checked is never wiped.
+          const code = typed;
+          setTyped("");
+          void submit(code, false);
         }}
       >
         <Label htmlFor="attendees-scan-code">{t("checkInScan.typeLabel")}</Label>
