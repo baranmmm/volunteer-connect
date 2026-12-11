@@ -14,7 +14,13 @@ import {
   type BrevoConfig,
   type SenderAddress,
 } from "./brevo.server";
-import { appOrigin, emailLink, isNoticeEmailType, noticeUnsubscribeLinks } from "./links.server";
+import {
+  appOrigin,
+  checkInQrUrl,
+  emailLink,
+  isNoticeEmailType,
+  noticeUnsubscribeLinks,
+} from "./links.server";
 import {
   isEmailTemplate,
   renderEmail,
@@ -200,6 +206,9 @@ async function prepare(
       links.guestConfirm = await emailLink("guest-confirm", registration.id, origin);
     // "Can't make it?": the signed cancel link, for guests and members (no sign-in needed).
     links.cancel = await emailLink("guest-cancel", registration.id, origin);
+    // The check-in QR code: confirmations and reminders (the template shows it only for a place at an in-person event).
+    if (row.template === "registration_confirmed" || row.template === "event_reminder")
+      links.checkInQr = await checkInQrUrl(registration.id, origin);
     // The online link: only in confirmations and reminders, only for someone who holds a place on a published
     // online event (the claim already skipped unconfirmed guests and inactive members).
     const onlineUrl =

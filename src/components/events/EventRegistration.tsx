@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { getEventQuestions } from "@/lib/event-questions.functions";
 import { getMyEventUpdates, keepMeInformed } from "@/lib/mailing-list.functions";
 import { AnswersDialog, MyAnswers } from "./MemberRegistrationQuestions";
+import { MyCheckInCode } from "./MyCheckInCode";
 
 const summaryKey = (id: string) => ["registration-summary", id];
 const listKey = (id: string) => ["registrations", id];
@@ -188,6 +189,11 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
           )}
         </p>
       )}
+      {!cancelledEvent &&
+        event.location_type !== "online" &&
+        (s.my_status === "registered" || s.my_status === "attended") && (
+          <MyCheckInCode eventId={event.id} title={event.title} />
+        )}
       {action.kind === "none" ? (
         <p
           data-testid="event-registration-unavailable"
