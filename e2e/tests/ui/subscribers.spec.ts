@@ -15,7 +15,7 @@ const subscriberEmail = () => `e2e-subscriber-${runId}-${randomUUID().slice(0, 8
 async function subscriber(email: string) {
   const { data, error } = await adminClient()
     .from("subscribers")
-    .select("id, full_name, branch_id, source, consent_at, confirmed_at, unsubscribed_at")
+    .select("id, full_name, source, consent_at, confirmed_at, unsubscribed_at, subscriber_branches(branch_id)")
     .eq("email", email)
     .maybeSingle();
   if (error) throw new Error(`read subscribers: ${error.message}`);
@@ -43,7 +43,7 @@ test.describe("Event updates subscribers", () => {
     const form = new SubscribeForm(page, section);
     await form.subscribe({ email, name: "E2E Subscriber", branchId: seed.branches.Medway });
     const pending = await subscriber(email);
-    expect(pending).toMatchObject({ source: "landing", branch_id: seed.branches.Medway, confirmed_at: null });
+    expect(pending).toMatchObject({ source: "landing", subscriber_branches: [{ branch_id: seed.branches.Medway }], confirmed_at: null });
 
     const confirmEmail = await waitForEmail({ template: "subscriber_confirm", to: email });
     const link = new SubscriberLinkPage(page);
@@ -69,6 +69,7 @@ test.describe("Event updates subscribers", () => {
     const after = await subscriber(email);
     expect(after?.unsubscribed_at).not.toBeNull();
     expect(after?.full_name).toBeNull();
+    expect(after?.subscriber_branches).toEqual([]); // branches, tags and history go with the unsubscribe
     const { data: row } = await adminClient().from("email_outbox").select("status").eq("id", queued.data.id).single();
     expect(row?.status).toBe("cancelled");
   });

@@ -409,11 +409,11 @@ describe("guest registrations", () => {
       await db.query("SELECT public.guest_confirm($1)", [a]);
       expect(
         await one(
-          "SELECT source, branch_id, confirmed_at IS NOT NULL AS confirmed FROM public.subscribers WHERE email='keen@example.test'",
+          "SELECT source, (SELECT array_agg(branch_id) FROM public.subscriber_branches WHERE subscriber_id = s.id) AS branches, confirmed_at IS NOT NULL AS confirmed FROM public.subscribers s WHERE email='keen@example.test'",
         ),
       ).toEqual({
         source: "event_registration",
-        branch_id: ids.b1,
+        branches: [ids.b1],
         confirmed: true,
       });
     }),
@@ -606,7 +606,7 @@ describe("subscribers and announcements", () => {
     tx(async () => {
       await service();
       const s = await val<{ subscriber_id: string; action: string }>(
-        "SELECT public.subscriber_signup('Sub@Example.test', 'Sam', $1, 'landing')",
+        "SELECT public.subscriber_signup('Sub@Example.test', 'Sam', $1::uuid, 'landing')",
         [ids.b1],
       );
       expect(s.action).toBe("confirm_sent");
@@ -615,7 +615,8 @@ describe("subscribers and announcements", () => {
       ]);
       expect(
         await val(
-          "SELECT public.subscriber_signup('sub@example.test', NULL, NULL, 'landing')->>'action'",
+          "SELECT public.subscriber_signup('sub@example.test', NULL, $1::uuid, 'landing')->>'action'",
+          [ids.b1],
         ),
       ).toBe("throttled");
       expect(await val("SELECT public.subscriber_confirm($1)->>'state'", [s.subscriber_id])).toBe(
@@ -623,7 +624,8 @@ describe("subscribers and announcements", () => {
       );
       expect(
         await val(
-          "SELECT public.subscriber_signup('sub@example.test', NULL, NULL, 'landing')->>'action'",
+          "SELECT public.subscriber_signup('sub@example.test', NULL, $1::uuid, 'landing')->>'action'",
+          [ids.b1],
         ),
       ).toBe("already");
       const e = await publicEvent();
@@ -659,7 +661,8 @@ describe("subscribers and announcements", () => {
       );
       expect(
         await val(
-          "SELECT public.subscriber_signup('sub@example.test', NULL, NULL, 'landing')->>'action'",
+          "SELECT public.subscriber_signup('sub@example.test', NULL, $1::uuid, 'landing')->>'action'",
+          [ids.b1],
         ),
       ).toBe("confirm_sent");
       expect(
@@ -730,7 +733,8 @@ describe("grants", () => {
           "SELECT public.public_landing_data()",
           "SELECT public.purge_guest_data()",
           "SELECT public.enqueue_event_reminders()",
-          "SELECT public.subscriber_signup('a@example.test', NULL, NULL, 'landing')",
+          "SELECT public.subscriber_signup('a@example.test', NULL, NULL::uuid, 'landing')",
+          "SELECT public.subscriber_signup('a@example.test', NULL, NULL::uuid[], 'landing')",
           "SELECT public.public_rate_hit('x', 60, 1)",
         ])
           await fails(sql, [], "permission denied");
