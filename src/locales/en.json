@@ -2330,12 +2330,6 @@
     "title": "Attendees",
     "counts": "{{seats}} places taken · {{waitlisted}} on the waitlist",
     "exportCsv": "Export CSV",
-    "filter": "Filter attendees",
-    "filters": {
-      "active": "Registered",
-      "waitlisted": "Waitlist",
-      "cancelled": "Cancelled"
-    },
     "empty": "Nobody here yet.",
     "columns": {
       "name": "Name",
@@ -2344,7 +2338,8 @@
       "phone": "Phone",
       "places": "Places",
       "status": "Status",
-      "checkedIn": "Checked in"
+      "checkedIn": "Checked in",
+      "registeredAt": "Registered"
     },
     "kind": {
       "member": "Member",
@@ -2361,9 +2356,6 @@
     "answeredCount_one": "{{count}} person answered",
     "answeredCount_other": "{{count}} people answered",
     "search": "Search by name, email or phone",
-    "answerFilter": "Filter by answer",
-    "anyAnswer": "Any answer",
-    "placesLabel": "Places:",
     "checkInShort": "Check in",
     "checkedIn": "Checked in",
     "undoCheckIn": "Undo check-in for {{name}}",
@@ -2402,7 +2394,43 @@
     "remindersHelp": "Sent 2 days before the event and on its morning, with the time, address, map link and \"Add to calendar\".",
     "remindersOn": "Reminder emails are on",
     "remindersOff": "Reminder emails are off",
-    "cancelledAt": "Cancelled {{time}}"
+    "cancelledAt": "Cancelled {{time}}",
+    "statusValues": {
+      "registered": "Registered",
+      "waitlisted": "Waitlist",
+      "cancelled": "Cancelled"
+    },
+    "checkInValues": {
+      "yes": "Checked in",
+      "no": "Not checked in",
+      "no_show": "No-show"
+    },
+    "noAnswer": "No answer",
+    "selectAll": "Select all shown",
+    "selectRow": "Select {{name}}",
+    "openRow": "Open the registration of {{name}}",
+    "filterColumn": "Filter {{column}}",
+    "containsLabel": "{{column}} contains",
+    "contains": "Contains…",
+    "clearFilter": "Clear this filter",
+    "filterBy": "Show only {{value}} for {{column}}",
+    "columnsButton": "Columns",
+    "showColumns": "Show columns",
+    "rowCount": "{{shown}} of {{total}}",
+    "removeFilter": "Remove the {{column}} filter",
+    "clearAll": "Clear all",
+    "selectedCount_one": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected",
+    "bulkCheckIn": "Check in",
+    "bulkNoShow": "Mark no-show",
+    "bulkExport": "Export selected",
+    "clearSelection": "Clear selection",
+    "answers": "Answers",
+    "history": "History",
+    "historyRegistered": "Registered {{time}}",
+    "historyWaitlist": "Number {{position}} on the waitlist",
+    "historyCheckedIn": "Checked in at {{time}}",
+    "historyNoShow": "Marked as a no-show"
   },
   "announce": {
     "button": "Announce to subscribers",

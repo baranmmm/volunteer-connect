@@ -12,21 +12,41 @@ export class AttendeesPage {
   readonly list = () => this.page.getByTestId("attendees-table");
   readonly empty = () => this.page.getByTestId("attendees-empty");
   readonly search = () => this.page.getByTestId("attendees-search");
-  readonly answerFilter = () => this.page.getByTestId("attendees-answer-filter");
-  readonly statusFilter = (filter: "active" | "waitlisted" | "cancelled") => this.page.getByTestId(`attendees-filter-${filter}`);
+  // Table: headers sort and filter; chips, row count, column picker, selection, side panel.
+  readonly header = (column: string) => this.page.locator(`[data-testid="attendees-header"][data-column="${column}"]`);
+  readonly sortButton = (column: string) => this.header(column).getByTestId("attendees-sort");
+  readonly filterButton = (column: string) => this.header(column).getByTestId("attendees-filter-button");
+  readonly filterPopover = () => this.page.getByTestId("attendees-filter-popover");
+  readonly filterOption = (value: string) => this.filterPopover().locator(`[data-testid="attendees-filter-option"][data-value="${value}"]`);
+  readonly filterContains = () => this.filterPopover().getByTestId("attendees-filter-contains");
+  readonly chips = () => this.page.getByTestId("attendees-filter-chip");
+  readonly chip = (column: string) => this.page.locator(`[data-testid="attendees-filter-chip"][data-column="${column}"]`);
+  readonly clearAll = () => this.page.getByTestId("attendees-filter-clear-all");
+  readonly rowCount = () => this.page.getByTestId("attendees-row-count");
+  readonly columnsButton = () => this.page.getByTestId("attendees-columns-button");
+  readonly columnToggle = (column: string) => this.page.locator(`[data-testid="attendees-column-toggle"][data-column="${column}"]`);
+  readonly selectAll = () => this.page.getByTestId("attendees-select-all");
+  readonly rowSelect = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-select");
+  readonly bulkBar = () => this.page.getByTestId("attendees-bulk-bar");
+  readonly bulkCheckIn = () => this.page.getByTestId("attendees-bulk-check-in");
+  readonly bulkNoShow = () => this.page.getByTestId("attendees-bulk-no-show");
+  readonly bulkExport = () => this.page.getByTestId("attendees-bulk-export");
+  readonly panel = () => this.page.getByTestId("attendees-panel");
+  readonly panelHistory = (kind: string) => this.panel().locator(`[data-testid="attendees-panel-history-item"][data-kind="${kind}"]`);
+  readonly panelAnswer = (questionId: string) => this.panel().locator(`[data-testid="attendees-panel-answer"][data-question-id="${questionId}"]`);
+  readonly summaryToggle = () => this.page.getByTestId("attendees-summary-toggle");
   readonly rows = () => this.page.getByTestId("attendees-row");
   readonly row = (registrationId: string) =>
     this.page.locator(`[data-testid="attendees-row"][data-registration-id="${registrationId}"]`);
   readonly checkIn = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-check-in");
   readonly noShow = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-no-show");
-  readonly answer = (registrationId: string, questionId: string) =>
-    this.row(registrationId).locator(`[data-testid="attendees-row-answer"][data-question-id="${questionId}"]`);
+  /** The answer cell of a row (the question's column). */
+  readonly answer = (registrationId: string, questionId: string) => this.row(registrationId).locator(`td[data-column="q:${questionId}"]`);
   readonly summaryCount = (questionId: string, value: string) =>
     this.page.locator(
       `[data-testid="attendees-summary-question"][data-question-id="${questionId}"] [data-testid="attendees-summary-count"][data-value="${value}"]`,
     );
   readonly exportCsv = () => this.page.getByTestId("attendees-export-csv");
-  readonly cancelledAt = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-cancelled-at");
   // Emails to attendees (organisers)
   readonly emailSettings = () => this.page.getByTestId("attendees-email-settings");
   readonly remindersSwitch = () => this.page.getByTestId("attendees-reminders-switch");
@@ -42,6 +62,30 @@ export class AttendeesPage {
     await this.page.goto(`/events/${eventId}/attendees`);
     await expect(this.root().or(this.error())).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
   }
+  /** Ticks these values in a column's filter (status, checked_in, places or `q:<question id>`), then closes it. */
+  async filterBy(column: string, values: string[]) {
+    await this.revealColumn(column);
+    await this.filterButton(column).click();
+    for (const v of values) await this.filterOption(v).click();
+    await this.page.keyboard.press("Escape");
+    await expect(this.filterPopover()).toBeHidden();
+  }
+  /**
+   * Scrolls the table so a column's header sits clear of the sticky Name column (a narrow phone screen scrolls
+   * columns under it; Playwright's own scrolling does not know about sticky cells).
+   */
+  async revealColumn(column: string) {
+    await this.header(column).evaluate((el) => el.scrollIntoView({ block: "nearest", inline: "center" }));
+  }
+  /** Opens the answer summary (collapsed by default). */
+  async openSummary() {
+    if ((await this.summaryToggle().getAttribute("data-state")) !== "open") await this.summaryToggle().click();
+  }
+  /** Opens a registration's side panel by clicking its name cell. */
+  async openRow(registrationId: string) {
+    await this.row(registrationId).locator('td[data-column="name"]').click();
+    await expect(this.panel()).toBeVisible();
+  }
   /** Shares the list with a volunteer or trustee found by name. */
   async shareWith(user: { id: string; fullName: string }) {
     await this.shareSearch().fill(user.fullName);
@@ -49,9 +93,9 @@ export class AttendeesPage {
     await expect(this.share(user.id)).toBeVisible();
   }
   /** The downloaded CSV as text. */
-  async downloadCsv() {
+  async downloadCsv(button = this.exportCsv()) {
     const download = this.page.waitForEvent("download");
-    await this.exportCsv().click();
+    await button.click();
     const file = await download;
     const stream = await file.createReadStream();
     const chunks: Buffer[] = [];
