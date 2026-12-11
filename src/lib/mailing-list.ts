@@ -24,6 +24,8 @@ export type MailingFilter = {
   attended_since?: string | undefined;
   branches_any?: string[] | undefined;
   answers?: AnswerCondition[] | undefined;
+  /** Booked any of these ticket types (20270106090000_ticket_types.sql). */
+  ticket_types?: string[] | undefined;
 };
 
 export type MailingRef = { id: string; name: string };
@@ -85,6 +87,7 @@ export function cleanFilter(f: MailingFilter): MailingFilter {
     "attended_events",
     "registered_events",
     "branches_any",
+    "ticket_types",
   ] as const) {
     const list = f[key];
     if (list && list.length) (out as Record<string, unknown>)[key] = [...new Set(list as string[])];

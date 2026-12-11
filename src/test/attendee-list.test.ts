@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  arrivedOf,
   attendeeCounts,
   offersAttendeeList,
+  partlyArrived,
+  ticketSummary,
   OTHER_ANSWER,
   questionSummary,
   type AttendeeRow,
@@ -9,7 +12,10 @@ import {
 import type { EventQuestion } from "@/lib/event-questions";
 import {
   NO_ANSWER,
+  allColumns,
+  attendeePeopleCsv,
   attendeeRowsCsv,
+  cellText,
   filterValues,
   nextSort,
   questionColumn,
@@ -58,6 +64,9 @@ const row = (over: Partial<AttendeeRow>): AttendeeRow => ({
   checked_in_by_name: null,
   waitlist_position: null,
   answers: {},
+  tickets: [],
+  people: [],
+  arrived_places: null,
   ...over,
 });
 const ada = row({
@@ -183,11 +192,90 @@ describe("attendee list", () => {
     expect(csv.startsWith("\uFEFF")).toBe(true);
     const lines = csv.slice(1).split("\r\n");
     expect(lines[0]).toBe(
-      '"name","type","email","phone","places","status","checked_in","registered_at","cancelled_at","Meal","Sessions","Photos","Org"',
+      '"name","type","email","phone","places","status","checked_in","arrived_places","registered_at","cancelled_at","Meal","Sessions","Photos","Org"',
     );
     expect(lines[1]).toContain('"Veg","AM, PM","Yes","\'=cmd"');
     expect(lines[2]).toContain('"Fish","","No",""');
     expect(lines).toHaveLength(4); // header, two rows, final CRLF
+  });
+
+  it("tickets: a column for events with types, a filter by type, counts per type and arrivals", () => {
+    const ADULT = "20000000-0000-4000-8000-0000000000a1",
+      CHILD = "20000000-0000-4000-8000-0000000000c1";
+    const line = (id: string, name: string, quantity: number) => ({
+      ticket_type_id: id,
+      name,
+      price_pence: null,
+      quantity,
+    });
+    const person = (id: string, name: string, type: string, arrived: boolean) => ({
+      id,
+      position: 1,
+      full_name: name,
+      ticket_type_id: type,
+      answers: { [meal.id]: "Veg" },
+      arrived_at: arrived ? "2026-12-10T18:05:00Z" : null,
+    });
+    const family = row({
+      full_name: "Family",
+      places: 3,
+      status: "attended",
+      arrived_places: 2,
+      tickets: [line(ADULT, "Adult", 2), line(CHILD, "Child", 1)],
+      people: [
+        person("30000000-0000-4000-8000-000000000001", "Mum", ADULT, true),
+        person("30000000-0000-4000-8000-000000000002", "Dad", ADULT, false),
+        person("30000000-0000-4000-8000-000000000003", "Kid", CHILD, true),
+      ],
+    });
+    const single = row({
+      full_name: "Solo",
+      status: "attended",
+      tickets: [line(ADULT, "Adult", 1)],
+    });
+    const types = [
+      { id: ADULT, name: "Adult" },
+      { id: CHILD, name: "Child" },
+    ];
+    expect(allColumns(questions)).not.toContain("tickets");
+    expect(allColumns(questions, true)).toContain("tickets");
+    expect(cellText(family, "tickets", questions, words)).toBe("2 × Adult, 1 × Child");
+    expect(filterValues("tickets", questions, [single, family])).toEqual([ADULT, CHILD]);
+    const childOnly = tableRows(
+      [single, family],
+      questions,
+      { search: "", filters: { tickets: { kind: "values", values: [CHILD] } }, sort: null },
+      words,
+    );
+    expect(childOnly.map((r) => r.full_name)).toEqual(["Family"]);
+    // The global search finds a named person.
+    expect(
+      tableRows([single, family], questions, { search: "kid", filters: {}, sort: null }, words),
+    ).toEqual([family]);
+    expect(arrivedOf(family)).toBe(2);
+    expect(partlyArrived(family)).toBe(true);
+    expect(arrivedOf(single)).toBe(1);
+    expect(attendeeCounts([family, single]).checkedIn).toBe(3);
+    expect(ticketSummary(types, [family, single])).toEqual([
+      { id: ADULT, booked: 3, arrived: 2 },
+      { id: CHILD, booked: 1, arrived: 1 },
+    ]);
+    const csv = attendeeRowsCsv([], [family], { yes: "Yes", no: "No" }, types)
+      .slice(1)
+      .split("\r\n");
+    expect(csv[0]).toContain(
+      '"arrived_places","registered_at","cancelled_at","ticket: Adult","ticket: Child"',
+    );
+    expect(csv[1]).toContain('"2","2026-12-01T10:00:00Z","","2","1"');
+    const people = attendeePeopleCsv([meal], [family], { yes: "Yes", no: "No" })
+      .slice(1)
+      .split("\r\n");
+    expect(people[0]).toBe(
+      '"name","ticket","booked_by","email","phone","status","arrived_at","Meal"',
+    );
+    expect(people[1]).toBe('"Mum","Adult","Family","","","attended","2026-12-10T18:05:00Z","Veg"');
+    expect(people[2]).toContain('"Dad","Adult","Family"');
+    expect(people).toHaveLength(5);
   });
 
   it("offers the list link to the likely organiser only", () => {

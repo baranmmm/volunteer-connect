@@ -16,9 +16,16 @@ import {
 import { getEvent } from "@/lib/events.functions";
 import { getAttendeeList } from "@/lib/attendee-list.functions";
 import { setAttendeeCheckIn } from "@/lib/event-managers.functions";
-import { attendeeCounts, questionSummary, seated, type AttendeeRow } from "@/lib/attendee-list";
+import {
+  attendeeCounts,
+  questionSummary,
+  seated,
+  ticketSummary,
+  type AttendeeRow,
+} from "@/lib/attendee-list";
 import {
   allColumns,
+  attendeePeopleCsv,
   attendeeRowsCsv,
   columnsStorageKey,
   isActive,
@@ -90,9 +97,14 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
     [busy, setBusy] = useState<string | null>(null),
     [error, setError] = useState("");
   const data = list.data;
-  const questions = useMemo(() => (data?.questions ?? []) as EventQuestion[], [data]);
+  // Booking questions are table columns; per-person questions are answered per named person (panel, people CSV).
+  const allQuestions = useMemo(() => (data?.questions ?? []) as EventQuestion[], [data]);
+  const questions = useMemo(() => allQuestions.filter((q) => !q.per_person), [allQuestions]);
+  const personQuestions = useMemo(() => allQuestions.filter((q) => q.per_person), [allQuestions]);
+  const ticketTypes = useMemo(() => data?.ticket_types ?? [], [data]);
+  const withTickets = ticketTypes.length > 0;
   const all = useMemo(() => (data?.attendees ?? []) as AttendeeRow[], [data]);
-  const { columnLabel, valueLabel } = useColumnLabels(questions);
+  const { columnLabel, valueLabel } = useColumnLabels(questions, ticketTypes);
 
   // Hidden columns, remembered per person and event.
   const storageKey = session?.user.id ? columnsStorageKey(session.user.id, eventId) : null;
@@ -142,7 +154,8 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
 
   const counts = attendeeCounts(all);
   const organiser = data.access === "organiser";
-  const columns = allColumns(questions).filter((c) => !hidden.includes(c));
+  const columns = allColumns(questions, withTickets).filter((c) => !hidden.includes(c));
+  const hasPeople = all.some((a) => a.people.length > 0);
   const chips = (Object.entries(filters) as [ColumnId, ColumnFilter | undefined][]).filter(
     (e): e is [ColumnId, ColumnFilter] => isActive(e[1]),
   );
@@ -199,10 +212,11 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
       setBusy(null);
     }
   }
-  function download(rowsToExport: AttendeeRow[], suffix: string) {
-    const blob = new Blob([attendeeRowsCsv(questions, rowsToExport, words)], {
-      type: "text/csv;charset=utf-8",
-    });
+  function download(rowsToExport: AttendeeRow[], suffix: string, people = false) {
+    const text = people
+      ? attendeePeopleCsv(personQuestions, rowsToExport, words)
+      : attendeeRowsCsv(questions, rowsToExport, words, ticketTypes);
+    const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
     const href = URL.createObjectURL(blob),
       link = document.createElement("a");
     link.href = href;
@@ -242,6 +256,53 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
         <div className="max-w-4xl">
           <AttendeeEmailSettings eventId={eventId} />
         </div>
+      )}
+
+      {withTickets && (
+        <section
+          data-testid="attendees-ticket-summary"
+          aria-labelledby="attendees-ticket-summary-title"
+          className="max-w-4xl space-y-2 rounded-lg border p-3"
+        >
+          <h2 id="attendees-ticket-summary-title" className="font-semibold">
+            {t("attendees.ticketSummary")}
+          </h2>
+          <ul className="grid gap-1 sm:grid-cols-2">
+            {ticketSummary(ticketTypes, all).map((x) => {
+              const type = ticketTypes.find((y) => y.id === x.id)!;
+              return (
+                <li key={x.id}>
+                  <button
+                    type="button"
+                    data-testid="attendees-summary-ticket"
+                    data-ticket-type-id={x.id}
+                    data-booked={x.booked}
+                    data-arrived={x.arrived}
+                    className="flex min-h-11 w-full items-center justify-between gap-3 rounded px-2 text-left text-sm hover:bg-muted"
+                    aria-label={t("attendees.filterBy", {
+                      value: type.name,
+                      column: columnLabel("tickets"),
+                    })}
+                    onClick={() => setFilter("tickets", { kind: "values", values: [x.id] })}
+                  >
+                    <span className="min-w-0 break-words font-medium">
+                      {type.name}
+                      {type.archived && (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          {t("attendees.removedTicketType")}
+                        </span>
+                      )}
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {t("attendees.ticketCounts", { booked: x.booked, arrived: x.arrived })}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {questions.length > 0 && (
@@ -327,7 +388,7 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
               <DropdownMenuContent align="end" className="max-h-80 overflow-auto">
                 <DropdownMenuLabel>{t("attendees.showColumns")}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {allColumns(questions)
+                {allColumns(questions, withTickets)
                   .filter((c) => c !== "name")
                   .map((c) => (
                     <DropdownMenuCheckboxItem
@@ -354,6 +415,18 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
               >
                 <Download aria-hidden />
                 {t("attendees.exportCsv")}
+              </Button>
+            )}
+            {organiser && hasPeople && (
+              <Button
+                data-testid="attendees-export-people-csv"
+                variant="outline"
+                className="h-11"
+                disabled={!rows.some((a) => a.people.length)}
+                onClick={() => download(rows, "-people", true)}
+              >
+                <Download aria-hidden />
+                {t("attendees.exportPeopleCsv")}
               </Button>
             )}
           </div>
@@ -498,6 +571,7 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
             allRows={all}
             columns={columns}
             questions={questions}
+            ticketTypes={ticketTypes}
             words={words}
             sort={sort}
             onSort={(col) => setSort((s) => nextSort(s, col))}
@@ -514,7 +588,14 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
         )}
       </section>
 
-      <AttendeePanel attendee={open} questions={questions} onClose={() => setOpenId(null)} />
+      <AttendeePanel
+        attendee={open}
+        questions={questions}
+        personQuestions={personQuestions}
+        checkInOpen={data.check_in_open}
+        onCheckedIn={() => void refresh()}
+        onClose={() => setOpenId(null)}
+      />
 
       {data.can_share && (
         <div className="max-w-4xl">

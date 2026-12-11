@@ -97,7 +97,7 @@ test.describe("Event registrations", () => {
     expect(csv.name).toBe(`attendees-${event.id}.csv`);
     expect(csv.text.startsWith("\uFEFF")).toBe(true);
     const lines = csv.text.trim().split("\r\n");
-    expect(lines[0]).toBe(`"name","type","email","phone","places","status","checked_in","registered_at","cancelled_at"`);
+    expect(lines[0]).toBe(`"name","type","email","phone","places","status","checked_in","arrived_places","registered_at","cancelled_at"`);
     expect(lines).toHaveLength(3);
     expect(csv.text).toContain(`"${a!.email}"`);
     expect(csv.text).toContain(`"no_show"`);

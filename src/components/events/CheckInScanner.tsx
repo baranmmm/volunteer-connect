@@ -2,13 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, CircleCheck, CircleX, ScanLine } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, ScanLine, Users } from "lucide-react";
 import { scanCheckIn, type ScanResult } from "@/lib/event-managers.functions";
 import { extractCheckInCode } from "@/lib/check-in-qr";
 import { formatDate, translateError } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TicketLinesText } from "./TicketPicker";
+import { GroupCheckIn } from "./GroupCheckIn";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -171,7 +173,27 @@ function ScannerBody({ eventId }: { eventId: string }) {
       </div>
 
       <div aria-live="polite" aria-atomic="true">
-        {result && <ResultCard result={result} scan={scans} />}
+        {result && (
+          <ResultCard
+            key={scans}
+            result={result}
+            scan={scans}
+            onGroupDone={(arrived) => {
+              navigator.vibrate?.(120);
+              void qc.invalidateQueries({ queryKey: ["attendee-list", eventId] });
+              if (result.result === "group")
+                setResult({
+                  result: "checked_in",
+                  name: result.name,
+                  places: result.places,
+                  checkedInAt: null,
+                  checkedInBy: null,
+                  tickets: result.tickets,
+                  arrived,
+                });
+            }}
+          />
+        )}
         {error && (
           <p data-testid="attendees-scan-error" role="alert" className="text-sm text-destructive">
             {error}
@@ -213,20 +235,32 @@ function ScannerBody({ eventId }: { eventId: string }) {
   );
 }
 
-function ResultCard({ result, scan }: { result: ScanResult; scan: number }) {
+function ResultCard({
+  result,
+  scan,
+  onGroupDone,
+}: {
+  result: ScanResult;
+  scan: number;
+  onGroupDone: (arrived: number) => void;
+}) {
   const { t } = useTranslation();
   const tone =
-    result.result === "checked_in"
-      ? "border-emerald-600 bg-emerald-600/10"
-      : result.result === "already"
-        ? "border-amber-500 bg-amber-500/10"
-        : "border-destructive bg-destructive/10";
+    result.result === "group"
+      ? "border-primary bg-primary/5"
+      : result.result === "checked_in"
+        ? "border-emerald-600 bg-emerald-600/10"
+        : result.result === "already"
+          ? "border-amber-500 bg-amber-500/10"
+          : "border-destructive bg-destructive/10";
   const Icon =
-    result.result === "checked_in"
-      ? CircleCheck
-      : result.result === "already"
-        ? CircleAlert
-        : CircleX;
+    result.result === "group"
+      ? Users
+      : result.result === "checked_in"
+        ? CircleCheck
+        : result.result === "already"
+          ? CircleAlert
+          : CircleX;
   return (
     <div
       data-testid="attendees-scan-result"
@@ -244,7 +278,23 @@ function ResultCard({ result, scan }: { result: ScanResult; scan: number }) {
           </p>
         )}
         {result.result !== "not_found" && result.places > 1 && (
-          <p className="text-sm">{t("checkInScan.places", { count: result.places })}</p>
+          <p className="text-sm" data-testid="attendees-scan-result-places">
+            {result.result === "checked_in" && result.arrived !== undefined
+              ? t("groupCheckIn.status", { arrived: result.arrived, places: result.places })
+              : t("checkInScan.places", { count: result.places })}
+          </p>
+        )}
+        {result.result !== "not_found" && (
+          <TicketLinesText lines={result.tickets} testId="attendees-scan-result-tickets" />
+        )}
+        {result.result === "group" && (
+          <GroupCheckIn
+            registrationId={result.registrationId}
+            places={result.places}
+            arrived={result.arrived}
+            people={result.people}
+            onDone={onGroupDone}
+          />
         )}
         {result.result === "already" && result.checkedInAt && (
           <p className="text-sm text-muted-foreground">

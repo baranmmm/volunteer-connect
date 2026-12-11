@@ -22,6 +22,12 @@ async function statusOf(id: string) {
   return data.status as string;
 }
 
+async function arrivedOf(id: string) {
+  const { data, error } = await adminClient().from("event_registrations").select("arrived_places").eq("id", id).single();
+  if (error) throw new Error(`read registration: ${error.message}`);
+  return data.arrived_places as number | null;
+}
+
 test.describe("QR check-in", () => {
   test("codes in the guest's email, on their manage page and on the member's event page; from 2 hours before the start a shared volunteer scans them (checked in, already checked in, not found) or checks someone in from the table", async ({ page, freshUser, freshEvent, pageAs }) => {
     test.setTimeout(120_000);
@@ -95,10 +101,25 @@ test.describe("QR check-in", () => {
     result = await list.scanCode(memberCode);
     await expect(result).toHaveAttribute("data-result", "already");
 
+    // A booking of two places: the scan asks how many arrived (default all); one now, the other later with the same code.
     result = await list.scanCode(` ${guestCode} `);
-    await expect(result).toHaveAttribute("data-result", "checked_in");
+    await expect(result).toHaveAttribute("data-result", "group");
     await expect(result.getByTestId("attendees-scan-result-name")).toHaveText(`E2E QR Guest ${runId}`);
+    await expect(result.getByTestId("group-check-in-count")).toHaveValue("2");
+    await result.getByTestId("group-check-in-count").selectOption("1");
+    await result.getByTestId("group-check-in-submit").click();
+    await expect(result).toHaveAttribute("data-result", "checked_in");
+    await expect(result.getByTestId("attendees-scan-result-places")).toContainText("1");
     expect(await statusOf(guest.registrationId)).toBe("attended");
+    expect(await arrivedOf(guest.registrationId)).toBe(1);
+    result = await list.scanCode(guestCode);
+    await expect(result).toHaveAttribute("data-result", "group");
+    await expect(result.getByTestId("group-check-in")).toHaveAttribute("data-arrived", "1");
+    await result.getByTestId("group-check-in-submit").click();
+    await expect(result).toHaveAttribute("data-result", "checked_in");
+    expect(await arrivedOf(guest.registrationId)).toBe(2);
+    result = await list.scanCode(guestCode);
+    await expect(result).toHaveAttribute("data-result", "already");
 
     result = await list.scanCode(leaverCode);
     await expect(result).toHaveAttribute("data-result", "not_found");

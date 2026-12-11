@@ -242,11 +242,17 @@ export async function deleteLeftoverTestEvents(freshUserIds: string[]): Promise<
  */
 export async function addConfirmedGuest(
   eventId: string,
-  guest: { name: string; email: string; phone?: string; places?: number; answers?: Record<string, unknown> },
+  guest: {
+    name: string; email: string; phone?: string; places?: number; answers?: Record<string, unknown>;
+    /** Ticket types ({type id: quantity}) and named people, for events with them. */
+    tickets?: Record<string, number>; people?: { name: string; ticket_type_id: string | null; answers?: Record<string, unknown> }[];
+  },
 ) {
   const reg = await adminClient().rpc("guest_register", {
     p_event: eventId, p_name: guest.name, p_email: guest.email, p_phone: guest.phone ?? "", p_places: guest.places ?? 1, p_keep_informed: false,
     ...(guest.answers ? { p_answers: guest.answers } : {}),
+    ...(guest.tickets ? { p_tickets: guest.tickets } : {}),
+    ...(guest.people ? { p_people: guest.people.map((p) => ({ answers: {}, ...p })) } : {}),
   });
   if (reg.error) throw new Error(`guest_register: ${reg.error.message}`);
   const id = (reg.data as { registration_id: string | null }).registration_id;

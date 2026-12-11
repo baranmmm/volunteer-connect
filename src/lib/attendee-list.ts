@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { questionSchema, type EventQuestion } from "./event-questions";
+import { bookingPersonSchema, ticketLineSchema, ticketTypeSchema } from "./tickets";
 
 /**
  * The attendees page (/events/$id/attendees): get_event_attendee_list (20261231090000). Organisers (a branch event's
@@ -22,6 +23,11 @@ export const attendeeRowSchema = z.object({
   checked_in_by_name: z.string().nullable(),
   waitlist_position: z.number().int().nullable(),
   answers: z.record(z.string(), z.unknown()),
+  /** Ticket lines and named people (20270106090000_ticket_types.sql); empty for events without them. */
+  tickets: z.array(ticketLineSchema).default([]),
+  people: z.array(bookingPersonSchema).default([]),
+  /** Group check-in: how many of the places arrived (null until checked in). */
+  arrived_places: z.number().int().nullable().default(null),
 });
 export type AttendeeRow = z.infer<typeof attendeeRowSchema>;
 export const attendeeListSchema = z.object({
@@ -32,6 +38,8 @@ export const attendeeListSchema = z.object({
   /** Check-in opens 2 hours before the start; no-shows wait for the start (20270105090000). */
   check_in_open: z.boolean(),
   event_started: z.boolean(),
+  collect_names: z.boolean().default(false),
+  ticket_types: z.array(ticketTypeSchema).default([]),
   questions: z.array(questionSchema),
   attendees: z.array(attendeeRowSchema),
 });
@@ -91,13 +99,38 @@ export function questionSummary(q: EventQuestion, rows: AttendeeRow[]): Question
   };
 }
 
+/** How many of a checked-in booking's places arrived (all of them for check-ins before group check-in). */
+export const arrivedOf = (r: AttendeeRow) =>
+  r.status === "attended" ? (r.arrived_places ?? r.places) : 0;
+/** Checked in, but not every place has arrived yet ("3 of 4"). */
+export const partlyArrived = (r: AttendeeRow) => r.status === "attended" && arrivedOf(r) < r.places;
+
+/** Per ticket type, over the people holding a place: places booked and places arrived. */
+export function ticketSummary(types: { id: string }[], rows: AttendeeRow[]) {
+  return types.map((type) => {
+    let booked = 0,
+      arrived = 0;
+    for (const r of rows) {
+      if (!seated(r.status)) continue;
+      const n = r.tickets.find((x) => x.ticket_type_id === type.id)?.quantity ?? 0;
+      booked += n;
+      if (r.status !== "attended" || !n) continue;
+      // Named people tell exactly who arrived; otherwise a full check-in counts every ticket.
+      if (r.people.length)
+        arrived += r.people.filter((p) => p.ticket_type_id === type.id && p.arrived_at).length;
+      else if (arrivedOf(r) >= r.places) arrived += n;
+    }
+    return { id: type.id, booked, arrived };
+  });
+}
+
 export function attendeeCounts(rows: AttendeeRow[]) {
   let seats = 0,
     waitlisted = 0,
     checkedIn = 0;
   for (const r of rows) {
     if (seated(r.status)) seats += r.places;
-    if (r.status === "attended") checkedIn += r.places;
+    if (r.status === "attended") checkedIn += arrivedOf(r);
     if (r.status === "waitlisted") waitlisted += 1;
   }
   return { seats, waitlisted, checkedIn };

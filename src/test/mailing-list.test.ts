@@ -44,6 +44,10 @@ describe("mailing list filters", () => {
       ],
     });
     expect(cleanFilter({})).toEqual({});
+    // Ticket types: duplicates dropped, an empty list left out.
+    const type = "00000000-0000-4000-8000-0000000000a1";
+    expect(cleanFilter({ ticket_types: [type, type] })).toEqual({ ticket_types: [type] });
+    expect(cleanFilter({ ticket_types: [] })).toEqual({});
     expect(filterConditionCount({ tags_any: [A], min_attended: 2, joined_after: "" })).toBe(2);
   });
 
