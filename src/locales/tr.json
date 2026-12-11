@@ -860,7 +860,7 @@
       "closed": "Bu etkinlik için kayıt açık değil.",
       "ended": "Bu etkinlik sona erdi.",
       "started": "Bu etkinlik zaten başladı.",
-      "notStarted": "Katılım, etkinlik başladıktan sonra kaydedilebilir.",
+      "notStarted": "Katılım, etkinlik başlamadan 2 saat önce kaydedilebilir; gelmeyenler ise etkinlik başladıktan sonra.",
       "notFound": "Kayıt bulunamadı.",
       "invalidAttendance": "Bu kayıt işaretlenemez."
     },
@@ -2346,7 +2346,7 @@
       "guest": "Misafir"
     },
     "checkIn": "Giriş yaptı: {{name}}",
-    "checkInAfterStart": "Başladıktan sonra",
+    "checkInAfterStart": "Giriş, başlangıçtan 2 saat önce açılır.",
     "pageTitle": "Katılımcı listesi",
     "countsFull": "{{seats}} yer dolu · {{checkedIn}} kişi giriş yaptı · bekleme listesinde {{waitlisted}} kişi",
     "sharedBanner": "Bir Şube Yöneticisi, etkinliği yürütmeye yardım etmeniz için bu listeyi sizinle paylaştı. Listeyi {{date}} tarihine kadar görebilir ve katılımcıların girişini işaretleyebilirsiniz.",

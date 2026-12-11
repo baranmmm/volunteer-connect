@@ -444,16 +444,18 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
                   <UserCheck aria-hidden />
                   {t("attendees.bulkCheckIn")}
                 </Button>
-                <Button
-                  data-testid="attendees-bulk-no-show"
-                  variant="outline"
-                  className="h-11"
-                  disabled={busy === "bulk"}
-                  onClick={() => void markSelected("no_show")}
-                >
-                  <UserX aria-hidden />
-                  {t("attendees.bulkNoShow")}
-                </Button>
+                {data.event_started && (
+                  <Button
+                    data-testid="attendees-bulk-no-show"
+                    variant="outline"
+                    className="h-11"
+                    disabled={busy === "bulk"}
+                    onClick={() => void markSelected("no_show")}
+                  >
+                    <UserX aria-hidden />
+                    {t("attendees.bulkNoShow")}
+                  </Button>
+                )}
               </>
             )}
             {organiser && (
@@ -504,6 +506,7 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
             selected={selected}
             onSelect={select}
             checkInOpen={data.check_in_open}
+            started={data.event_started}
             busy={busy}
             onMark={(a, next) => void mark(a, next)}
             onOpen={(a) => setOpenId(a.registration_id)}

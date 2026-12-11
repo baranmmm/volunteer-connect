@@ -14,6 +14,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+/** A check-in code drawn as a QR code (the SVG is drawn locally from the server's signed code; no user text). */
+export function CheckInQrImage({ code, testId }: { code: string; testId: string }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      data-testid={testId}
+      data-code={code}
+      role="img"
+      aria-label={t("checkInQr.alt")}
+      className="mx-auto w-full max-w-64 rounded-md bg-white p-2 [&_svg]:h-auto [&_svg]:w-full"
+      dangerouslySetInnerHTML={{ __html: checkInQrSvg(code) }}
+    />
+  );
+}
+
 /** "Show my QR code": the member's check-in code for an in-person event they hold a place at. */
 export function MyCheckInCode({ eventId, title }: { eventId: string; title: string }) {
   const { t } = useTranslation();
@@ -46,15 +61,7 @@ export function MyCheckInCode({ eventId, title }: { eventId: string; title: stri
           </DialogHeader>
           {value ? (
             <div className="space-y-3">
-              <div
-                data-testid="event-check-in-qr"
-                data-code={value}
-                role="img"
-                aria-label={t("checkInQr.alt")}
-                className="mx-auto w-full max-w-64 rounded-md bg-white p-2 [&_svg]:h-auto [&_svg]:w-full"
-                // The SVG is drawn locally from the server's signed code (no user text inside).
-                dangerouslySetInnerHTML={{ __html: checkInQrSvg(value) }}
-              />
+              <CheckInQrImage code={value} testId="event-check-in-qr" />
               <p className="text-center text-sm text-muted-foreground">
                 {t(code.data?.status === "attended" ? "checkInQr.checkedIn" : "checkInQr.hint")}
               </p>

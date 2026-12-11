@@ -5,6 +5,7 @@ import { checkInQrGif, checkInQrSvg, extractCheckInCode } from "@/lib/check-in-q
 import {
   checkInQrUrl,
   checkInToken,
+  signLinkToken,
   verifyCheckInToken,
   verifyLinkToken,
 } from "@/lib/email/links.server";
@@ -30,6 +31,10 @@ describe("check-in codes", () => {
     expect(await verifyCheckInToken(code)).toBe(REG);
     // Not usable as an email link, and an email link is not a check-in code.
     expect(await verifyLinkToken("guest-cancel", code)).toBeNull();
+    expect(await verifyLinkToken("guest-confirm", code)).toBeNull();
+    const cancel = await signLinkToken("guest-cancel", REG);
+    expect(await verifyLinkToken("guest-cancel", cancel)).toBe(REG);
+    expect(await verifyCheckInToken(cancel)).toBeNull();
     expect(await verifyCheckInToken(`${REG}.${"A".repeat(32)}`)).toBeNull();
     expect(await verifyCheckInToken(null)).toBeNull();
     expect(await checkInQrUrl(REG, "https://hub.example.org")).toBe(

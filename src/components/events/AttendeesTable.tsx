@@ -38,6 +38,8 @@ type Props = {
   selected: Set<string>;
   onSelect: (ids: string[], on: boolean) => void;
   checkInOpen: boolean;
+  /** No-shows only once the event has started (check-in opens 2 hours earlier). */
+  started: boolean;
   busy: string | null;
   onMark: (a: AttendeeRow, next: "attended" | "no_show" | "registered") => void;
   onOpen: (a: AttendeeRow) => void;
@@ -74,7 +76,7 @@ export function AttendeesTable(p: Props) {
         return <span data-testid="attendees-row-places">{a.places}</span>;
       case "checked_in":
         if (p.checkInOpen && seated(a.status))
-          return <CheckInButtons a={a} busy={p.busy} onMark={p.onMark} />;
+          return <CheckInButtons a={a} busy={p.busy} onMark={p.onMark} noShow={p.started} />;
         return seated(a.status) ? t(`attendees.checkInValues.${checkInOf(a)}`) : "";
       default:
         return cellText(a, col, p.questions, p.words);
@@ -221,10 +223,12 @@ function CheckInButtons({
   a,
   busy,
   onMark,
+  noShow,
 }: {
   a: AttendeeRow;
   busy: string | null;
   onMark: Props["onMark"];
+  noShow: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -246,18 +250,20 @@ function CheckInButtons({
           {t(a.status === "attended" ? "attendees.checkedIn" : "attendees.checkInShort")}
         </span>
       </Button>
-      <Button
-        data-testid="attendees-row-no-show"
-        aria-pressed={a.status === "no_show"}
-        variant={a.status === "no_show" ? "secondary" : "ghost"}
-        size="sm"
-        className="h-11 min-w-11 px-3"
-        disabled={busy === a.registration_id || busy === "bulk"}
-        aria-label={t("attendees.noShow", { name: a.full_name ?? "" })}
-        onClick={() => onMark(a, a.status === "no_show" ? "registered" : "no_show")}
-      >
-        <UserX aria-hidden />
-      </Button>
+      {(noShow || a.status === "no_show") && (
+        <Button
+          data-testid="attendees-row-no-show"
+          aria-pressed={a.status === "no_show"}
+          variant={a.status === "no_show" ? "secondary" : "ghost"}
+          size="sm"
+          className="h-11 min-w-11 px-3"
+          disabled={busy === a.registration_id || busy === "bulk"}
+          aria-label={t("attendees.noShow", { name: a.full_name ?? "" })}
+          onClick={() => onMark(a, a.status === "no_show" ? "registered" : "no_show")}
+        >
+          <UserX aria-hidden />
+        </Button>
+      )}
     </div>
   );
 }
