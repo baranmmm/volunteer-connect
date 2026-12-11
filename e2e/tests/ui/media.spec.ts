@@ -345,6 +345,94 @@ test.describe("Media", () => {
     await expect(volunteer.getByTestId("media-slideshow-counter")).toHaveText("1 / 1");
   });
 
+  test("lightbox: a single tap hides and shows the controls; double click, swipe and Esc behave; controls stay reachable", async ({ freshBranch, freshUser, pageAs }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "mouse and keyboard (phones: the landscape test below)");
+    const { branch, bm, vol } = await people(freshBranch, freshUser, "immersive");
+    const album = await createAlbumAs(bm.email, branch, "Meet-ups");
+    const ids: string[] = [];
+    for (let i = 0; i < 2; i++) ids.push(await addLibraryPhotoAs(bm.email, branch, { album_id: album }, await photo()));
+    const page = await pageAs(vol);
+    await openMedia(page, `?album=${album}`);
+    await page.locator(`[data-testid="media-masonry-photo"][data-photo-id="${ids[0]}"]`).click();
+    const lightbox = page.getByTestId("media-lightbox");
+    await expect(lightbox).toHaveAttribute("data-immersive", "false", { timeout: APP_LOAD_TIMEOUT });
+    const area = lightbox.getByTestId("media-lightbox-photo");
+    const header = lightbox.getByTestId("media-lightbox-header");
+    const info = lightbox.getByTestId("media-lightbox-info");
+
+    // A single click (tap) hides the header, the arrows and the info bar; the next one brings them back.
+    await area.click();
+    await expect(lightbox).toHaveAttribute("data-immersive", "true");
+    await expect(header).toHaveCSS("opacity", "0");
+    await expect(info).toHaveCSS("opacity", "0");
+    await expect(lightbox.getByTestId("media-lightbox-next")).toHaveCSS("opacity", "0");
+    // Not full screen on a desktop.
+    await expect(lightbox).toHaveAttribute("data-fullscreen", "off");
+    // Still in the accessibility tree, and focusing a control shows its bar again.
+    await expect(lightbox.getByTestId("media-lightbox-close")).not.toHaveAttribute("aria-hidden", "true");
+    await lightbox.getByTestId("media-lightbox-close").focus();
+    await expect(header).toHaveCSS("opacity", "1");
+    await area.click();
+    await expect(lightbox).toHaveAttribute("data-immersive", "false");
+
+    // A double click is not a single tap: nothing changes.
+    await area.dblclick();
+    await page.waitForTimeout(600);
+    await expect(lightbox).toHaveAttribute("data-immersive", "false");
+
+    // A swipe moves to the next photo without toggling.
+    const box = (await area.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(page).toHaveURL(new RegExp(`photo=${ids[1]}`));
+    await page.waitForTimeout(600);
+    await expect(lightbox).toHaveAttribute("data-immersive", "false");
+
+    // Esc leaves the immersive view first, then closes the lightbox.
+    await area.click();
+    await expect(lightbox).toHaveAttribute("data-immersive", "true");
+    await page.keyboard.press("Escape");
+    await expect(lightbox).toHaveAttribute("data-immersive", "false");
+    await expect(lightbox).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(lightbox).toHaveCount(0);
+  });
+
+  test("phones held sideways: a tap shows the photo full screen; another tap or turning upright ends it", async ({ freshBranch, freshUser, pageAs }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile-pixel7", "a touch phone");
+    const { branch, bm, vol } = await people(freshBranch, freshUser, "landscape");
+    const album = await createAlbumAs(bm.email, branch, "Meet-ups");
+    const id = await addLibraryPhotoAs(bm.email, branch, { album_id: album }, await photo());
+    const page = await pageAs(vol);
+    await openMedia(page, `?album=${album}&photo=${id}`);
+    const lightbox = page.getByTestId("media-lightbox");
+    await expect(lightbox).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    const portrait = page.viewportSize()!;
+    await page.setViewportSize({ width: portrait.height, height: portrait.width });
+    const area = lightbox.getByTestId("media-lightbox-photo");
+
+    // Tap: immersive and full screen (the Fullscreen API in Chrome; the black viewport view where there is none).
+    await area.tap();
+    await expect(lightbox).toHaveAttribute("data-immersive", "true");
+    await expect(lightbox).not.toHaveAttribute("data-fullscreen", "off");
+    await expect(lightbox.getByTestId("media-lightbox-info")).toHaveCSS("opacity", "0");
+    // Tap again: back to normal, out of full screen.
+    await area.tap();
+    await expect(lightbox).toHaveAttribute("data-immersive", "false");
+    await expect(lightbox).toHaveAttribute("data-fullscreen", "off");
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+
+    // Turning the phone upright ends it as well.
+    await area.tap();
+    await expect(lightbox).not.toHaveAttribute("data-fullscreen", "off");
+    await page.setViewportSize(portrait);
+    await expect(lightbox).toHaveAttribute("data-immersive", "false");
+    await expect(lightbox).toHaveAttribute("data-fullscreen", "off");
+    await expect(lightbox).toBeVisible();
+  });
+
   test("dashboard: the latest photos strip opens a photo in the Media lightbox", async ({ freshBranch, freshUser, pageAs }) => {
     const { branch, bm, vol } = await people(freshBranch, freshUser, "latest");
     const volunteer = await pageAs(vol);

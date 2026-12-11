@@ -10,6 +10,7 @@ import {
   type SlideshowInterval,
 } from "@/lib/media";
 import { cn } from "@/lib/utils";
+import { classifyGesture, DOUBLE_TAP_MS, LANDSCAPE_PHONE_QUERY } from "@/lib/media-gestures";
 import { chapterDate, MediaFull } from "./MediaParts";
 import { useMediaChapter } from "./use-media";
 import type { MediaChapter } from "@/lib/media";
@@ -39,6 +40,134 @@ function useSwipe(on: (dir: "left" | "right" | "up" | "down") => void) {
   };
 }
 
+/**
+ * Gestures on the lightbox photo: a single tap (after the double-tap window), a swipe, or nothing (pinch with two or
+ * more fingers, double tap, long press, a small drag). Presses on buttons inside the area are left to the buttons.
+ */
+function usePhotoGestures(on: {
+  tap: () => void;
+  swipe: (dir: "left" | "right" | "up" | "down") => void;
+}) {
+  const handlers = useRef(on);
+  handlers.current = on;
+  const gesture = useRef<{
+    x: number;
+    y: number;
+    t: number;
+    down: Set<number>;
+    most: number;
+  } | null>(null);
+  const pendingTap = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (pendingTap.current !== null) window.clearTimeout(pendingTap.current);
+    },
+    [],
+  );
+  return {
+    onPointerDown: (e: React.PointerEvent) => {
+      if ((e.target as Element).closest("button, a")) return;
+      const g = gesture.current;
+      if (!g) {
+        gesture.current = {
+          x: e.clientX,
+          y: e.clientY,
+          t: e.timeStamp,
+          down: new Set([e.pointerId]),
+          most: 1,
+        };
+        return;
+      }
+      g.down.add(e.pointerId);
+      g.most = Math.max(g.most, g.down.size);
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const g = gesture.current;
+      if (!g || !g.down.has(e.pointerId)) return;
+      g.down.delete(e.pointerId);
+      if (g.down.size > 0) return;
+      gesture.current = null;
+      const kind = classifyGesture({
+        dx: e.clientX - g.x,
+        dy: e.clientY - g.y,
+        ms: e.timeStamp - g.t,
+        pointers: g.most,
+      });
+      if (kind === "tap") {
+        if (pendingTap.current !== null) {
+          // A double tap: neither tap toggles anything.
+          window.clearTimeout(pendingTap.current);
+          pendingTap.current = null;
+          return;
+        }
+        pendingTap.current = window.setTimeout(() => {
+          pendingTap.current = null;
+          handlers.current.tap();
+        }, DOUBLE_TAP_MS);
+      } else if (kind) handlers.current.swipe(kind);
+    },
+    onPointerCancel: () => {
+      gesture.current = null;
+    },
+  };
+}
+
+type FullscreenMode = "off" | "api" | "viewport";
+
+/**
+ * The lightbox's immersive view: controls hidden (still in the accessibility tree; focusing one shows them). On a
+ * phone held sideways it also goes full screen: the Fullscreen API where there is one (Android Chrome), otherwise the
+ * black viewport-filling view alone (iPhone Safari). A tap again, Esc, leaving full screen or turning the phone
+ * upright ends it.
+ */
+function useImmersive(target: React.RefObject<HTMLDivElement | null>) {
+  const [immersive, setImmersive] = useState(false);
+  const [fullscreen, setFullscreen] = useState<FullscreenMode>("off");
+  const exit = useCallback(() => {
+    setImmersive(false);
+    setFullscreen("off");
+    if (typeof document !== "undefined" && document.fullscreenElement)
+      void document.exitFullscreen().catch(() => undefined);
+  }, []);
+  const enter = useCallback(() => {
+    setImmersive(true);
+    if (!window.matchMedia?.(LANDSCAPE_PHONE_QUERY).matches) return;
+    const el = target.current;
+    if (el && document.fullscreenEnabled && typeof el.requestFullscreen === "function") {
+      el.requestFullscreen()
+        .then(() => setFullscreen("api"))
+        .catch(() => setFullscreen("viewport"));
+    } else setFullscreen("viewport");
+  }, [target]);
+  // Turning the phone upright ends the sideways full screen.
+  useEffect(() => {
+    if (fullscreen === "off" || !window.matchMedia) return;
+    const query = window.matchMedia(LANDSCAPE_PHONE_QUERY);
+    const onChange = () => !query.matches && exit();
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, [fullscreen, exit]);
+  // Leaving full screen another way (system back, Esc) ends the immersive view as well.
+  useEffect(() => {
+    if (fullscreen !== "api") return;
+    const onChange = () => !document.fullscreenElement && exit();
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, [fullscreen, exit]);
+  // Closing the lightbox leaves full screen.
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    },
+    [],
+  );
+  return { immersive, fullscreen, toggle: immersive ? exit : enter, exit };
+}
+
+/** Hidden while immersive, but focusable and shown again while one of its controls has focus. */
+const IMMERSIVE_HIDDEN =
+  "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100";
+
 const ROUND =
   "inline-flex size-11 items-center justify-center rounded-full text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
@@ -48,21 +177,30 @@ function Fullscreen({
   onClose,
   children,
   onKeyDown,
+  onEscapeKeyDown,
+  contentRef,
+  data,
 }: {
   label: string;
   testId: string;
   onClose: () => void;
   children: ReactNode;
   onKeyDown?: (e: React.KeyboardEvent) => void;
+  onEscapeKeyDown?: (e: KeyboardEvent) => void;
+  contentRef?: React.Ref<HTMLDivElement>;
+  data?: Record<`data-${string}`, string>;
 }) {
   return (
     <Dialog.Root open onOpenChange={(v) => !v && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/95" />
         <Dialog.Content
+          ref={contentRef}
           data-testid={testId}
+          {...data}
           aria-describedby={undefined}
           onKeyDown={onKeyDown}
+          {...(onEscapeKeyDown ? { onEscapeKeyDown } : {})}
           className="fixed inset-0 z-50 flex flex-col bg-black text-white outline-none"
         >
           <Dialog.Title className="sr-only">{label}</Dialog.Title>
@@ -96,21 +234,44 @@ export function Lightbox({
     (step: 1 | -1) => onIndex(nextSlide(index, photos.length, step)),
     [index, photos.length, onIndex],
   );
-  const swipe = useSwipe((d) =>
-    d === "left" ? go(1) : d === "right" ? go(-1) : d === "down" ? onClose() : undefined,
-  );
+  const contentRef = useRef<HTMLDivElement>(null);
+  const view = useImmersive(contentRef);
+  const gestures = usePhotoGestures({
+    tap: view.toggle,
+    swipe: (d) =>
+      d === "left" ? go(1) : d === "right" ? go(-1) : d === "down" ? onClose() : undefined,
+  });
   if (!photo) return null;
+  const hidden = view.immersive && IMMERSIVE_HIDDEN;
   return (
     <Fullscreen
       label={t("media.lightbox.label", { title: photo.caption.title })}
       testId="media-lightbox"
+      contentRef={contentRef}
+      data={{
+        "data-immersive": view.immersive ? "true" : "false",
+        "data-fullscreen": view.fullscreen,
+      }}
       onClose={onClose}
+      // Esc first leaves the immersive view, then closes the lightbox.
+      onEscapeKeyDown={(e) => {
+        if (!view.immersive) return;
+        e.preventDefault();
+        view.exit();
+      }}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") go(1);
         else if (e.key === "ArrowLeft") go(-1);
       }}
     >
-      <div className="flex items-center justify-between gap-3 p-3 sm:p-4">
+      <div
+        data-testid="media-lightbox-header"
+        className={cn(
+          "flex items-center justify-between gap-3 p-3 transition-opacity sm:p-4",
+          view.immersive && "absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-black/70",
+          hidden,
+        )}
+      >
         <p data-testid="media-lightbox-counter" className="text-sm text-white/80">
           {index + 1} / {photos.length}
         </p>
@@ -126,8 +287,12 @@ export function Lightbox({
         </Dialog.Close>
       </div>
       <div
-        className="relative flex min-h-0 flex-1 touch-none items-center justify-center px-2 sm:px-16"
-        {...swipe}
+        data-testid="media-lightbox-photo"
+        className={cn(
+          "relative flex min-h-0 flex-1 touch-none items-center justify-center",
+          view.immersive ? "px-0" : "px-2 sm:px-16",
+        )}
+        {...gestures}
       >
         <MediaFull
           key={photo.id}
@@ -147,7 +312,8 @@ export function Lightbox({
               onClick={() => go(-1)}
               className={cn(
                 ROUND,
-                "absolute left-2 top-1/2 hidden -translate-y-1/2 bg-white/10 hover:bg-white/20 sm:inline-flex",
+                "absolute left-2 top-1/2 hidden -translate-y-1/2 bg-white/10 transition-opacity hover:bg-white/20 sm:inline-flex",
+                hidden,
               )}
             >
               <ChevronLeft className="size-6" aria-hidden />
@@ -159,7 +325,8 @@ export function Lightbox({
               onClick={() => go(1)}
               className={cn(
                 ROUND,
-                "absolute right-2 top-1/2 hidden -translate-y-1/2 bg-white/10 hover:bg-white/20 sm:inline-flex",
+                "absolute right-2 top-1/2 hidden -translate-y-1/2 bg-white/10 transition-opacity hover:bg-white/20 sm:inline-flex",
+                hidden,
               )}
             >
               <ChevronRight className="size-6" aria-hidden />
@@ -167,7 +334,14 @@ export function Lightbox({
           </>
         )}
       </div>
-      <div className="flex flex-wrap items-end justify-between gap-3 p-4 sm:px-6">
+      <div
+        data-testid="media-lightbox-info"
+        className={cn(
+          "flex flex-wrap items-end justify-between gap-3 p-4 transition-opacity sm:px-6",
+          view.immersive && "absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/70",
+          hidden,
+        )}
+      >
         <div className="min-w-0">
           <p data-testid="media-lightbox-caption" className="truncate text-lg font-semibold">
             {photo.caption.title}
