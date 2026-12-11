@@ -83,6 +83,8 @@ export type RenderContext = {
     guestConfirm?: string;
     /** The signed "Can't make it?" cancel link (guests and members). */
     cancel?: string;
+    /** The check-in QR image (confirmations and reminders). */
+    checkInQr?: string;
     subscriberConfirm?: string;
     unsubscribe?: string;
     /** One-click unsubscribe endpoint for the List-Unsubscribe header. */
@@ -185,7 +187,9 @@ type Block =
   | { kind: "event"; event: EmailEvent; places?: number | null; lang?: Lang }
   | { kind: "button"; label: string; url: string }
   | { kind: "link"; label: string; url: string }
-  | { kind: "note"; text: string };
+  | { kind: "note"; text: string }
+  /** The check-in QR code: an image in HTML, a link to the image in plain text. */
+  | { kind: "qr"; url: string; alt: string; caption: string; linkLabel: string };
 
 type Layout = {
   subject: string;
@@ -255,6 +259,13 @@ function blockHtml(block: Block): string {
       );
     case "link":
       return `<p style="margin:0 0 14px;font-size:14px;line-height:1.5;"><a href="${escapeHtml(safeUrl(block.url))}" style="color:${BLUE};text-decoration:underline;">${escapeHtml(block.label)}</a></p>`;
+    case "qr":
+      return (
+        `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 18px;"><tr><td align="center" style="padding:12px;border:1px solid #E3E8EE;border-radius:8px;background:#FFFFFF;">` +
+        `<img src="${escapeHtml(safeUrl(block.url))}" width="200" height="200" alt="${escapeHtml(block.alt)}" style="display:block;width:200px;height:200px;border:0;">` +
+        `<p style="margin:8px 0 0;font-size:13px;line-height:1.4;color:${MUTED};max-width:220px;">${htmlParagraphs(block.caption)}</p>` +
+        `</td></tr></table>`
+      );
   }
 }
 
@@ -269,6 +280,8 @@ function blockText(block: Block): string {
     case "button":
     case "link":
       return `${block.label}: ${block.url}`;
+    case "qr":
+      return `${block.caption}\n${block.linkLabel}: ${block.url}`;
   }
 }
 
@@ -353,6 +366,9 @@ const EVENT_TEXT = {
     cantMakeIt: "Can't make it? Please cancel so someone else can take your place.",
     cancelMine: "Cancel my registration",
     maps: "Open the address in Maps",
+    qr: "Show this QR code at the entrance to check in.",
+    qrAlt: "Your check-in QR code",
+    qrLink: "Your check-in QR code",
     googleCalendar: "Add to Google Calendar",
     confirm: {
       subject: (t: string) => `Confirm your registration: ${t}`,
@@ -460,6 +476,9 @@ const EVENT_TEXT = {
       "Gelemeyecek misiniz? Yerinizi bir başkası alabilsin diye lütfen kaydınızı iptal edin.",
     cancelMine: "Kaydımı iptal et",
     maps: "Adresi Haritalar'da aç",
+    qr: "Girişte bu QR kodunu göstererek yoklamanızı yaptırın.",
+    qrAlt: "Giriş QR kodunuz",
+    qrLink: "Giriş QR kodunuz",
     googleCalendar: "Google Takvim'e ekle",
     confirm: {
       subject: (t: string) => `Kaydınızı onaylayın: ${t}`,
@@ -594,6 +613,20 @@ function manageBlocks(
   return blocks;
 }
 
+/** The check-in QR code for someone with a place at an in-person event. */
+function qrBlocks(
+  ctx: RenderContext,
+  event: EmailEvent,
+  registration: EmailRegistration,
+  lang: Lang,
+): Block[] {
+  const url = ctx.links?.checkInQr;
+  if (!url || event.location_type === "online") return [];
+  if (!["registered", "attended"].includes(registration.status)) return [];
+  const T = EVENT_TEXT[lang];
+  return [{ kind: "qr", url, alt: T.qrAlt, caption: T.qr, linkLabel: T.qrLink }];
+}
+
 /** Directions and "Add to calendar" links (reminders). */
 function planBlocks(ctx: RenderContext, event: EmailEvent, lang: Lang): Block[] {
   const T = EVENT_TEXT[lang];
@@ -705,6 +738,7 @@ function registrationConfirmed(ctx: RenderContext, now: Date): RenderedEmail {
   ];
   if (!waitlisted) {
     blocks.push(...joinBlocks(ctx, lang));
+    blocks.push(...qrBlocks(ctx, event, registration, lang));
     blocks.push({ kind: "note", text: R.icsAdds });
   } else if (event.location_type === "online") blocks.push({ kind: "note", text: R.onlineLater });
   blocks.push(...manageBlocks(ctx, event, registration, now, lang));
@@ -772,6 +806,7 @@ function eventReminder(ctx: RenderContext, now: Date): RenderedEmail {
         { kind: "p", text: intro },
         { kind: "event", event, places: registration.places, lang },
         ...joinBlocks(ctx, lang),
+        ...qrBlocks(ctx, event, registration, lang),
         ...planBlocks(ctx, event, lang),
         { kind: "note", text: M.ics },
         ...manageBlocks(ctx, event, registration, now, lang),

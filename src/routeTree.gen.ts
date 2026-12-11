@@ -51,6 +51,7 @@ import { Route as ApiPublicLandingRouteImport } from './routes/api/public/landin
 import { Route as ApiPublicNoticeUnsubscribeRouteImport } from './routes/api/public/notice-unsubscribe'
 import { Route as ApiPublicOutboxFlushRouteImport } from './routes/api/public/outbox-flush'
 import { Route as ApiPublicTaskRemindersRouteImport } from './routes/api/public/task-reminders'
+import { Route as ApiPublicTicketQrRouteImport } from './routes/api/public/ticket-qr'
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
 import { Route as AppEventsIdAttendeesRouteImport } from './routes/_app/events_.$id_.attendees'
 import { Route as AppMediaDownloadIdRouteImport } from './routes/_app/media_.download.$id'
@@ -267,6 +268,11 @@ const ApiPublicTaskRemindersRoute = ApiPublicTaskRemindersRouteImport.update({
   path: '/api/public/task-reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTicketQrRoute = ApiPublicTicketQrRouteImport.update({
+  id: '/api/public/ticket-qr',
+  path: '/api/public/ticket-qr',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicUnsubscribeRoute = ApiPublicUnsubscribeRouteImport.update({
   id: '/api/public/unsubscribe',
   path: '/api/public/unsubscribe',
@@ -330,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/api/public/notice-unsubscribe': typeof ApiPublicNoticeUnsubscribeRoute
   '/api/public/outbox-flush': typeof ApiPublicOutboxFlushRoute
   '/api/public/task-reminders': typeof ApiPublicTaskRemindersRoute
+  '/api/public/ticket-qr': typeof ApiPublicTicketQrRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/events/$id/attendees': typeof AppEventsIdAttendeesRoute
   '/media/download/$id': typeof AppMediaDownloadIdRoute
@@ -377,6 +384,7 @@ export interface FileRoutesByTo {
   '/api/public/notice-unsubscribe': typeof ApiPublicNoticeUnsubscribeRoute
   '/api/public/outbox-flush': typeof ApiPublicOutboxFlushRoute
   '/api/public/task-reminders': typeof ApiPublicTaskRemindersRoute
+  '/api/public/ticket-qr': typeof ApiPublicTicketQrRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/events/$id/attendees': typeof AppEventsIdAttendeesRoute
   '/media/download/$id': typeof AppMediaDownloadIdRoute
@@ -426,6 +434,7 @@ export interface FileRoutesById {
   '/api/public/notice-unsubscribe': typeof ApiPublicNoticeUnsubscribeRoute
   '/api/public/outbox-flush': typeof ApiPublicOutboxFlushRoute
   '/api/public/task-reminders': typeof ApiPublicTaskRemindersRoute
+  '/api/public/ticket-qr': typeof ApiPublicTicketQrRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/_app/events_/$id_/attendees': typeof AppEventsIdAttendeesRoute
   '/_app/media_/download/$id': typeof AppMediaDownloadIdRoute
@@ -475,6 +484,7 @@ export interface FileRouteTypes {
     | '/api/public/notice-unsubscribe'
     | '/api/public/outbox-flush'
     | '/api/public/task-reminders'
+    | '/api/public/ticket-qr'
     | '/api/public/unsubscribe'
     | '/events/$id/attendees'
     | '/media/download/$id'
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/api/public/notice-unsubscribe'
     | '/api/public/outbox-flush'
     | '/api/public/task-reminders'
+    | '/api/public/ticket-qr'
     | '/api/public/unsubscribe'
     | '/events/$id/attendees'
     | '/media/download/$id'
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/api/public/notice-unsubscribe'
     | '/api/public/outbox-flush'
     | '/api/public/task-reminders'
+    | '/api/public/ticket-qr'
     | '/api/public/unsubscribe'
     | '/_app/events_/$id_/attendees'
     | '/_app/media_/download/$id'
@@ -597,6 +609,7 @@ export interface RootRouteChildren {
   ApiPublicNoticeUnsubscribeRoute: typeof ApiPublicNoticeUnsubscribeRoute
   ApiPublicOutboxFlushRoute: typeof ApiPublicOutboxFlushRoute
   ApiPublicTaskRemindersRoute: typeof ApiPublicTaskRemindersRoute
+  ApiPublicTicketQrRoute: typeof ApiPublicTicketQrRoute
   ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
   ApiPublicEventImageIdRoute: typeof ApiPublicEventImageIdRoute
 }
@@ -897,6 +910,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTaskRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ticket-qr': {
+      id: '/api/public/ticket-qr'
+      path: '/api/public/ticket-qr'
+      fullPath: '/api/public/ticket-qr'
+      preLoaderRoute: typeof ApiPublicTicketQrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/unsubscribe': {
       id: '/api/public/unsubscribe'
       path: '/api/public/unsubscribe'
@@ -1007,6 +1027,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicNoticeUnsubscribeRoute: ApiPublicNoticeUnsubscribeRoute,
   ApiPublicOutboxFlushRoute: ApiPublicOutboxFlushRoute,
   ApiPublicTaskRemindersRoute: ApiPublicTaskRemindersRoute,
+  ApiPublicTicketQrRoute: ApiPublicTicketQrRoute,
   ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
   ApiPublicEventImageIdRoute: ApiPublicEventImageIdRoute,
 }

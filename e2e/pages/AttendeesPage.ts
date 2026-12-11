@@ -35,6 +35,19 @@ export class AttendeesPage {
   readonly panelHistory = (kind: string) => this.panel().locator(`[data-testid="attendees-panel-history-item"][data-kind="${kind}"]`);
   readonly panelAnswer = (questionId: string) => this.panel().locator(`[data-testid="attendees-panel-answer"][data-question-id="${questionId}"]`);
   readonly summaryToggle = () => this.page.getByTestId("attendees-summary-toggle");
+  // QR scan mode (the camera is unavailable in tests: codes are typed).
+  readonly scanButton = () => this.page.getByTestId("attendees-scan-button");
+  readonly scanDialog = () => this.page.getByTestId("attendees-scan-dialog");
+  readonly scanResult = () => this.page.getByTestId("attendees-scan-result");
+  readonly scanCameraState = () => this.page.getByTestId("attendees-scan-camera-state");
+  /** Types a check-in code into the open scan dialog and waits for the next result. */
+  async scanCode(code: string) {
+    const before = await this.scanResult().getAttribute("data-scan", { timeout: 500 }).catch(() => null);
+    await this.scanDialog().getByTestId("attendees-scan-code-input").fill(code);
+    await this.scanDialog().getByTestId("attendees-scan-code-submit").click();
+    await expect(this.scanResult()).not.toHaveAttribute("data-scan", before ?? "none");
+    return this.scanResult();
+  }
   readonly rows = () => this.page.getByTestId("attendees-row");
   readonly row = (registrationId: string) =>
     this.page.locator(`[data-testid="attendees-row"][data-registration-id="${registrationId}"]`);

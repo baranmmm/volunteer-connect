@@ -3324,5 +3324,38 @@
       "contactNotFound": "This contact is no longer on your branch's list."
     },
     "close": "Close"
+  },
+  "checkInQr": {
+    "show": "Show my QR code",
+    "title": "Your check-in QR code",
+    "alt": "Your check-in QR code",
+    "hint": "Show this code at the entrance to check in.",
+    "checkedIn": "You're checked in.",
+    "unavailable": "There is no QR code: you don't hold a place at this event."
+  },
+  "checkInScan": {
+    "button": "Scan",
+    "title": "Scan QR codes",
+    "hint": "Point the camera at an attendee's QR code. Each code checks them in once.",
+    "cameraLabel": "Camera view",
+    "cameraStarting": "Starting the camera…",
+    "cameraOff": "The camera is not available. Allow camera access, or type the code below.",
+    "typeLabel": "Or type the code",
+    "typeSubmit": "Check in",
+    "places_one": "{{count}} place",
+    "places_other": "{{count}} places",
+    "alreadyBy": "Checked in at {{time}} by {{name}}",
+    "alreadyAt": "Checked in at {{time}}",
+    "result": {
+      "checked_in": "Checked in",
+      "already": "Already checked in",
+      "not_found": "Not found"
+    },
+    "reason": {
+      "invalid": "This is not a valid check-in code.",
+      "other_event": "This code is not for this event.",
+      "waitlisted": "This person is on the waitlist and has no place.",
+      "cancelled": "This registration was cancelled."
+    }
   }
 }

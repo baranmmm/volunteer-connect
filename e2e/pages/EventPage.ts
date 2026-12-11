@@ -26,6 +26,8 @@ export class EventPage {
   readonly registrationStatus = () => this.page.getByTestId("event-registration-status");
   readonly registrationUnavailable = () => this.page.getByTestId("event-registration-unavailable");
   readonly registerButton = () => this.page.getByTestId("event-register-button");
+  readonly checkInQrButton = () => this.page.getByTestId("event-check-in-qr-button");
+  readonly checkInQr = () => this.page.getByTestId("event-check-in-qr");
   // Registration questions: the dialog when registering, the member's own answers and "Change my answers".
   readonly answersDialog = () => this.page.getByTestId("registration-answers-dialog");
   readonly answersSubmit = () => this.answersDialog().getByTestId("registration-answers-submit");

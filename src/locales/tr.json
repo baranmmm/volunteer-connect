@@ -3324,5 +3324,38 @@
       "contactNotFound": "Bu kişi artık şubenizin listesinde değil."
     },
     "close": "Kapat"
+  },
+  "checkInQr": {
+    "show": "QR kodumu göster",
+    "title": "Giriş QR kodunuz",
+    "alt": "Giriş QR kodunuz",
+    "hint": "Girişte yoklama için bu kodu gösterin.",
+    "checkedIn": "Girişiniz yapıldı.",
+    "unavailable": "QR kodu yok: bu etkinlikte yeriniz bulunmuyor."
+  },
+  "checkInScan": {
+    "button": "Tara",
+    "title": "QR kodlarını tara",
+    "hint": "Kamerayı katılımcının QR koduna tutun. Her kod kişinin girişini bir kez yapar.",
+    "cameraLabel": "Kamera görüntüsü",
+    "cameraStarting": "Kamera açılıyor…",
+    "cameraOff": "Kamera kullanılamıyor. Kamera iznini verin ya da kodu aşağıya yazın.",
+    "typeLabel": "Ya da kodu yazın",
+    "typeSubmit": "Giriş yap",
+    "places_one": "{{count}} kişilik yer",
+    "places_other": "{{count}} kişilik yer",
+    "alreadyBy": "{{time}} saatinde {{name}} tarafından giriş yapıldı",
+    "alreadyAt": "{{time}} saatinde giriş yapıldı",
+    "result": {
+      "checked_in": "Giriş yapıldı",
+      "already": "Girişi zaten yapılmış",
+      "not_found": "Bulunamadı"
+    },
+    "reason": {
+      "invalid": "Bu geçerli bir giriş kodu değil.",
+      "other_event": "Bu kod bu etkinliğe ait değil.",
+      "waitlisted": "Bu kişi bekleme listesinde, yeri yok.",
+      "cancelled": "Bu kayıt iptal edilmiş."
+    }
   }
 }

@@ -5,8 +5,8 @@
 
 export type LinkPurpose =
   "guest-confirm" | "guest-cancel" | "subscriber-confirm" | "subscriber-unsubscribe";
-/** Signature purposes: the link purposes plus notice unsubscribe links (their own token shape, below). */
-type SignPurpose = LinkPurpose | "notice-unsubscribe";
+/** Signature purposes: the link purposes, notice unsubscribe links (their own token shape, below) and check-in codes. */
+type SignPurpose = LinkPurpose | "notice-unsubscribe" | "check-in";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -38,6 +38,10 @@ async function signature(purpose: SignPurpose, id: string): Promise<string> {
 
 /** A token for `id` (a registration or subscriber uuid) and one purpose. */
 export async function signLinkToken(purpose: LinkPurpose, id: string): Promise<string> {
+  return signToken(purpose, id);
+}
+
+async function signToken(purpose: SignPurpose, id: string): Promise<string> {
   if (!UUID.test(id)) throw new Error("Invalid link id");
   return `${id}.${await signature(purpose, id)}`;
 }
@@ -45,6 +49,13 @@ export async function signLinkToken(purpose: LinkPurpose, id: string): Promise<s
 /** The id inside a valid token for this purpose, or null (constant-time comparison). */
 export async function verifyLinkToken(
   purpose: LinkPurpose,
+  token: string | null | undefined,
+): Promise<string | null> {
+  return verifyToken(purpose, token);
+}
+
+async function verifyToken(
+  purpose: SignPurpose,
   token: string | null | undefined,
 ): Promise<string | null> {
   if (!token || token.length > 100) return null;
@@ -55,6 +66,19 @@ export async function verifyLinkToken(
   let diff = 0;
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
   return diff === 0 ? id : null;
+}
+
+/**
+ * Check-in codes (the QR code in confirmation emails and on the member's registration): "<registration id>.<signature>".
+ * Only an organiser or a shared person scanning it can act on it (the scan checks the attendee list and mark_attendance).
+ */
+export const checkInToken = (registrationId: string) => signToken("check-in", registrationId);
+export const verifyCheckInToken = (token: string | null | undefined) =>
+  verifyToken("check-in", token);
+
+/** The QR image for a check-in code (an image URL for HTML emails). */
+export async function checkInQrUrl(registrationId: string, origin: string): Promise<string> {
+  return `${origin}/api/public/ticket-qr?t=${encodeURIComponent(await checkInToken(registrationId))}`;
 }
 
 /** The public origin for links in emails: APP_URL (e.g. https://hub.example.org), else the request origin. */
