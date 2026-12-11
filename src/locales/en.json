@@ -64,7 +64,8 @@
     "myRequests": "My Requests",
     "regions": "Regions & branches",
     "donate": "Donate",
-    "contact": "Contact us"
+    "contact": "Contact us",
+    "mailingList": "Mailing list"
   },
   "auth": {
     "heroTitle": "Bringing communities together, one conversation at a time.",
@@ -864,7 +865,8 @@
       "invalidAttendance": "This registration cannot be marked."
     },
     "hideName": "Don't show my name to other volunteers",
-    "hideNameHint": "Your name is shown to other members who can see this event. Your email is never shown."
+    "hideNameHint": "Your name is shown to other members who can see this event. Your email is never shown.",
+    "keepInformed": "Keep me informed about future events by email"
   },
   "requests": {
     "title": "Event requests",
@@ -1045,7 +1047,7 @@
     "noticeLink": "Privacy Notice",
     "signupRequired": "Please confirm that you have read the Privacy Notice.",
     "optionalIntro": "Optional. You can change this at any time in your profile.",
-    "updatesConsent": "Send me occasional updates by email",
+    "updatesConsent": "Email me about upcoming events (the branch mailing list)",
     "profileTitle": "Privacy",
     "readNotice": "Read the Privacy Notice",
     "confirmedOn": "You confirmed version {{version}} on {{date}}.",
@@ -2266,13 +2268,13 @@
       "link": "This link is no longer valid.",
       "verification": "Please complete the security check and try again.",
       "unavailable": "This form is not available right now. Please try again later."
-    }
+    },
+    "keepInformedBranch": "Which branch's events would you like to hear about?"
   },
   "subscribe": {
     "email": "Email address",
     "name": "Name (optional)",
-    "branch": "Branch you are interested in (optional)",
-    "allBranches": "All branches",
+    "branch": "Branch you are interested in",
     "consent": "We will email you about upcoming Dialogue Society events. We send a confirmation link first, and you can unsubscribe at any time.",
     "submit": "Get event updates",
     "sentTitle": "Check your email to confirm",
@@ -2291,7 +2293,9 @@
     },
     "errors": {
       "details": "Check the email address and try again."
-    }
+    },
+    "chooseBranch": "Choose a branch",
+    "branchRequired": "Please choose a branch."
   },
   "attendeePrivacy": {
     "link": "Event attendee privacy notice"
@@ -2413,7 +2417,19 @@
     "history": "Sent announcements",
     "historyItem": "{{date}} · {{target}} · {{count}}",
     "noHistory": "Not announced yet.",
-    "onlyUpcoming": "Only upcoming public events can be announced."
+    "onlyUpcoming": "Only upcoming public events can be announced.",
+    "wholeList": "The whole mailing list",
+    "wholeListOf": "{{branch}} mailing list",
+    "segmentTarget": "Segment: {{name}}",
+    "already_one": "{{count}} contact already got this event's announcement and will not get it again.",
+    "already_other": "{{count}} contacts already got this event's announcement and will not get it again.",
+    "days_one": "Sending takes 1 day (today, {{date}}).",
+    "days_other": "Sending takes {{count}} days, until {{date}}.",
+    "lateWarning": "The last emails would go out on or after the event's day. Choose a smaller segment or send earlier.",
+    "test": "Send me a test",
+    "testSent": "Test email sent to you",
+    "tooManyTests": "Too many test emails. Try again later.",
+    "progress": "Sent {{sent}} · waiting {{waiting}} · skipped {{skipped}} · failed {{failed}}"
   },
   "welcome": {
     "title": "Welcome to the Dialogue Society Platform",
@@ -3160,5 +3176,119 @@
       "typeLocked": "A question that already has answers cannot change its answer type. Add a new question instead.",
       "sharingEnded": "Sharing has ended for this event."
     }
+  },
+  "mailing": {
+    "intro": "People who follow your branch for event updates: search and filter them, tag them, save segments and export the list. Announcements are sent from an event's page.",
+    "countsIntro": "How many people get event updates from each branch. Branch Managers manage their branch's list.",
+    "tabs": {
+      "contacts": "Contacts",
+      "segments": "Segments",
+      "tags": "Tags"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "search": "Search by name or email",
+    "export": "Export CSV",
+    "exporting": "Exporting…",
+    "empty": "No contacts match.",
+    "total": "Total",
+    "contactsCount_one": "{{count}} contact",
+    "contactsCount_other": "{{count}} contacts",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Confirm delete",
+    "columns": {
+      "contact": "Contact",
+      "tags": "Tags",
+      "registered": "Registered",
+      "attended": "Attended",
+      "joined": "Joined",
+      "source": "Joined through",
+      "branches": "Branches",
+      "branch": "Branch",
+      "contacts": "Contacts"
+    },
+    "sources": {
+      "landing": "Website sign-up",
+      "event_registration": "Event registration",
+      "member_registration": "Member account"
+    },
+    "filter": {
+      "title": "Filter",
+      "tagsAny": "Has any of these tags",
+      "tagsNone": "Has none of these tags",
+      "sources": "Joined through",
+      "joinedAfter": "Joined on or after",
+      "joinedBefore": "Joined on or before",
+      "attendedSince": "Attended an event since",
+      "minAttended": "Attended at least (events)",
+      "registered_events": "Registered for any of these events",
+      "attended_events": "Attended any of these events",
+      "addEvent": "Add an event…",
+      "branchesAny": "Follows any of these branches",
+      "addBranch": "Add a branch…",
+      "remove": "Remove {{name}}",
+      "answers": "Answers to event questions",
+      "answerEvent": "Choose an event…",
+      "question": "Choose a question…",
+      "noQuestions": "This event asked no questions",
+      "answerValue": "Choose an answer…",
+      "answerContainsInput": "Answer contains…",
+      "addCondition": "Add condition",
+      "answerContains": "{{label}} contains “{{text}}”",
+      "answerIs": "{{label}}: {{value}}",
+      "clear": "Clear filter",
+      "saveSegment": "Save as segment"
+    },
+    "tags": {
+      "none": "No tags yet.",
+      "name": "Tag name",
+      "create": "Add tag",
+      "rename": "Rename tag",
+      "created": "Tag added",
+      "renamed": "Tag renamed",
+      "deleted": "Tag deleted"
+    },
+    "segments": {
+      "intro": "A segment is a saved filter. Its contacts update as people join, register and get tagged.",
+      "new": "New segment",
+      "newTitle": "New segment",
+      "editTitle": "Edit segment",
+      "hint": "Contacts must match every condition. Leave a field empty to ignore it.",
+      "name": "Segment name",
+      "save": "Save segment",
+      "saved": "Segment saved",
+      "deleted": "Segment deleted",
+      "empty": "No segments yet.",
+      "show": "Show contacts",
+      "load": "Use a saved segment…",
+      "conditions_one": "{{count}} condition",
+      "conditions_other": "{{count}} conditions",
+      "updated": "updated {{date}} by {{name}}"
+    },
+    "contact": {
+      "name": "Name",
+      "saved": "Contact saved",
+      "history": "Events",
+      "noHistory": "No event registrations yet.",
+      "attended": "Attended",
+      "registered": "Registered",
+      "tagAdded": "{{tag}}: added by {{name}} on {{date}}",
+      "remove": "Remove from the list",
+      "removeConfirm": "Remove this contact from your branch's mailing list? They keep any other branches they follow.",
+      "removed": "Contact removed from the list"
+    },
+    "errors": {
+      "invalidSegment": "Check the segment's conditions and try again.",
+      "segmentNotFound": "This segment no longer exists.",
+      "segmentExists": "A segment with this name already exists.",
+      "tooManySegments": "Your branch has the most segments allowed (50). Delete one first.",
+      "invalidTag": "Tag names are 1 to 40 characters.",
+      "tagExists": "A tag with this name already exists.",
+      "tooManyTags": "Your branch has the most tags allowed (100). Delete one first.",
+      "tagNotFound": "This tag no longer exists.",
+      "contactNotFound": "This contact is no longer on your branch's list."
+    },
+    "close": "Close"
   }
 }

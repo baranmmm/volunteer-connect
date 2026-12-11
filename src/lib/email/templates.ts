@@ -16,6 +16,7 @@ export type EmailTemplate =
   | "event_cancelled"
   | "subscriber_confirm"
   | "event_announcement"
+  | "event_announcement_test"
   | "task_reminder"
   | "daily_digest"
   | "notice";
@@ -29,6 +30,7 @@ export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   "event_cancelled",
   "subscriber_confirm",
   "event_announcement",
+  "event_announcement_test",
   "task_reminder",
   "daily_digest",
   "notice",
@@ -628,12 +630,25 @@ function subscriberConfirm(ctx: RenderContext): RenderedEmail {
   });
 }
 
-function eventAnnouncement(ctx: RenderContext): RenderedEmail {
+/**
+ * The announcement as subscribers get it; `test` (the manager's test send, to themselves) marks the subject and the
+ * heading "[Test]" and adds a line saying no subscriber got this copy.
+ */
+function eventAnnouncement(ctx: RenderContext, test = false): RenderedEmail {
   const event = requireEvent(ctx);
   if (!ctx.links?.unsubscribe) throw new Error("Email context missing");
   const title = subjectTitle(event.title);
+  const mark = test ? "[Test] " : "";
   const description = event.description.trim();
   const blocks: Block[] = [
+    ...(test
+      ? [
+          {
+            kind: "note",
+            text: "This is a test of the announcement. Only you received it; no subscriber did.",
+          } as Block,
+        ]
+      : []),
     { kind: "p", text: greeting(ctx.toName) },
     { kind: "p", text: "We would love to see you at our next event:" },
     { kind: "event", event },
@@ -650,9 +665,9 @@ function eventAnnouncement(ctx: RenderContext): RenderedEmail {
   });
   return build(
     {
-      subject: `New event: ${title}`,
+      subject: `${mark}New event: ${title}`,
       preheader: `${eventWhenText(event)} · ${eventPlace(event)}`,
-      heading: "A new Dialogue Society event",
+      heading: `${mark}A new Dialogue Society event`,
       blocks,
       footer: [
         "You are receiving this email because you subscribed to Dialogue Society event updates.",
@@ -1352,6 +1367,8 @@ export function renderEmail(template: EmailTemplate, ctx: RenderContext): Render
       return subscriberConfirm(ctx);
     case "event_announcement":
       return eventAnnouncement(ctx);
+    case "event_announcement_test":
+      return eventAnnouncement(ctx, true);
     case "task_reminder":
       return taskReminder(ctx);
     case "daily_digest":

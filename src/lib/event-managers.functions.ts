@@ -33,7 +33,10 @@ export const setAttendeeCheckIn = createServerFn({ method: "POST" })
   });
 
 export type AnnounceTarget = "branch" | "region" | "all";
-/** The announcement targets this manager may use: BM their branch; RD their region or a branch in it; NC any. */
+/**
+ * The announcement targets this manager may use: BM their branch's mailing list (`mailing`: the whole list or a saved
+ * segment); RD their region or a branch in it; NC any.
+ */
 export const announceOptions = createServerFn({ method: "POST" })
   .middleware([requireMember])
   .handler(async ({ context }) => {
@@ -67,16 +70,17 @@ export const announceOptions = createServerFn({ method: "POST" })
           .single();
         if (profile.error) throw new Error(profile.error.message);
         if (!roles.data.some((r) => r.role === "branch_manager") || !profile.data.branch_id)
-          return { all: false, regions: [], branches: [] };
+          return { all: false, regions: [], branches: [], mailing: false };
         const own = await branches.eq("id", profile.data.branch_id);
         if (own.error) throw new Error(own.error.message);
-        return { all: false, regions: [], branches: own.data };
+        // Branch Managers send to their branch's mailing list: the whole list or a saved segment.
+        return { all: false, regions: [], branches: own.data, mailing: true };
       }
     }
     const [r, b] = await Promise.all([regions, branches]);
     if (r.error) throw new Error(r.error.message);
     if (b.error) throw new Error(b.error.message);
-    return { all: nc, regions: r.data, branches: b.data };
+    return { all: nc, regions: r.data, branches: b.data, mailing: false };
   });
 
 const announceInput = z.object({

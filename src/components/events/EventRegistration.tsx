@@ -18,6 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { getEventQuestions } from "@/lib/event-questions.functions";
+import { getMyEventUpdates, keepMeInformed } from "@/lib/mailing-list.functions";
 import { AnswersDialog, MyAnswers } from "./MemberRegistrationQuestions";
 
 const summaryKey = (id: string) => ["registration-summary", id];
@@ -55,6 +56,18 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
     enabled: event.status === "published",
     staleTime: 60000,
   });
+  // "Keep me informed": public events, for members who do not get event updates by email yet.
+  const updatesFn = useServerFn(getMyEventUpdates),
+    keepFn = useServerFn(keepMeInformed);
+  const publicEvent = event.audience === "public" && !event.past_record;
+  const updates = useQuery({
+    queryKey: ["my-event-updates"],
+    queryFn: () => updatesFn(),
+    enabled: publicEvent && event.status === "published",
+    staleTime: 60000,
+  });
+  const qc = useQueryClient();
+  const [keepInformed, setKeepInformed] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [showName, setShowName] = useState<boolean | null>(null),
@@ -97,13 +110,32 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
     }
   }
   const asked = questions.data ?? [];
+  const offerUpdates = publicEvent && updates.data?.subscribed === false;
+  /** After registering: the "Keep me informed" tick subscribes them (the registration already succeeded). */
+  async function afterRegister() {
+    if (!offerUpdates || !keepInformed) return;
+    try {
+      await keepFn({ data: { eventId: event.id } });
+      setKeepInformed(false);
+      await Promise.all(
+        [["my-event-updates"], ["privacy-status"]].map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
+      );
+    } catch (e) {
+      setError(translateError(e));
+    }
+  }
   /** Register or join the waitlist: straight away, or after the questions when the event asks any. */
   function startRegistration(kind: "register" | "waitlist") {
     if (questions.isLoading) return;
     if (asked.length) setAnswering(kind);
     else
       void run(
-        () => register({ data: { eventId: event.id } }),
+        async () => {
+          await register({ data: { eventId: event.id } });
+          await afterRegister();
+        },
         t(kind === "register" ? "registrations.registered" : "registrations.waitlisted"),
       );
   }
@@ -203,6 +235,18 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
               {t("registrations.cancel")}
             </Button>
           )}
+          {(action.kind === "register" || action.kind === "waitlist") && offerUpdates && (
+            <div className="flex min-h-11 items-center gap-3">
+              <Checkbox
+                id="event-keep-informed"
+                data-testid="event-keep-informed"
+                checked={keepInformed}
+                disabled={busy}
+                onCheckedChange={(v) => setKeepInformed(v === true)}
+              />
+              <Label htmlFor="event-keep-informed">{t("registrations.keepInformed")}</Label>
+            </div>
+          )}
         </div>
       )}
       {active && !cancelledEvent && (
@@ -247,6 +291,7 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
           )}
           onSubmit={async (answers) => {
             await register({ data: { eventId: event.id, answers } });
+            await afterRegister();
             await invalidate();
             toast.success(
               t(answering === "register" ? "registrations.registered" : "registrations.waitlisted"),

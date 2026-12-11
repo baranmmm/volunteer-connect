@@ -45,6 +45,8 @@ export const registerGuest = createServerFn({ method: "POST" })
       phone: z.string().trim().max(40).optional(),
       places: z.number().int().min(1).max(10),
       keepInformed: z.boolean(),
+      // National events: the branch whose event updates they want (required with keepInformed; the database checks).
+      keepInformedBranchId: z.string().uuid().optional(),
       answers: answersSchema.optional(),
       ...guard,
     }),
@@ -61,6 +63,9 @@ export const registerGuest = createServerFn({ method: "POST" })
       p_phone: data.phone ?? "",
       p_places: data.places,
       p_keep_informed: data.keepInformed,
+      ...(data.keepInformed && data.keepInformedBranchId
+        ? { p_keep_informed_branch: data.keepInformedBranchId }
+        : {}),
       ...(data.answers ? { p_answers: data.answers as never } : {}),
     });
     if (error) throw new Error(error.message);
@@ -175,7 +180,7 @@ export const subscribe = createServerFn({ method: "POST" })
     z.object({
       email,
       name: z.string().trim().max(120).optional(),
-      branchId: z.string().uuid().optional(),
+      branchId: z.string().uuid(),
       source: z.enum(["landing", "event_registration"]),
       ...guard,
     }),
@@ -188,8 +193,8 @@ export const subscribe = createServerFn({ method: "POST" })
     const { error } = await db.rpc("subscriber_signup", {
       p_email: data.email,
       p_name: data.name ?? "",
-      // NULL = interested in every branch.
-      p_branch: (data.branchId ?? null) as string,
+      // Subscribers follow a branch (there is no "any branch").
+      p_branches: [data.branchId],
       p_source: data.source,
     });
     if (error) throw new Error(error.message);

@@ -3412,13 +3412,48 @@ export type Database = {
         Returns: {
           branch: string;
           created_at: string;
+          created_by_name: string;
+          failed: number;
           id: string;
           recipients: number;
           region: string;
+          segment_name: string;
+          sent: number;
+          skipped: number;
           target: string;
+          waiting: number;
         }[];
       };
       get_event_attendee_list: { Args: { p_event: string }; Returns: Json };
+      get_mailing_contact: { Args: { p_id: string }; Returns: Json };
+      get_mailing_contacts: {
+        Args: { p_filter?: Json; p_limit?: number; p_offset?: number; p_search?: string };
+        Returns: Json;
+      };
+      get_mailing_counts: { Args: never; Returns: Json };
+      get_my_event_updates: { Args: never; Returns: Json };
+      list_mailing_segments: { Args: never; Returns: Json };
+      list_mailing_tags: { Args: never; Returns: Json };
+      create_mailing_tag: { Args: { p_name: string }; Returns: Json };
+      rename_mailing_tag: { Args: { p_id: string; p_name: string }; Returns: Json };
+      delete_mailing_tag: { Args: { p_id: string }; Returns: undefined };
+      set_mailing_contact_tag: {
+        Args: { p_on: boolean; p_subscriber: string; p_tag: string };
+        Returns: undefined;
+      };
+      save_mailing_segment: {
+        Args: { p_filter: Json; p_id: string | null; p_name: string };
+        Returns: Json;
+      };
+      delete_mailing_segment: { Args: { p_id: string }; Returns: undefined };
+      update_mailing_contact: { Args: { p_full_name: string; p_id: string }; Returns: Json };
+      remove_mailing_contact: { Args: { p_id: string }; Returns: undefined };
+      announce_event_to_segment: {
+        Args: { p_dry_run?: boolean; p_event: string; p_filter?: Json; p_segment?: string };
+        Returns: Json;
+      };
+      queue_announcement_test: { Args: { p_event: string }; Returns: string };
+      keep_me_informed: { Args: { p_event: string }; Returns: Json };
       get_event_attendees: {
         Args: { p_event_id: string };
         Returns: {
@@ -3595,6 +3630,7 @@ export type Database = {
           p_email: string;
           p_event: string;
           p_keep_informed: boolean;
+          p_keep_informed_branch?: string;
           p_name: string;
           p_phone: string;
           p_places: number;
@@ -4384,15 +4420,25 @@ export type Database = {
         Args: { p_id: string };
         Returns: Json;
       };
-      subscriber_signup: {
-        Args: {
-          p_branch: string;
-          p_email: string;
-          p_name: string;
-          p_source: string;
-        };
-        Returns: Json;
-      };
+      subscriber_signup:
+        | {
+            Args: {
+              p_branch: string;
+              p_email: string;
+              p_name: string;
+              p_source: string;
+            };
+            Returns: Json;
+          }
+        | {
+            Args: {
+              p_branches: string[];
+              p_email: string;
+              p_name: string;
+              p_source: string;
+            };
+            Returns: Json;
+          };
       subscriber_unsubscribe: { Args: { p_id: string }; Returns: Json };
       task_assignee_ok: {
         Args: {

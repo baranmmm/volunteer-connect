@@ -257,6 +257,21 @@ describe("email templates", () => {
       oneClick: `${ORIGIN}/api/public/unsubscribe?t=u`,
     });
     expect(a.attachments).toHaveLength(0);
+    expect(a.subject).not.toContain("[Test]");
+  });
+
+  it("event_announcement_test is the announcement marked [Test]", () => {
+    const t = renderEmail("event_announcement_test", {
+      origin: ORIGIN,
+      toEmail: "bm@example.org",
+      toName: "Branch Manager",
+      from: { email: "events@example.org" },
+      event,
+      links: { unsubscribe: `${ORIGIN}/profile` },
+    });
+    expect(t.subject.startsWith("[Test] New event: ")).toBe(true);
+    expect(t.text).toContain("Only you received it");
+    expect(t.text).toContain(`${ORIGIN}/events/${EVENT_ID}`);
   });
 
   it("task_reminder makes the app path absolute", () => {

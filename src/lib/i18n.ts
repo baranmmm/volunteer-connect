@@ -124,6 +124,18 @@ export function formatDate(
 }
 
 const ERROR_KEYS: Record<string, string> = {
+  // Mailing list (20270101090000_mailing_list.sql, 20270101090100_mailing_list_full_control.sql)
+  "Please choose a branch": "subscribe.branchRequired",
+  "Invalid segment": "mailing.errors.invalidSegment",
+  "Segment not found": "mailing.errors.segmentNotFound",
+  "A segment with this name already exists": "mailing.errors.segmentExists",
+  "Too many segments": "mailing.errors.tooManySegments",
+  "Invalid tag name": "mailing.errors.invalidTag",
+  "A tag with this name already exists": "mailing.errors.tagExists",
+  "Too many tags": "mailing.errors.tooManyTags",
+  "Tag not found": "mailing.errors.tagNotFound",
+  "Contact not found": "mailing.errors.contactNotFound",
+  "Too many test emails, try again later": "announce.tooManyTests",
   // Registration questions (20261231090000_event_registration_forms.sql)
   "Please answer every required question": "eventQuestions.answerErrors.fix",
   "Invalid answer": "eventQuestions.answerErrors.fix",

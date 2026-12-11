@@ -28,6 +28,8 @@ export function PrivacyPreferences() {
     try {
       const updated = await save({ data: next });
       qc.setQueryData(["privacy-status", session?.user.id], updated);
+      // The switch is the mailing-list subscription (the registration form's "Keep me informed" reads it).
+      await qc.invalidateQueries({ queryKey: ["my-event-updates"] });
       toast.success(t("privacy.preferencesSaved"));
     } catch (e) {
       toast.error(translateError(e));

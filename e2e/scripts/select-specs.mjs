@@ -43,7 +43,8 @@ export const AREAS = {
   meetings: ["api/meetings", "ui/meetings", "ui/followers", "ui/notifications"],
   push: ["ui/push-notifications", "ui/notifications"],
   messages: ["ui/messages", "ui/contact", "ui/notifications"],
-  public: ["ui/landing", "ui/guest-registration", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/event-tba-updates", "ui/public-events"],
+  public: ["ui/landing", "ui/guest-registration", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list"],
+  mailing: ["ui/mailing-list", "ui/subscribers", "ui/guest-registration", "ui/privacy"],
 };
 
 /** src/ path patterns → areas. Checked in order; the first match wins. */
@@ -51,6 +52,7 @@ const SRC_RULES = [
   [/^src\/test\/|^src\/integrations\/supabase\/types\.ts$|^src\/routeTree\.gen\.ts$/, []],
   [/^src\/integrations\/supabase\/client|^src\/lib\/supabase/, "full"],
   [/components\/landing\/|lib\/landing|image-variants|ResponsiveImage|lib\/email\/|public-guest|components\/public\/(Guest|Subscribe|form-protection|GuestLink|SubscriberLink)|past-events|PastEvent|event-videos|EventVideos|youtube|attendee|Attendee|announce|Announce|event-emails|video-posters|routes\/index\.tsx|routes\/(e|updates)\.|routes\/privacy_\.attendees|routes\/api\/public\/unsubscribe|attendee-privacy/i, ["public"]],
+  [/mailing|Mailing/, ["mailing"]],
   [/components\/messages\/|routes\/_app\/(messages|contact)|lib\/(messages|contact-messages)|MessageReports|ContactMessages/i, ["messages"]],
   [/lib\/push|push\.functions|PushNotifications|NotificationSettings|outbox-flush|scheduled-jobs/i, ["push"]],
   [/components\/tasks\/|routes\/_app\/tasks|lib\/tasks|task-reminders|EventLinkedTasks/i, ["tasks"]],
@@ -75,6 +77,7 @@ const SRC_RULES = [
 const SQL_RULES = [
   [/conversation|message_|contact_message|user_blocks|can_message/i, ["messages", "push"]],
   [/push_|notification_push|outbox_flush/i, ["push", "tasks", "meetings"]],
+  [/mailing|keep_me_informed|event_updates/i, ["mailing"]],
   [/guest|subscriber|announce|email_capture|capture_email|claim_email|finish_email|enqueue_email|email_event|landing|past_event|event_video|ics_|rate_hit|rate_limits/i, ["public"]],
   [/^(tasks?_\w*|\w*_tasks?(_\w+)?|meetings?_\w*|\w*_meetings?(_\w+)?|meeting-files|agenda\w*|\w*_agenda_\w*|notifications?\w*|\w*_notifications?\w*|notify|email_outbox|work_\w*|\w*_work_\w*|request_(target|scope)\w*|in_work_scope|scope_people|is_active_person|is_branch_member|json_uuid_array)$/i, ["tasks", "meetings"]],
   [/event_request/i, ["requests"]],

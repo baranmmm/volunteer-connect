@@ -21,6 +21,7 @@ import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
 import { Route as AppContactRouteImport } from './routes/_app/contact'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDonateRouteImport } from './routes/_app/donate'
+import { Route as AppMailingListRouteImport } from './routes/_app/mailing-list'
 import { Route as AppMediaRouteImport } from './routes/_app/media'
 import { Route as AppMeetingsRouteImport } from './routes/_app/meetings'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
@@ -112,6 +113,11 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
 const AppDonateRoute = AppDonateRouteImport.update({
   id: '/donate',
   path: '/donate',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppMailingListRoute = AppMailingListRouteImport.update({
+  id: '/mailing-list',
+  path: '/mailing-list',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppMediaRoute = AppMediaRouteImport.update({
@@ -294,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof AppContactRoute
   '/dashboard': typeof AppDashboardRoute
   '/donate': typeof AppDonateRoute
+  '/mailing-list': typeof AppMailingListRoute
   '/media': typeof AppMediaRoute
   '/meetings': typeof AppMeetingsRoute
   '/messages': typeof AppMessagesRoute
@@ -340,6 +347,7 @@ export interface FileRoutesByTo {
   '/contact': typeof AppContactRoute
   '/dashboard': typeof AppDashboardRoute
   '/donate': typeof AppDonateRoute
+  '/mailing-list': typeof AppMailingListRoute
   '/media': typeof AppMediaRoute
   '/meetings': typeof AppMeetingsRoute
   '/messages': typeof AppMessagesRoute
@@ -388,6 +396,7 @@ export interface FileRoutesById {
   '/_app/contact': typeof AppContactRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/donate': typeof AppDonateRoute
+  '/_app/mailing-list': typeof AppMailingListRoute
   '/_app/media': typeof AppMediaRoute
   '/_app/meetings': typeof AppMeetingsRoute
   '/_app/messages': typeof AppMessagesRoute
@@ -436,6 +445,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/dashboard'
     | '/donate'
+    | '/mailing-list'
     | '/media'
     | '/meetings'
     | '/messages'
@@ -482,6 +492,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/dashboard'
     | '/donate'
+    | '/mailing-list'
     | '/media'
     | '/meetings'
     | '/messages'
@@ -529,6 +540,7 @@ export interface FileRouteTypes {
     | '/_app/contact'
     | '/_app/dashboard'
     | '/_app/donate'
+    | '/_app/mailing-list'
     | '/_app/media'
     | '/_app/meetings'
     | '/_app/messages'
@@ -673,6 +685,13 @@ declare module '@tanstack/react-router' {
       path: '/donate'
       fullPath: '/donate'
       preLoaderRoute: typeof AppDonateRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/mailing-list': {
+      id: '/_app/mailing-list'
+      path: '/mailing-list'
+      fullPath: '/mailing-list'
+      preLoaderRoute: typeof AppMailingListRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/media': {
@@ -915,6 +934,7 @@ interface AppRouteRouteChildren {
   AppContactRoute: typeof AppContactRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDonateRoute: typeof AppDonateRoute
+  AppMailingListRoute: typeof AppMailingListRoute
   AppMediaRoute: typeof AppMediaRoute
   AppMeetingsRoute: typeof AppMeetingsRoute
   AppMessagesRoute: typeof AppMessagesRoute
@@ -941,6 +961,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppContactRoute: AppContactRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDonateRoute: AppDonateRoute,
+  AppMailingListRoute: AppMailingListRoute,
   AppMediaRoute: AppMediaRoute,
   AppMeetingsRoute: AppMeetingsRoute,
   AppMessagesRoute: AppMessagesRoute,
