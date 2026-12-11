@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { csvCell } from "./attendees";
-import { answerText, questionSchema, type EventQuestion } from "./event-questions";
+import { questionSchema, type EventQuestion } from "./event-questions";
 
 /**
  * The attendees page (/events/$id/attendees): get_event_attendee_list (20261231090000). Organisers (a branch event's
@@ -36,16 +35,11 @@ export const attendeeListSchema = z.object({
 });
 export type AttendeeList = z.infer<typeof attendeeListSchema>;
 
-export const STATUS_FILTERS = ["active", "waitlisted", "cancelled"] as const;
-export type StatusFilter = (typeof STATUS_FILTERS)[number];
 export const seated = (s: AttendeeRow["status"]) =>
   s === "registered" || s === "attended" || s === "no_show";
-export const inStatus = (a: AttendeeRow, f: StatusFilter) =>
-  f === "active" ? seated(a.status) : a.status === f;
 
-/** Answer filter: a choice question and one of its options ("Other" = OTHER_ANSWER), or a tick box and yes/no. */
+/** "Other" as a filter value and summary row of a choice question. */
 export const OTHER_ANSWER = "__other__";
-export type AnswerFilter = { questionId: string; value: string } | null;
 
 /** The options an answer filter offers for a question (choices with "Other", yes/no); null for other types. */
 export function filterOptions(q: EventQuestion): string[] | null {
@@ -67,22 +61,6 @@ export function matchesAnswer(a: AttendeeRow, q: EventQuestion, value: string) {
       : Array.isArray(m.choices) && m.choices.includes(value);
   }
   return false;
-}
-
-/** Search (name, email, phone), status and answer filters together. */
-export function filterAttendees(
-  rows: AttendeeRow[],
-  questions: EventQuestion[],
-  { search, status: f, answer }: { search: string; status: StatusFilter; answer: AnswerFilter },
-) {
-  const q = search.trim().toLowerCase();
-  const question = answer ? questions.find((x) => x.id === answer.questionId) : undefined;
-  return rows.filter(
-    (a) =>
-      inStatus(a, f) &&
-      (!q || [a.full_name, a.email, a.phone].some((x) => (x ?? "").toLowerCase().includes(q))) &&
-      (!question || !answer || matchesAnswer(a, question, answer.value)),
-  );
 }
 
 export type QuestionSummary =
@@ -121,44 +99,6 @@ export function attendeeCounts(rows: AttendeeRow[]) {
     if (r.status === "waitlisted") waitlisted += 1;
   }
   return { seats, waitlisted, checkedIn };
-}
-
-const HEADER = [
-  "name",
-  "type",
-  "email",
-  "phone",
-  "places",
-  "status",
-  "checked_in",
-  "registered_at",
-];
-/**
- * The list as CSV with one column per question (UTF-8 with a BOM, CRLF line ends, every cell quoted and neutralised).
- * Answers use `words` for a tick box.
- */
-export function attendeeListCsv(
-  list: Pick<AttendeeList, "questions" | "attendees">,
-  words: { yes: string; no: string },
-) {
-  const lines = [[...HEADER, ...list.questions.map((q) => q.label)].map(csvCell).join(",")];
-  for (const r of list.attendees)
-    lines.push(
-      [
-        r.full_name,
-        r.kind,
-        r.email,
-        r.phone,
-        r.places,
-        r.status,
-        r.status === "attended" ? (r.checked_in_at ?? "yes") : "",
-        r.registered_at,
-        ...list.questions.map((q) => answerText(r.answers[q.id], words)),
-      ]
-        .map(csvCell)
-        .join(","),
-    );
-  return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
 
 export const shareSchema = z.object({

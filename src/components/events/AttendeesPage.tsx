@@ -1,43 +1,67 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Download, Search, UserCheck, UserX } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  Columns3,
+  Download,
+  Search,
+  UserCheck,
+  UserX,
+  X,
+} from "lucide-react";
 import { getEvent } from "@/lib/events.functions";
 import { getAttendeeList } from "@/lib/attendee-list.functions";
 import { setAttendeeCheckIn } from "@/lib/event-managers.functions";
+import { attendeeCounts, questionSummary, seated, type AttendeeRow } from "@/lib/attendee-list";
 import {
-  attendeeCounts,
-  attendeeListCsv,
-  filterAttendees,
-  filterOptions,
-  inStatus,
-  OTHER_ANSWER,
-  questionSummary,
-  seated,
-  STATUS_FILTERS,
-  type AnswerFilter,
-  type AttendeeRow,
-  type StatusFilter,
-} from "@/lib/attendee-list";
-import { answerText, type EventQuestion } from "@/lib/event-questions";
+  allColumns,
+  attendeeRowsCsv,
+  columnsStorageKey,
+  isActive,
+  nextSort,
+  questionColumn,
+  readHiddenColumns,
+  tableRows,
+  type ColumnFilter,
+  type ColumnId,
+  type Filters,
+  type Sort,
+  type TableWords,
+} from "@/lib/attendee-table";
+import type { EventQuestion } from "@/lib/event-questions";
 import { useAuth } from "@/lib/auth";
 import { formatDate, translateError } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { AttendeeEmailSettings } from "./AttendeeEmailSettings";
+import { AttendeePanel } from "./AttendeePanel";
 import { AttendeeSharing } from "./AttendeeSharing";
+import { useColumnLabels } from "./attendee-labels";
+import { AttendeesTable } from "./AttendeesTable";
 
-const selectClass =
-  "block h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** By default the table shows the people holding a place (the Status chip can be cleared). */
+const DEFAULT_FILTERS: Filters = { status: { kind: "values", values: ["registered"] } };
 
 /**
- * /events/$id/attendees: members and guests with their answers, search, filters (status and answer), per-question
- * summaries, check-in on the day (large buttons for phones), CSV export (organisers) and sharing (a branch event's
- * Branch Managers). People the list is shared with see it until 7 days after the event; the database enforces all of it.
+ * /events/$id/attendees: a compact table of the registrations (sortable and filterable columns, one per question,
+ * global search, column picker remembered per person and event, row selection with bulk check-in / no-show / export),
+ * a side panel with the full registration, an answer summary whose counts filter the table, CSV export of what is
+ * shown (organisers) and sharing (a branch event's Branch Managers). People the list is shared with see the same
+ * table without export, until 7 days after the event; the database enforces all of it.
  */
 export function AttendeesPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation();
@@ -58,14 +82,50 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
     staleTime: 60000,
   });
   const [search, setSearch] = useState(""),
-    [status, setStatus] = useState<StatusFilter>("active"),
-    [answer, setAnswer] = useState<AnswerFilter>(null),
+    [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS),
+    [sort, setSort] = useState<Sort>(null),
+    [selected, setSelected] = useState<Set<string>>(new Set()),
+    [openId, setOpenId] = useState<string | null>(null),
     [busy, setBusy] = useState<string | null>(null),
     [error, setError] = useState("");
   const data = list.data;
   const questions = useMemo(() => (data?.questions ?? []) as EventQuestion[], [data]);
   const all = useMemo(() => (data?.attendees ?? []) as AttendeeRow[], [data]);
-  const words = { yes: t("eventQuestions.yes"), no: t("eventQuestions.no") };
+  const { columnLabel, valueLabel } = useColumnLabels(questions);
+
+  // Hidden columns, remembered per person and event.
+  const storageKey = session?.user.id ? columnsStorageKey(session.user.id, eventId) : null;
+  const [hidden, setHidden] = useState<ColumnId[]>([]);
+  useEffect(() => {
+    if (!storageKey || !data) return;
+    try {
+      setHidden(readHiddenColumns(window.localStorage.getItem(storageKey), questions));
+    } catch {
+      setHidden([]);
+    }
+  }, [storageKey, data, questions]);
+  function toggleColumn(col: ColumnId, show: boolean) {
+    const next = show ? hidden.filter((c) => c !== col) : [...hidden, col];
+    setHidden(next);
+    try {
+      if (storageKey) window.localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // Storage blocked: the choice lasts for this visit.
+    }
+  }
+
+  const words: TableWords = useMemo(
+    () => ({
+      yes: t("eventQuestions.yes"),
+      no: t("eventQuestions.no"),
+      date: (iso: string) => formatDate(iso, { dateStyle: "medium", timeStyle: "short" }),
+    }),
+    [t],
+  );
+  const rows = useMemo(
+    () => tableRows(all, questions, { search, filters, sort }, words),
+    [all, questions, search, filters, sort, words],
+  );
   const title = event.data?.event?.title ?? "";
 
   if (list.isLoading) return <p className="text-muted-foreground">{t("common.loading")}</p>;
@@ -79,44 +139,73 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
       </div>
     );
 
-  const rows = filterAttendees(all, questions, { search, status, answer });
   const counts = attendeeCounts(all);
   const organiser = data.access === "organiser";
-  const filterable = questions.flatMap((q) => {
-    const options = filterOptions(q);
-    return options ? [{ q, options }] : [];
-  });
-  const optionLabel = (value: string, q: EventQuestion) =>
-    value === OTHER_ANSWER
-      ? t("eventQuestions.other")
-      : q.type === "checkbox"
-        ? t(`eventQuestions.${value as "yes" | "no"}`)
-        : value;
+  const columns = allColumns(questions).filter((c) => !hidden.includes(c));
+  const chips = (Object.entries(filters) as [ColumnId, ColumnFilter | undefined][]).filter(
+    (e): e is [ColumnId, ColumnFilter] => isActive(e[1]),
+  );
+  const selectedRows = all.filter((a) => selected.has(a.registration_id));
+  const open = all.find((a) => a.registration_id === openId) ?? null;
 
+  const setFilter = (col: ColumnId, f: ColumnFilter | undefined) =>
+    setFilters((prev) => {
+      const next = { ...prev };
+      if (f) next[col] = f;
+      else delete next[col];
+      return next;
+    });
+  const select = (ids: string[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  async function refresh() {
+    await Promise.all(
+      [key, ["registration-summary", eventId], ["registrations", eventId]].map((queryKey) =>
+        qc.invalidateQueries({ queryKey }),
+      ),
+    );
+  }
   async function mark(a: AttendeeRow, next: "attended" | "no_show" | "registered") {
     setBusy(a.registration_id);
     setError("");
     try {
       await checkIn({ data: { registrationId: a.registration_id, status: next } });
-      await Promise.all(
-        [key, ["registration-summary", eventId], ["registrations", eventId]].map((queryKey) =>
-          qc.invalidateQueries({ queryKey }),
-        ),
-      );
+      await refresh();
     } catch (e) {
       setError(translateError(e));
     } finally {
       setBusy(null);
     }
   }
-  function exportCsv() {
-    const blob = new Blob([attendeeListCsv({ questions, attendees: all }, words)], {
+  async function markSelected(next: "attended" | "no_show") {
+    setBusy("bulk");
+    setError("");
+    try {
+      for (const a of selectedRows)
+        if (seated(a.status) && a.status !== next)
+          await checkIn({ data: { registrationId: a.registration_id, status: next } });
+      setSelected(new Set());
+    } catch (e) {
+      setError(translateError(e));
+    } finally {
+      await refresh();
+      setBusy(null);
+    }
+  }
+  function download(rowsToExport: AttendeeRow[], suffix: string) {
+    const blob = new Blob([attendeeRowsCsv(questions, rowsToExport, words)], {
       type: "text/csv;charset=utf-8",
     });
     const href = URL.createObjectURL(blob),
       link = document.createElement("a");
     link.href = href;
-    link.download = `attendees-${eventId}.csv`;
+    link.download = `attendees-${eventId}${suffix}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -124,7 +213,7 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
   }
 
   return (
-    <div data-testid="attendees-page" data-access={data.access} className="max-w-4xl space-y-6">
+    <div data-testid="attendees-page" data-access={data.access} className="space-y-6">
       <BackLink eventId={eventId} />
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold">{t("attendees.pageTitle")}</h1>
@@ -140,7 +229,7 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
       {!organiser && (
         <p
           data-testid="attendees-shared-banner"
-          className="rounded-lg border bg-muted/40 p-3 text-sm"
+          className="max-w-4xl rounded-lg border bg-muted/40 p-3 text-sm"
         >
           {data.share_ends_at
             ? t("attendees.sharedBanner", { date: formatDate(data.share_ends_at) })
@@ -148,20 +237,28 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
         </p>
       )}
 
-      {organiser && <AttendeeEmailSettings eventId={eventId} />}
+      {organiser && (
+        <div className="max-w-4xl">
+          <AttendeeEmailSettings eventId={eventId} />
+        </div>
+      )}
 
       {questions.length > 0 && (
-        <section
-          data-testid="attendees-summary"
-          aria-labelledby="attendees-summary-title"
-          className="space-y-3"
-        >
-          <h2 id="attendees-summary-title" className="text-lg font-semibold">
-            {t("attendees.summaryTitle")}
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <Collapsible data-testid="attendees-summary" className="max-w-4xl rounded-lg border">
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              data-testid="attendees-summary-toggle"
+              className="h-11 w-full justify-between px-4 text-base font-semibold"
+            >
+              {t("attendees.summaryTitle")}
+              <ChevronDown aria-hidden />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="grid gap-3 p-3 pt-0 sm:grid-cols-2">
             {questions.map((q) => {
               const s = questionSummary(q, all);
+              const col = questionColumn(q.id);
               return (
                 <div
                   key={q.id}
@@ -181,15 +278,22 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
                   {s.kind === "counts" ? (
                     <ul className="space-y-0.5">
                       {s.counts.map((c) => (
-                        <li
-                          key={c.value}
-                          data-testid="attendees-summary-count"
-                          data-value={c.value}
-                          data-count={c.count}
-                          className="flex justify-between gap-3"
-                        >
-                          <span className="min-w-0 break-words">{optionLabel(c.value, q)}</span>
-                          <span className="tabular-nums">{c.count}</span>
+                        <li key={c.value}>
+                          <button
+                            type="button"
+                            data-testid="attendees-summary-count"
+                            data-value={c.value}
+                            data-count={c.count}
+                            className="flex min-h-11 w-full items-center justify-between gap-3 rounded px-2 text-left hover:bg-muted"
+                            aria-label={t("attendees.filterBy", {
+                              value: valueLabel(col, c.value),
+                              column: q.label,
+                            })}
+                            onClick={() => setFilter(col, { kind: "values", values: [c.value] })}
+                          >
+                            <span className="min-w-0 break-words">{valueLabel(col, c.value)}</span>
+                            <span className="tabular-nums">{c.count}</span>
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -201,87 +305,177 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
                 </div>
               );
             })}
-          </div>
-        </section>
+          </CollapsibleContent>
+        </Collapsible>
       )}
 
-      <section aria-labelledby="attendees-list-title" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section aria-labelledby="attendees-list-title" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 id="attendees-list-title" className="text-lg font-semibold">
             {t("attendees.title")}
           </h2>
-          {organiser && (
-            <Button
-              data-testid="attendees-export-csv"
-              variant="outline"
-              className="h-11"
-              disabled={!all.length}
-              onClick={exportCsv}
-            >
-              <Download />
-              {t("attendees.exportCsv")}
-            </Button>
-          )}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label htmlFor="attendees-search">{t("attendees.search")}</Label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                id="attendees-search"
-                data-testid="attendees-search"
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-11 pl-9"
-              />
-            </div>
-          </div>
-          {filterable.length > 0 && (
-            <div className="space-y-1">
-              <Label htmlFor="attendees-answer-filter">{t("attendees.answerFilter")}</Label>
-              <select
-                id="attendees-answer-filter"
-                data-testid="attendees-answer-filter"
-                value={answer ? `${answer.questionId}|${answer.value}` : ""}
-                onChange={(e) => {
-                  const [questionId, ...rest] = e.target.value.split("|");
-                  setAnswer(questionId ? { questionId, value: rest.join("|") } : null);
-                }}
-                className={selectClass}
+          <div className="flex flex-wrap gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="h-11" data-testid="attendees-columns-button">
+                  <Columns3 aria-hidden />
+                  {t("attendees.columnsButton")}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-80 overflow-auto">
+                <DropdownMenuLabel>{t("attendees.showColumns")}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {allColumns(questions)
+                  .filter((c) => c !== "name")
+                  .map((c) => (
+                    <DropdownMenuCheckboxItem
+                      key={c}
+                      data-testid="attendees-column-toggle"
+                      data-column={c}
+                      className="min-h-11"
+                      checked={!hidden.includes(c)}
+                      onSelect={(e) => e.preventDefault()}
+                      onCheckedChange={(on) => toggleColumn(c, on === true)}
+                    >
+                      {columnLabel(c)}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {organiser && (
+              <Button
+                data-testid="attendees-export-csv"
+                variant="outline"
+                className="h-11"
+                disabled={!rows.length}
+                onClick={() => download(rows, "")}
               >
-                <option value="">{t("attendees.anyAnswer")}</option>
-                {filterable.map(({ q, options }) => (
-                  <optgroup key={q.id} label={q.label}>
-                    {options.map((value) => (
-                      <option key={value} value={`${q.id}|${value}`}>
-                        {optionLabel(value, q)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
+                <Download aria-hidden />
+                {t("attendees.exportCsv")}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="max-w-md space-y-1">
+          <Label htmlFor="attendees-search">{t("attendees.search")}</Label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              id="attendees-search"
+              data-testid="attendees-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-11 pl-9"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            data-testid="attendees-row-count"
+            data-shown={rows.length}
+            data-total={all.length}
+            className="text-sm text-muted-foreground"
+          >
+            {t("attendees.rowCount", { shown: rows.length, total: all.length })}
+          </span>
+          {chips.map(([col, f]) => (
+            <span
+              key={col}
+              data-testid="attendees-filter-chip"
+              data-column={col}
+              className="inline-flex min-h-9 items-center gap-1 rounded-full border bg-muted/40 pl-3 text-sm"
+            >
+              <span className="max-w-64 truncate">
+                {columnLabel(col)}:{" "}
+                {f.kind === "values"
+                  ? f.values.map((v) => valueLabel(col, v)).join(", ")
+                  : `“${f.text}”`}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                data-testid="attendees-filter-chip-remove"
+                className="size-9 rounded-full"
+                aria-label={t("attendees.removeFilter", { column: columnLabel(col) })}
+                onClick={() => setFilter(col, undefined)}
+              >
+                <X aria-hidden />
+              </Button>
+            </span>
+          ))}
+          {chips.length > 0 && (
+            <Button
+              variant="link"
+              data-testid="attendees-filter-clear-all"
+              className="h-9 px-1"
+              onClick={() => setFilters({})}
+            >
+              {t("attendees.clearAll")}
+            </Button>
           )}
         </div>
-        <div role="group" aria-label={t("attendees.filter")} className="flex flex-wrap gap-2">
-          {STATUS_FILTERS.map((f) => (
+
+        {selected.size > 0 && (
+          <div
+            data-testid="attendees-bulk-bar"
+            data-count={selected.size}
+            className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-2"
+          >
+            <span className="px-2 text-sm">
+              {t("attendees.selectedCount", { count: selected.size })}
+            </span>
+            {data.check_in_open && (
+              <>
+                <Button
+                  data-testid="attendees-bulk-check-in"
+                  variant="outline"
+                  className="h-11"
+                  disabled={busy === "bulk"}
+                  onClick={() => void markSelected("attended")}
+                >
+                  <UserCheck aria-hidden />
+                  {t("attendees.bulkCheckIn")}
+                </Button>
+                <Button
+                  data-testid="attendees-bulk-no-show"
+                  variant="outline"
+                  className="h-11"
+                  disabled={busy === "bulk"}
+                  onClick={() => void markSelected("no_show")}
+                >
+                  <UserX aria-hidden />
+                  {t("attendees.bulkNoShow")}
+                </Button>
+              </>
+            )}
+            {organiser && (
+              <Button
+                data-testid="attendees-bulk-export"
+                variant="outline"
+                className="h-11"
+                onClick={() => download(selectedRows, "-selected")}
+              >
+                <Download aria-hidden />
+                {t("attendees.bulkExport")}
+              </Button>
+            )}
             <Button
-              key={f}
-              data-testid={`attendees-filter-${f}`}
-              variant={status === f ? "default" : "outline"}
+              variant="ghost"
+              data-testid="attendees-bulk-clear"
               className="h-11"
-              aria-pressed={status === f}
-              onClick={() => setStatus(f)}
+              onClick={() => setSelected(new Set())}
             >
-              {t(`attendees.filters.${f}`)} ({all.filter((a) => inStatus(a, f)).length})
+              {t("attendees.clearSelection")}
             </Button>
-          ))}
-        </div>
+          </div>
+        )}
+
         {!data.check_in_open && (
           <p className="text-sm text-muted-foreground">{t("attendees.checkInAfterStart")}</p>
         )}
@@ -295,127 +489,33 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
             {t("attendees.empty")}
           </p>
         ) : (
-          <ul data-testid="attendees-table" className="divide-y rounded-lg border">
-            {rows.map((a) => (
-              <li
-                key={a.registration_id}
-                data-testid="attendees-row"
-                data-registration-id={a.registration_id}
-                data-kind={a.kind}
-                data-status={a.status}
-                className="space-y-2 p-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <p className="break-words font-medium">
-                      {a.full_name || t("registrations.anonymised")}
-                      {a.waitlist_position ? (
-                        <span className="ml-2 text-muted-foreground">#{a.waitlist_position}</span>
-                      ) : null}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <Badge variant={a.kind === "guest" ? "outline" : "secondary"}>
-                        {t(`attendees.kind.${a.kind}`)}
-                      </Badge>
-                      <Badge variant="secondary" data-testid="attendees-row-status">
-                        {t(`registrations.status.${a.status}`)}
-                      </Badge>
-                      <span className="text-muted-foreground">
-                        {t("attendees.placesLabel")}{" "}
-                        <span data-testid="attendees-row-places">{a.places}</span>
-                      </span>
-                    </div>
-                    <p className="break-all text-sm text-muted-foreground">
-                      {[a.email, a.phone].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  {data.check_in_open && seated(a.status) && (
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        data-testid="attendees-row-check-in"
-                        aria-pressed={a.status === "attended"}
-                        variant={a.status === "attended" ? "default" : "outline"}
-                        className="h-11 min-w-28"
-                        disabled={busy === a.registration_id}
-                        aria-label={t(
-                          a.status === "attended" ? "attendees.undoCheckIn" : "attendees.checkIn",
-                          { name: a.full_name ?? "" },
-                        )}
-                        onClick={() =>
-                          void mark(a, a.status === "attended" ? "registered" : "attended")
-                        }
-                      >
-                        <UserCheck aria-hidden />
-                        {t(
-                          a.status === "attended"
-                            ? "attendees.checkedIn"
-                            : "attendees.checkInShort",
-                        )}
-                      </Button>
-                      <Button
-                        data-testid="attendees-row-no-show"
-                        aria-pressed={a.status === "no_show"}
-                        variant={a.status === "no_show" ? "secondary" : "ghost"}
-                        className="h-11"
-                        disabled={busy === a.registration_id}
-                        aria-label={t("attendees.noShow", { name: a.full_name ?? "" })}
-                        onClick={() =>
-                          void mark(a, a.status === "no_show" ? "registered" : "no_show")
-                        }
-                      >
-                        <UserX aria-hidden />
-                        {t("attendees.noShowShort")}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                {a.status === "cancelled" && a.cancelled_at && (
-                  <p
-                    data-testid="attendees-row-cancelled-at"
-                    className="text-xs text-muted-foreground"
-                  >
-                    {t("attendees.cancelledAt", {
-                      time: formatDate(a.cancelled_at, { dateStyle: "medium", timeStyle: "short" }),
-                    })}
-                  </p>
-                )}
-                {a.status === "attended" && a.checked_in_at && (
-                  <p className="text-xs text-muted-foreground">
-                    {a.checked_in_by_name
-                      ? t("attendees.checkedInBy", {
-                          time: formatDate(a.checked_in_at, { timeStyle: "short" }),
-                          name: a.checked_in_by_name,
-                        })
-                      : formatDate(a.checked_in_at, { timeStyle: "short" })}
-                  </p>
-                )}
-                {questions.some((q) => a.answers[q.id] !== undefined) && (
-                  <dl
-                    data-testid="attendees-row-answers"
-                    className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2"
-                  >
-                    {questions.map((q) =>
-                      a.answers[q.id] === undefined ? null : (
-                        <div
-                          key={q.id}
-                          data-testid="attendees-row-answer"
-                          data-question-id={q.id}
-                          className="min-w-0"
-                        >
-                          <dt className="text-muted-foreground">{q.label}</dt>
-                          <dd className="break-words">{answerText(a.answers[q.id], words)}</dd>
-                        </div>
-                      ),
-                    )}
-                  </dl>
-                )}
-              </li>
-            ))}
-          </ul>
+          <AttendeesTable
+            rows={rows}
+            allRows={all}
+            columns={columns}
+            questions={questions}
+            words={words}
+            sort={sort}
+            onSort={(col) => setSort((s) => nextSort(s, col))}
+            filters={filters}
+            onFilter={setFilter}
+            selected={selected}
+            onSelect={select}
+            checkInOpen={data.check_in_open}
+            busy={busy}
+            onMark={(a, next) => void mark(a, next)}
+            onOpen={(a) => setOpenId(a.registration_id)}
+          />
         )}
       </section>
 
-      {data.can_share && <AttendeeSharing eventId={eventId} />}
+      <AttendeePanel attendee={open} questions={questions} onClose={() => setOpenId(null)} />
+
+      {data.can_share && (
+        <div className="max-w-4xl">
+          <AttendeeSharing eventId={eventId} />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   attendeeCounts,
-  attendeeListCsv,
-  filterAttendees,
   offersAttendeeList,
   OTHER_ANSWER,
   questionSummary,
   type AttendeeRow,
 } from "@/lib/attendee-list";
 import type { EventQuestion } from "@/lib/event-questions";
+import {
+  NO_ANSWER,
+  attendeeRowsCsv,
+  filterValues,
+  nextSort,
+  questionColumn,
+  readHiddenColumns,
+  tableRows,
+  type Filters,
+  type Sort,
+  type TableWords,
+} from "@/lib/attendee-table";
 
 const q = (
   n: number,
@@ -90,41 +100,93 @@ describe("attendee list", () => {
     expect(attendeeCounts(all)).toEqual({ seats: 3, waitlisted: 1, checkedIn: 2 });
   });
 
-  it("filters by status, search and answer together", () => {
-    const base = { search: "", status: "active" as const, answer: null };
-    expect(filterAttendees(all, questions, base).map((a) => a.full_name)).toEqual(["Ada", "Bo"]);
-    expect(
-      filterAttendees(all, questions, { ...base, search: "ADA@" }).map((a) => a.full_name),
-    ).toEqual(["Ada"]);
-    expect(
-      filterAttendees(all, questions, {
-        ...base,
-        answer: { questionId: meal.id, value: OTHER_ANSWER },
-      }).map((a) => a.full_name),
-    ).toEqual(["Bo"]);
-    expect(
-      filterAttendees(all, questions, {
-        ...base,
-        answer: { questionId: sessions.id, value: "PM" },
-      }).map((a) => a.full_name),
-    ).toEqual(["Ada"]);
-    expect(
-      filterAttendees(all, questions, {
-        ...base,
-        status: "waitlisted",
-        answer: { questionId: meal.id, value: "Veg" },
-      }).map((a) => a.full_name),
-    ).toEqual(["Cy"]);
+  const words: TableWords = { yes: "Yes", no: "No", date: (iso) => iso.slice(0, 10) };
+  const names = (filters: Filters, search = "", sort: Sort = null) =>
+    tableRows(all, questions, { search, filters, sort }, words).map((a) => a.full_name);
+  const values = (id: string, v: string[]): Filters => ({
+    [questionColumn(id)]: { kind: "values" as const, values: v },
   });
 
-  it("exports one column per question, neutralising formulas", () => {
-    const csv = attendeeListCsv({ questions, attendees: [ada, bo] }, { yes: "Yes", no: "No" });
+  it("table filters: status, check-in, choices (Other, No answer), tick boxes, contains, global search", () => {
+    const registered: Filters = { status: { kind: "values", values: ["registered"] } };
+    expect(names(registered)).toEqual(["Ada", "Bo"]);
+    expect(names({ status: { kind: "values", values: ["waitlisted", "cancelled"] } })).toEqual([
+      "Cy",
+    ]);
+    expect(names({ checked_in: { kind: "values", values: ["yes"] } })).toEqual(["Bo"]);
+    expect(names({ checked_in: { kind: "values", values: ["no"] } })).toEqual(["Ada"]); // waitlist has no check-in
+    expect(names(values(meal.id, [OTHER_ANSWER]))).toEqual(["Bo"]);
+    expect(names(values(meal.id, ["Veg", OTHER_ANSWER]))).toEqual(["Ada", "Bo", "Cy"]);
+    expect(names(values(sessions.id, ["PM"]))).toEqual(["Ada"]);
+    expect(names(values(sessions.id, [NO_ANSWER]))).toEqual(["Bo", "Cy"]);
+    expect(names(values(photos.id, ["no"]))).toEqual(["Bo"]);
+    expect(names(values(photos.id, [NO_ANSWER]))).toEqual(["Cy"]);
+    expect(names({ [questionColumn(org.id)]: { kind: "contains" as const, text: "CMD" } })).toEqual(
+      ["Ada"],
+    );
+    expect(names({ places: { kind: "values", values: ["2"] } })).toEqual(["Bo"]);
+    expect(names({ ...registered, ...values(meal.id, ["Veg"]) })).toEqual(["Ada"]);
+    expect(names({}, "ADA@")).toEqual(["Ada"]);
+    expect(names({}, "fish")).toEqual(["Bo"]); // any answer
+    expect(names({ name: { kind: "contains", text: "" } })).toEqual(["Ada", "Bo", "Cy"]); // empty = no filter
+    expect(filterValues(questionColumn(meal.id), questions, all)).toEqual([
+      "Veg",
+      "Any",
+      OTHER_ANSWER,
+      NO_ANSWER,
+    ]);
+    expect(filterValues("places", questions, all)).toEqual(["1", "2"]);
+  });
+
+  it("table sorting: every column, ascending then descending then none; ties keep the list order", () => {
+    expect(names({}, "", { column: "name", dir: "desc" })).toEqual(["Cy", "Bo", "Ada"]);
+    expect(names({}, "", { column: "places", dir: "desc" })).toEqual(["Bo", "Ada", "Cy"]);
+    expect(names({}, "", { column: "status", dir: "desc" })).toEqual(["Cy", "Ada", "Bo"]);
+    expect(names({}, "", { column: "checked_in", dir: "asc" })).toEqual(["Bo", "Ada", "Cy"]);
+    expect(names({}, "", { column: questionColumn(meal.id), dir: "asc" })).toEqual([
+      "Bo",
+      "Ada",
+      "Cy",
+    ]);
+    // Empty cells stay last both ways (Bo and Cy answered no organisation).
+    expect(names({}, "", { column: questionColumn(org.id), dir: "desc" })).toEqual([
+      "Ada",
+      "Bo",
+      "Cy",
+    ]);
+    expect(nextSort(null, "name")).toEqual({ column: "name", dir: "asc" });
+    expect(nextSort({ column: "name", dir: "asc" }, "name")).toEqual({
+      column: "name",
+      dir: "desc",
+    });
+    expect(nextSort({ column: "name", dir: "desc" }, "name")).toBeNull();
+    expect(nextSort({ column: "name", dir: "desc" }, "email")).toEqual({
+      column: "email",
+      dir: "asc",
+    });
+  });
+
+  it("remembered columns ignore junk, unknown columns and Name", () => {
+    expect(readHiddenColumns(null, questions)).toEqual([]);
+    expect(readHiddenColumns("{", questions)).toEqual([]);
+    expect(
+      readHiddenColumns(
+        JSON.stringify(["email", "name", "q:gone", questionColumn(org.id), 3]),
+        questions,
+      ),
+    ).toEqual(["email", questionColumn(org.id)]);
+  });
+
+  it("exports the rows given with one column per question, neutralising formulas", () => {
+    const csv = attendeeRowsCsv(questions, [ada, bo], { yes: "Yes", no: "No" });
+    expect(csv.startsWith("\uFEFF")).toBe(true);
     const lines = csv.slice(1).split("\r\n");
     expect(lines[0]).toBe(
-      '"name","type","email","phone","places","status","checked_in","registered_at","Meal","Sessions","Photos","Org"',
+      '"name","type","email","phone","places","status","checked_in","registered_at","cancelled_at","Meal","Sessions","Photos","Org"',
     );
     expect(lines[1]).toContain('"Veg","AM, PM","Yes","\'=cmd"');
     expect(lines[2]).toContain('"Fish","","No",""');
+    expect(lines).toHaveLength(4); // header, two rows, final CRLF
   });
 
   it("offers the list link to the likely organiser only", () => {

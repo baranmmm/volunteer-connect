@@ -44,9 +44,10 @@ test.describe("Event reminders and the cancel link", () => {
 
     const attendees = new AttendeesPage(await pageAs(manager));
     await attendees.goto(event.id);
-    await attendees.statusFilter("cancelled").click();
+    await attendees.filterBy("status", ["cancelled"]);
     await expect(attendees.row(firstReg.id)).toHaveAttribute("data-status", "cancelled");
-    await expect(attendees.cancelledAt(firstReg.id)).toBeVisible();
+    await attendees.openRow(firstReg.id);
+    await expect(attendees.panelHistory("cancelled")).toBeVisible();
   });
 
   test("two days before, registered people get a reminder with the map, calendar and cancel links; the organiser can turn reminders off", async ({ freshUser, freshEvent, pageAs }) => {

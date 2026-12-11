@@ -2330,12 +2330,6 @@
     "title": "Katılımcılar",
     "counts": "{{seats}} yer dolu · bekleme listesinde {{waitlisted}} kişi",
     "exportCsv": "CSV olarak dışa aktar",
-    "filter": "Katılımcıları filtrele",
-    "filters": {
-      "active": "Kayıtlı",
-      "waitlisted": "Bekleme listesi",
-      "cancelled": "İptal edilen"
-    },
     "empty": "Henüz kimse yok.",
     "columns": {
       "name": "Ad",
@@ -2344,7 +2338,8 @@
       "phone": "Telefon",
       "places": "Yer",
       "status": "Durum",
-      "checkedIn": "Giriş yaptı"
+      "checkedIn": "Giriş yaptı",
+      "registeredAt": "Kayıt tarihi"
     },
     "kind": {
       "member": "Üye",
@@ -2361,9 +2356,6 @@
     "answeredCount_one": "{{count}} kişi yanıtladı",
     "answeredCount_other": "{{count}} kişi yanıtladı",
     "search": "Ad, e-posta veya telefonla ara",
-    "answerFilter": "Yanıta göre filtrele",
-    "anyAnswer": "Tüm yanıtlar",
-    "placesLabel": "Yer:",
     "checkInShort": "Giriş",
     "checkedIn": "Giriş yaptı",
     "undoCheckIn": "{{name}} için girişi geri al",
@@ -2402,7 +2394,43 @@
     "remindersHelp": "Etkinlikten 2 gün önce ve etkinlik sabahı; saat, adres, harita bağlantısı ve \"Takvime ekle\" ile gönderilir.",
     "remindersOn": "Hatırlatma e-postaları açık",
     "remindersOff": "Hatırlatma e-postaları kapalı",
-    "cancelledAt": "İptal: {{time}}"
+    "cancelledAt": "İptal: {{time}}",
+    "statusValues": {
+      "registered": "Kayıtlı",
+      "waitlisted": "Bekleme listesi",
+      "cancelled": "İptal"
+    },
+    "checkInValues": {
+      "yes": "Giriş yaptı",
+      "no": "Giriş yapmadı",
+      "no_show": "Gelmedi"
+    },
+    "noAnswer": "Yanıt yok",
+    "selectAll": "Gösterilenlerin tümünü seç",
+    "selectRow": "{{name}} seç",
+    "openRow": "{{name}} kaydını aç",
+    "filterColumn": "{{column}} filtrele",
+    "containsLabel": "{{column}} şunu içersin",
+    "contains": "İçerir…",
+    "clearFilter": "Bu filtreyi temizle",
+    "filterBy": "{{column}} için yalnızca {{value}} göster",
+    "columnsButton": "Sütunlar",
+    "showColumns": "Gösterilecek sütunlar",
+    "rowCount": "{{shown}} / {{total}}",
+    "removeFilter": "{{column}} filtresini kaldır",
+    "clearAll": "Tümünü temizle",
+    "selectedCount_one": "{{count}} seçili",
+    "selectedCount_other": "{{count}} seçili",
+    "bulkCheckIn": "Giriş yaptır",
+    "bulkNoShow": "Gelmedi olarak işaretle",
+    "bulkExport": "Seçilenleri dışa aktar",
+    "clearSelection": "Seçimi temizle",
+    "answers": "Yanıtlar",
+    "history": "Geçmiş",
+    "historyRegistered": "Kayıt: {{time}}",
+    "historyWaitlist": "Bekleme listesinde {{position}}. sırada",
+    "historyCheckedIn": "Giriş: {{time}}",
+    "historyNoShow": "Gelmedi olarak işaretlendi"
   },
   "announce": {
     "button": "Abonelere duyur",
