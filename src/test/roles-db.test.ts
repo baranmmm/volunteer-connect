@@ -395,7 +395,7 @@ describe("National Coordinators", () => {
   );
 
   it(
-    "only NCs create and manage national events; registrations are counts only for them",
+    "only NCs create and manage national events; they see national registrations (counts only elsewhere)",
     tx(async () => {
       const data = {
         title: "National day",
@@ -416,11 +416,8 @@ describe("National Coordinators", () => {
           created,
         ]),
       ).toEqual({ scope: "national", branch_id: null, region_id: null, audience: "public" });
-      await fails(
-        "SELECT * FROM public.get_event_registrations($1)",
-        [ev.nationalMembers],
-        "Registrant details are not available",
-      );
+      // National events: NCs are the organisers and see the registrations (20261231090000).
+      await db.query("SELECT * FROM public.get_event_registrations($1)", [ev.nationalMembers]);
       expect(
         await one("SELECT public.get_event_registration_summary($1) s", [ev.nationalMembers]),
       ).toMatchObject({ s: { names_visible: false, names: [] } });
