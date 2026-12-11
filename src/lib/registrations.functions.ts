@@ -103,6 +103,24 @@ export const markAttendance = createServerFn({ method: "POST" })
       ).error,
     );
   });
+/**
+ * The member's own check-in QR code for an event: only while they hold a place (registered or checked in). The
+ * registration comes from the user-scoped summary, so nobody gets a code for someone else's registration.
+ */
+export const getMyCheckInCode = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(eventId)
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("get_event_registration_summary", {
+      p_event_id: data.eventId,
+    });
+    fail(result.error);
+    const s = registrationSummary.parse(result.data);
+    if (!s.my_registration_id || (s.my_status !== "registered" && s.my_status !== "attended"))
+      return null;
+    const { checkInToken } = await import("@/lib/email/links.server");
+    return { code: await checkInToken(s.my_registration_id), status: s.my_status };
+  });
 export const myRegistrations = createServerFn({ method: "POST" })
   .middleware([requireMember])
   .handler(async ({ context }) => {

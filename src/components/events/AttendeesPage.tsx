@@ -50,6 +50,7 @@ import {
 import { AttendeeEmailSettings } from "./AttendeeEmailSettings";
 import { AttendeePanel } from "./AttendeePanel";
 import { AttendeeSharing } from "./AttendeeSharing";
+import { CheckInScanner } from "./CheckInScanner";
 import { useColumnLabels } from "./attendee-labels";
 import { AttendeesTable } from "./AttendeesTable";
 
@@ -315,6 +316,7 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
             {t("attendees.title")}
           </h2>
           <div className="flex flex-wrap gap-2">
+            {data.check_in_open && <CheckInScanner eventId={eventId} />}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="h-11" data-testid="attendees-columns-button">
@@ -442,16 +444,18 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
                   <UserCheck aria-hidden />
                   {t("attendees.bulkCheckIn")}
                 </Button>
-                <Button
-                  data-testid="attendees-bulk-no-show"
-                  variant="outline"
-                  className="h-11"
-                  disabled={busy === "bulk"}
-                  onClick={() => void markSelected("no_show")}
-                >
-                  <UserX aria-hidden />
-                  {t("attendees.bulkNoShow")}
-                </Button>
+                {data.event_started && (
+                  <Button
+                    data-testid="attendees-bulk-no-show"
+                    variant="outline"
+                    className="h-11"
+                    disabled={busy === "bulk"}
+                    onClick={() => void markSelected("no_show")}
+                  >
+                    <UserX aria-hidden />
+                    {t("attendees.bulkNoShow")}
+                  </Button>
+                )}
               </>
             )}
             {organiser && (
@@ -502,6 +506,7 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
             selected={selected}
             onSelect={select}
             checkInOpen={data.check_in_open}
+            started={data.event_started}
             busy={busy}
             onMark={(a, next) => void mark(a, next)}
             onOpen={(a) => setOpenId(a.registration_id)}

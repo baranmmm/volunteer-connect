@@ -99,6 +99,8 @@ export type GuestView = {
   event: PublicEvent | null;
   /** The online joining link: only on the manage (cancel-link) page, only while the guest holds a place. */
   onlineUrl?: string | null;
+  /** The check-in QR code: only on the manage page, while they hold a place at an in-person event. */
+  checkInCode?: string | null;
 };
 
 const viewSchema = z.object({
@@ -143,8 +145,19 @@ export const getGuestRegistration = createServerFn({ method: "POST" })
       data.token,
     );
     if (!id) return INVALID;
-    // The manage page (the cancel link from the guest's emails) shows the joining link of an online event.
-    return loadView(id, undefined, data.purpose === "cancel");
+    // The manage page (the cancel link from the guest's emails) shows the joining link of an online event, or the
+    // check-in QR code of an in-person one (for someone without a member login who lost the email).
+    const view = await loadView(id, undefined, data.purpose === "cancel");
+    if (
+      data.purpose === "cancel" &&
+      (view.state === "registered" || view.state === "attended") &&
+      view.event?.status === "published" &&
+      !view.event.is_online
+    ) {
+      const { checkInToken } = await import("@/lib/email/links.server");
+      return { ...view, checkInCode: await checkInToken(id) };
+    }
+    return view;
   });
 
 /** "Confirm my registration": takes the seat (or a waitlist place). Never on page load (mail scanners open links). */

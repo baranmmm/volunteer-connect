@@ -32,6 +32,64 @@ export const setAttendeeCheckIn = createServerFn({ method: "POST" })
     if (result.error) throw new Error(result.error.message);
   });
 
+/** What a QR scan on the attendees page found. */
+export type ScanResult =
+  | {
+      result: "checked_in" | "already";
+      name: string | null;
+      places: number;
+      checkedInAt: string | null;
+      checkedInBy: string | null;
+    }
+  | {
+      result: "not_found";
+      reason: "invalid" | "other_event" | "waitlisted" | "cancelled";
+      name: string | null;
+    };
+
+/**
+ * QR check-in: the scanned code is a signed registration id. The attendee list (read as the scanning user, so only
+ * organisers and shared people get this far) must hold it, and mark_attendance checks the right to check in again.
+ */
+export const scanCheckIn = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(z.object({ eventId: z.string().uuid(), code: z.string().max(500) }))
+  .handler(async ({ data, context }): Promise<ScanResult> => {
+    const { extractCheckInCode } = await import("@/lib/check-in-qr");
+    const { verifyCheckInToken } = await import("@/lib/email/links.server");
+    const { attendeeListSchema } = await import("@/lib/attendee-list");
+    const list = await context.supabase.rpc("get_event_attendee_list", { p_event: data.eventId });
+    if (list.error) throw new Error(list.error.message);
+    const parsed = attendeeListSchema.parse(list.data);
+    const id = await verifyCheckInToken(extractCheckInCode(data.code));
+    if (!id) return { result: "not_found", reason: "invalid", name: null };
+    const row = parsed.attendees.find((a) => a.registration_id === id);
+    if (!row) return { result: "not_found", reason: "other_event", name: null };
+    if (row.status === "waitlisted" || row.status === "cancelled")
+      return { result: "not_found", reason: row.status, name: row.full_name };
+    if (!parsed.check_in_open) throw new Error("Event has not started");
+    if (row.status === "attended")
+      return {
+        result: "already",
+        name: row.full_name,
+        places: row.places,
+        checkedInAt: row.checked_in_at,
+        checkedInBy: row.checked_in_by_name,
+      };
+    const marked = await context.supabase.rpc("mark_attendance", {
+      p_registration_id: id,
+      p_status: "attended",
+    });
+    if (marked.error) throw new Error(marked.error.message);
+    return {
+      result: "checked_in",
+      name: row.full_name,
+      places: row.places,
+      checkedInAt: null,
+      checkedInBy: null,
+    };
+  });
+
 /** Organisers: the event's attendee email settings (reminders on or off). */
 export type EventEmailSettings = { reminders_enabled: boolean };
 const emailSettingsSchema = z.object({ reminders_enabled: z.boolean() });

@@ -33,6 +33,11 @@ text with a heading, no images) and a plain-text part. Times are Europe/London.
   (shown until the event starts). **Members** get a link to `/events/<id>` in the app and the same signed
   "Can't make it?" `/e/cancel` link (no sign-in needed; cancelling needs a click on the page, never on load). A seat
   freed by a cancel goes to the first on the waitlist, who gets a "you have a place" confirmation.
+- **QR check-in**: confirmations and reminders of a place at an in-person event show a QR code: an image from
+  `/api/public/ticket-qr?t=<code>`, where the code is a signed registration id (purpose `check-in`, drawn only when the
+  signature is valid, no database read). Members also see it on the event page ("Show my QR code"). Scan mode on the
+  attendees page (organisers and shared people, after the start) reads it with the camera or as typed text and checks
+  the person in through `mark_attendance` (`scanCheckIn` in `src/lib/event-managers.functions.ts`).
 - **Online events**: the joining link is never in an email or calendar file; the place reads "Online — the organisers
   will share the joining details".
 - **Calendar files** (`src/lib/email/ics.ts`): UID `<registration id>@dialoguesociety-hub` (one entry per attendee and

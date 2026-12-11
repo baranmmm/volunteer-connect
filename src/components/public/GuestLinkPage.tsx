@@ -14,6 +14,7 @@ import { eventWhen } from "@/lib/event-rules";
 import { dateLocale, translateError } from "@/lib/i18n";
 import type { PublicEvent } from "@/lib/public-events";
 import { Button } from "@/components/ui/button";
+import { CheckInQrImage } from "@/components/events/MyCheckInCode";
 import { publicWhere } from "./PublicEventBits";
 
 export { noReferrer, validateTokenSearch } from "./link-search";
@@ -174,6 +175,15 @@ export function GuestLinkPage({
             {current.onlineUrl}
           </a>
           <p className="text-sm text-muted-foreground">{t("guest.onlineNote")}</p>
+        </div>
+      )}
+      {!result && current.checkInCode && (
+        <div data-testid="guest-link-qr" className="space-y-3 rounded-2xl border bg-card p-5">
+          <p className="font-medium">{t("checkInQr.title")}</p>
+          <CheckInQrImage code={current.checkInCode} testId="guest-link-qr-code" />
+          <p className="text-center text-sm text-muted-foreground">
+            {t(current.state === "attended" ? "checkInQr.checkedIn" : "checkInQr.hint")}
+          </p>
         </div>
       )}
       {actionable ? (

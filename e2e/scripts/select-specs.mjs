@@ -43,7 +43,7 @@ export const AREAS = {
   meetings: ["api/meetings", "ui/meetings", "ui/followers", "ui/notifications"],
   push: ["ui/push-notifications", "ui/notifications"],
   messages: ["ui/messages", "ui/contact", "ui/notifications"],
-  public: ["ui/landing", "ui/guest-registration", "ui/event-reminders", "ui/email-language", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list"],
+  public: ["ui/landing", "ui/guest-registration", "ui/event-reminders", "ui/email-language", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/qr-check-in", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list"],
   mailing: ["ui/mailing-list", "ui/email-language", "ui/subscribers", "ui/guest-registration", "ui/privacy"],
 };
 
@@ -51,7 +51,7 @@ export const AREAS = {
 const SRC_RULES = [
   [/^src\/test\/|^src\/integrations\/supabase\/types\.ts$|^src\/routeTree\.gen\.ts$/, []],
   [/^src\/integrations\/supabase\/client|^src\/lib\/supabase/, "full"],
-  [/components\/landing\/|lib\/landing|image-variants|ResponsiveImage|lib\/email\/|public-guest|components\/public\/(Guest|Subscribe|form-protection|GuestLink|SubscriberLink)|past-events|PastEvent|event-videos|EventVideos|youtube|attendee|Attendee|announce|Announce|event-emails|video-posters|routes\/index\.tsx|routes\/(e|updates)\.|routes\/privacy_\.attendees|routes\/api\/public\/unsubscribe|attendee-privacy/i, ["public"]],
+  [/components\/landing\/|lib\/landing|image-variants|ResponsiveImage|lib\/email\/|public-guest|components\/public\/(Guest|Subscribe|form-protection|GuestLink|SubscriberLink)|past-events|PastEvent|event-videos|EventVideos|youtube|attendee|Attendee|check-in|CheckIn|ticket-qr|announce|Announce|event-emails|video-posters|routes\/index\.tsx|routes\/(e|updates)\.|routes\/privacy_\.attendees|routes\/api\/public\/unsubscribe|attendee-privacy/i, ["public"]],
   [/mailing|Mailing/, ["mailing"]],
   [/components\/messages\/|routes\/_app\/(messages|contact)|lib\/(messages|contact-messages)|MessageReports|ContactMessages/i, ["messages"]],
   [/lib\/push|push\.functions|PushNotifications|NotificationSettings|outbox-flush|scheduled-jobs/i, ["push"]],

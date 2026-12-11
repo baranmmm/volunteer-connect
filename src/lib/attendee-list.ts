@@ -29,7 +29,9 @@ export const attendeeListSchema = z.object({
   access: z.enum(["organiser", "shared"]),
   can_share: z.boolean(),
   share_ends_at: z.string().nullable(),
+  /** Check-in opens 2 hours before the start; no-shows wait for the start (20270105090000). */
   check_in_open: z.boolean(),
+  event_started: z.boolean(),
   questions: z.array(questionSchema),
   attendees: z.array(attendeeRowSchema),
 });

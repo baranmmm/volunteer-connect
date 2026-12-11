@@ -566,7 +566,26 @@ describe("sharing the attendee list", () => {
         [reg.registration_id],
         "Event has not started",
       );
+      // Check-in opens 2 hours before the start (door staff); a no-show waits for the start.
+      await moveEvent(e, -3);
+      await as(ids.vol);
+      await fails(
+        "SELECT public.mark_attendance($1,'attended')",
+        [reg.registration_id],
+        "Event has not started",
+      );
+      await moveEvent(e, -1);
+      expect(await list(ids.vol, e)).toMatchObject({ check_in_open: true, event_started: false });
+      await as(ids.vol);
+      await db.query("SELECT public.mark_attendance($1,'attended')", [reg.registration_id]);
+      await db.query("SELECT public.mark_attendance($1,'registered')", [reg.registration_id]);
+      await fails(
+        "SELECT public.mark_attendance($1,'no_show')",
+        [reg.registration_id],
+        "Event has not started",
+      );
       await moveEvent(e, 1);
+      expect(await list(ids.vol, e)).toMatchObject({ check_in_open: true, event_started: true });
       await as(ids.vol);
       await db.query("SELECT public.mark_attendance($1,'attended')", [reg.registration_id]);
       await as(ids.vol2);
