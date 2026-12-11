@@ -202,6 +202,8 @@ describe("event reminders", () => {
       await as("bm1");
       expect(await val("SELECT public.get_event_email_settings($1)", [e])).toEqual({
         reminders_enabled: true,
+        thank_you_email_enabled: true,
+        no_show_email_enabled: true,
       });
       await fails(
         "SELECT public.set_event_email_settings($1, '{\"other\": true}')",
@@ -212,7 +214,11 @@ describe("event reminders", () => {
         await val("SELECT public.set_event_email_settings($1, '{\"reminders_enabled\": false}')", [
           e,
         ]),
-      ).toEqual({ reminders_enabled: false });
+      ).toEqual({
+        reminders_enabled: false,
+        thank_you_email_enabled: true,
+        no_show_email_enabled: true,
+      });
       await service();
       const claimed = await rows<{ template: string; skip_reason: string | null }>(
         "SELECT template, skip_reason FROM public.claim_email_batch(50, 5) WHERE event_id=$1",
