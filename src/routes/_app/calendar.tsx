@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, History, List, ListChecks, Plus, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
+import { offersAttendeeList } from "@/lib/attendee-list";
 import { isFollowerRoles, isNationalCoordinator } from "@/lib/roles";
 import { inFollowedBranches, useFollowedBranches } from "@/lib/followed-branches";
 import { CALENDAR_CATEGORIES, filterEvents, isScheduled, londonInput } from "@/lib/event-rules";
@@ -414,9 +415,24 @@ function CalendarPage() {
       ) : (
         <section data-testid="calendar-list-view" className="space-y-3">
           {filtered.length ? (
-            filtered.map((e) => (
-              <EventCard key={e.id} event={e} now={now} coverUrl={covers.get(e.id)} />
-            ))
+            filtered.map((e) =>
+              offersAttendeeList(e, roles, profile?.branch_id) ? (
+                <div key={e.id} className="space-y-1">
+                  <EventCard event={e} now={now} coverUrl={covers.get(e.id)} />
+                  <Link
+                    to="/events/$id/attendees"
+                    params={{ id: e.id }}
+                    data-testid="event-card-attendees-link"
+                    data-event-id={e.id}
+                    className="inline-flex min-h-11 items-center px-1 text-sm text-primary underline-offset-4 hover:underline"
+                  >
+                    {t("attendees.open")}
+                  </Link>
+                </div>
+              ) : (
+                <EventCard key={e.id} event={e} now={now} coverUrl={covers.get(e.id)} />
+              ),
+            )
           ) : (
             <p className="border-y py-12 text-center text-muted-foreground">{t("events.empty")}</p>
           )}

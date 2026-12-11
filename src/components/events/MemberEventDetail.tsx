@@ -43,9 +43,8 @@ import { EventLinkedTasks } from "@/components/tasks/EventLinkedTasks";
 import { RecurringScopeDialog, type SeriesMode } from "@/components/events/RecurringScopeDialog";
 import { EventStatusBadge } from "@/components/events/EventStatus";
 import { cancelledTitle } from "@/components/events/event-status-styles";
-import { ManagerRegistrations, RegistrationPanel } from "@/components/events/EventRegistration";
+import { CapacityWarning, RegistrationPanel } from "@/components/events/EventRegistration";
 import { MeetingEventActions } from "@/components/events/MeetingEventActions";
-import { AttendeeList } from "@/components/events/AttendeeList";
 import { AnnounceButton } from "@/components/events/AnnounceDialog";
 import { EventVideos } from "@/components/events/EventVideos";
 import { PastEventDialog } from "@/components/events/PastEventDialog";
@@ -129,7 +128,7 @@ export function MemberEventDetail() {
   const meetingId = query.data.meetingId ?? null;
   // Event management (form, registrations, files) never applies to a meeting's entry.
   const canManage = query.data.canManage && !meetingEntry;
-  const organiser = query.data.organiser && !meetingEntry;
+  const attendeeAccess = query.data.attendeeAccess && !meetingEntry;
   const series: SeriesInfo | null = query.data.series ?? null;
   const canDelete = deletion.canDelete;
   const images = event.media.filter((m) => m.kind === "image" && m.url),
@@ -516,12 +515,34 @@ export function MemberEventDetail() {
         </div>
       )}
       {!meetingEntry && !pastRecord && <RegistrationPanel event={event} now={now} />}
-      {/* Registrations are for the event's organisers (a branch event's Branch Managers, a region event's Regional
-          Directors, National Coordinators for national events); other managers see the counts above. */}
-      {organiser && !pastRecord && publicEvent && event.status !== "draft" && (
-        <AttendeeList event={event} now={now} />
+      {/* The attendee list (its own page) is for the event's organisers and the people a Branch Manager shared it
+          with; other managers see the counts above. */}
+      {attendeeAccess && !pastRecord && event.status !== "draft" && (
+        <section
+          data-testid="event-attendees-card"
+          aria-labelledby="event-attendees-card-title"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
+        >
+          <div className="min-w-0">
+            <h2 id="event-attendees-card-title" className="font-semibold">
+              {t("attendees.title")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("attendees.cardText")}</p>
+          </div>
+          <div className="basis-full empty:hidden">
+            <CapacityWarning event={event} />
+          </div>
+          <Button asChild variant="outline" className="h-11">
+            <Link
+              to="/events/$id/attendees"
+              params={{ id: event.id }}
+              data-testid="event-attendees-link"
+            >
+              {t("attendees.open")}
+            </Link>
+          </Button>
+        </section>
       )}
-      {organiser && !publicEvent && <ManagerRegistrations event={event} now={now} />}
       <EventLinkedTasks
         event={{
           id: event.id,

@@ -1725,7 +1725,8 @@
       "meeting_changed_location_added": "Location added to “{{title}}” by {{actor}}",
       "message_received_one": "{{actor}} sent you a new message",
       "message_received_other": "{{actor}}: {{count}} new messages",
-      "message_reported": "{{actor}} reported a message in {{branch}}"
+      "message_reported": "{{actor}} reported a message in {{branch}}",
+      "attendee_list_shared": "{{actor}} shared the attendee list of “{{title}}” with you"
     },
     "taskStatus": {
       "todo": "To do",
@@ -2346,7 +2347,52 @@
       "guest": "Guest"
     },
     "checkIn": "Checked in: {{name}}",
-    "checkInAfterStart": "After the start"
+    "checkInAfterStart": "After the start",
+    "pageTitle": "Attendee list",
+    "countsFull": "{{seats}} places taken · {{checkedIn}} checked in · {{waitlisted}} on the waitlist",
+    "sharedBanner": "A Branch Manager shared this list with you to help run the event. You can see it and check people in until {{date}}.",
+    "sharedBannerUndated": "A Branch Manager shared this list with you to help run the event. You can see it and check people in.",
+    "summaryTitle": "Answers at a glance",
+    "removedQuestion": "(removed question)",
+    "answeredCount_one": "{{count}} person answered",
+    "answeredCount_other": "{{count}} people answered",
+    "search": "Search by name, email or phone",
+    "answerFilter": "Filter by answer",
+    "anyAnswer": "Any answer",
+    "placesLabel": "Places:",
+    "checkInShort": "Check in",
+    "checkedIn": "Checked in",
+    "undoCheckIn": "Undo check-in for {{name}}",
+    "noShow": "No-show: {{name}}",
+    "noShowShort": "No-show",
+    "checkedInBy": "Checked in at {{time}} by {{name}}",
+    "backToEvent": "Back to the event",
+    "cardText": "Names, contact details, answers and check-in on the day.",
+    "open": "Open the attendee list",
+    "sharing": {
+      "title": "Share the attendee list",
+      "intro": "Volunteers or trustees of the branch you add here can see this list and the answers and check people in, until 7 days after the event. Exporting and sharing stay with Branch Managers. They get a notice in the app.",
+      "withAccess": "Who has access",
+      "none": "Nobody else has access.",
+      "until": "Until {{date}}",
+      "remove": "Remove",
+      "removeFor": "Remove access for {{name}}",
+      "removed": "Access removed.",
+      "addPerson": "Add a volunteer or trustee",
+      "searchPlaceholder": "Search by name",
+      "noCandidates": "Nobody to add.",
+      "share": "Share",
+      "shareWith": "Share with {{name}}",
+      "shared": "List shared.",
+      "history": "Sharing history",
+      "historyEmpty": "The list has not been shared yet.",
+      "historyShared": "{{name}}: shared by {{by}} on {{date}}.",
+      "historyRemoved": "Removed by {{by}} on {{date}}.",
+      "roles": {
+        "volunteer": "Volunteer",
+        "trustee": "Trustee"
+      }
+    }
   },
   "announce": {
     "button": "Announce to subscribers",
