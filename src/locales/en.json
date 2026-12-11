@@ -2340,7 +2340,8 @@
       "places": "Places",
       "status": "Status",
       "checkedIn": "Checked in",
-      "registeredAt": "Registered"
+      "registeredAt": "Registered",
+      "tickets": "Tickets"
     },
     "kind": {
       "member": "Member",
@@ -2431,7 +2432,12 @@
     "historyRegistered": "Registered {{time}}",
     "historyWaitlist": "Number {{position}} on the waitlist",
     "historyCheckedIn": "Checked in at {{time}}",
-    "historyNoShow": "Marked as a no-show"
+    "historyNoShow": "Marked as a no-show",
+    "ticketSummary": "Tickets",
+    "removedTicketType": "(removed)",
+    "ticketCounts": "{{booked}} booked · {{arrived}} checked in",
+    "exportPeopleCsv": "Export people (CSV)",
+    "personArrived": "Arrived {{time}}"
   },
   "announce": {
     "button": "Announce to subscribers",
@@ -3275,7 +3281,11 @@
       "answerContains": "{{label}} contains “{{text}}”",
       "answerIs": "{{label}}: {{value}}",
       "clear": "Clear filter",
-      "saveSegment": "Save as segment"
+      "saveSegment": "Save as segment",
+      "ticketTypes": "Booked a ticket type (any of these)",
+      "ticketEvent": "Choose an event",
+      "ticketType": "Ticket type",
+      "noTicketTypes": "This event has no ticket types"
     },
     "tags": {
       "none": "No tags yet.",
@@ -3363,7 +3373,8 @@
     "result": {
       "checked_in": "Checked in",
       "already": "Already checked in",
-      "not_found": "Not found"
+      "not_found": "Not found",
+      "group": "Group booking"
     },
     "reason": {
       "invalid": "This is not a valid check-in code.",
@@ -3442,5 +3453,17 @@
       "full_other": "You can add up to {{count}} ticket types.",
       "add": "Add ticket type"
     }
+  },
+  "groupCheckIn": {
+    "title": "Check in this booking",
+    "status": "{{arrived}} of {{places}} checked in",
+    "short": "{{arrived}} of {{places}}",
+    "none_one": "Not checked in yet ({{count}} place)",
+    "none_other": "Not checked in yet ({{count}} places)",
+    "whoArrived": "Who has arrived?",
+    "howMany": "Places arrived",
+    "submit_one": "Check in {{count}} of {{places}}",
+    "submit_other": "Check in {{count}} of {{places}}",
+    "undo": "Undo check-in"
   }
 }

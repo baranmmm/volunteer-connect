@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useColumnLabels } from "./attendee-labels";
 import { ArrowDown, ArrowUp, ArrowUpDown, Filter, UserCheck, UserX } from "lucide-react";
 import type { EventQuestion } from "@/lib/event-questions";
-import { OTHER_ANSWER, seated, type AttendeeRow } from "@/lib/attendee-list";
+import { OTHER_ANSWER, arrivedOf, seated, type AttendeeRow } from "@/lib/attendee-list";
 import {
   NO_ANSWER,
   cellText,
@@ -28,6 +28,8 @@ type Props = {
   rows: AttendeeRow[];
   columns: ColumnId[];
   questions: EventQuestion[];
+  /** The event's ticket types (Tickets column labels). */
+  ticketTypes: { id: string; name: string }[];
   words: TableWords;
   sort: Sort;
   onSort: (col: ColumnId) => void;
@@ -51,7 +53,7 @@ type Props = {
  */
 export function AttendeesTable(p: Props) {
   const { t } = useTranslation();
-  const { columnLabel, valueLabel } = useColumnLabels(p.questions);
+  const { columnLabel, valueLabel } = useColumnLabels(p.questions, p.ticketTypes);
   const allSelected = p.rows.length > 0 && p.rows.every((r) => p.selected.has(r.registration_id));
   const someSelected = p.rows.some((r) => p.selected.has(r.registration_id));
 
@@ -74,10 +76,37 @@ export function AttendeesTable(p: Props) {
         );
       case "places":
         return <span data-testid="attendees-row-places">{a.places}</span>;
-      case "checked_in":
+      case "tickets":
+        return (
+          <span data-testid="attendees-row-tickets">{cellText(a, col, p.questions, p.words)}</span>
+        );
+      case "checked_in": {
+        // A group booking checked in: how many of its places arrived ("3 of 4").
+        const arrived =
+          a.status === "attended" && a.places > 1 ? (
+            <span
+              data-testid="attendees-row-arrived"
+              className="whitespace-nowrap text-muted-foreground"
+            >
+              {t("groupCheckIn.short", { arrived: arrivedOf(a), places: a.places })}
+            </span>
+          ) : null;
         if (p.checkInOpen && seated(a.status))
-          return <CheckInButtons a={a} busy={p.busy} onMark={p.onMark} noShow={p.started} />;
-        return seated(a.status) ? t(`attendees.checkInValues.${checkInOf(a)}`) : "";
+          return (
+            <div className="flex items-center gap-2">
+              <CheckInButtons a={a} busy={p.busy} onMark={p.onMark} noShow={p.started} />
+              {arrived}
+            </div>
+          );
+        return seated(a.status) ? (
+          <span className="flex items-center gap-2">
+            {t(`attendees.checkInValues.${checkInOf(a)}`)}
+            {arrived}
+          </span>
+        ) : (
+          ""
+        );
+      }
       default:
         return cellText(a, col, p.questions, p.words);
     }

@@ -2340,7 +2340,8 @@
       "places": "Yer",
       "status": "Durum",
       "checkedIn": "Giriş yaptı",
-      "registeredAt": "Kayıt tarihi"
+      "registeredAt": "Kayıt tarihi",
+      "tickets": "Biletler"
     },
     "kind": {
       "member": "Üye",
@@ -2431,7 +2432,12 @@
     "historyRegistered": "Kayıt: {{time}}",
     "historyWaitlist": "Bekleme listesinde {{position}}. sırada",
     "historyCheckedIn": "Giriş: {{time}}",
-    "historyNoShow": "Gelmedi olarak işaretlendi"
+    "historyNoShow": "Gelmedi olarak işaretlendi",
+    "ticketSummary": "Biletler",
+    "removedTicketType": "(kaldırıldı)",
+    "ticketCounts": "{{booked}} ayrıldı · {{arrived}} giriş yaptı",
+    "exportPeopleCsv": "Kişileri dışa aktar (CSV)",
+    "personArrived": "Geldi: {{time}}"
   },
   "announce": {
     "button": "Abonelere duyur",
@@ -3275,7 +3281,11 @@
       "answerContains": "{{label}} “{{text}}” içerir",
       "answerIs": "{{label}}: {{value}}",
       "clear": "Filtreyi temizle",
-      "saveSegment": "Segment olarak kaydet"
+      "saveSegment": "Segment olarak kaydet",
+      "ticketTypes": "Bir bilet türü almış olanlar (bunlardan herhangi biri)",
+      "ticketEvent": "Bir etkinlik seçin",
+      "ticketType": "Bilet türü",
+      "noTicketTypes": "Bu etkinliğin bilet türü yok"
     },
     "tags": {
       "none": "Henüz etiket yok.",
@@ -3363,7 +3373,8 @@
     "result": {
       "checked_in": "Giriş yapıldı",
       "already": "Girişi zaten yapılmış",
-      "not_found": "Bulunamadı"
+      "not_found": "Bulunamadı",
+      "group": "Grup kaydı"
     },
     "reason": {
       "invalid": "Bu geçerli bir giriş kodu değil.",
@@ -3442,5 +3453,17 @@
       "full_other": "En çok {{count}} bilet türü ekleyebilirsiniz.",
       "add": "Bilet türü ekle"
     }
+  },
+  "groupCheckIn": {
+    "title": "Bu kaydın girişini yap",
+    "status": "{{places}} kişiden {{arrived}} giriş yaptı",
+    "short": "{{arrived}}/{{places}}",
+    "none_one": "Henüz giriş yapılmadı ({{count}} kişi)",
+    "none_other": "Henüz giriş yapılmadı ({{count}} kişi)",
+    "whoArrived": "Kimler geldi?",
+    "howMany": "Gelen kişi sayısı",
+    "submit_one": "{{places}} kişiden {{count}} kişinin girişini yap",
+    "submit_other": "{{places}} kişiden {{count}} kişinin girişini yap",
+    "undo": "Girişi geri al"
   }
 }

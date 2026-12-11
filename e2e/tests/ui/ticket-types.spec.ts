@@ -11,6 +11,9 @@ import { EventPage } from "../../pages/EventPage";
 import { GuestRegistrationForm } from "../../pages/public/GuestRegistrationForm";
 import { GuestLinkPage } from "../../pages/public/GuestLinkPage";
 import { useOwnClientIp } from "../../pages/public/clientIp";
+import { AttendeesPage } from "../../pages/AttendeesPage";
+import { MailingListPage } from "../../pages/MailingListPage";
+import { addConfirmedGuest, startEventMinutesAgo } from "../../api/events";
 
 const IN_FOUR_DAYS = 4 * 24 * 60;
 type TicketType = { id: string; name: string; price_pence: number | null; capacity: number | null; counts_toward_capacity: boolean };
@@ -182,5 +185,109 @@ test.describe("Ticket types", () => {
     await expect(detail.myTickets()).toContainText("2 × Member (Free)");
     const reg = await adminClient().from("event_registrations").select("places").eq("event_id", event.id).eq("user_id", member.id).single();
     expect(reg.data?.places).toBe(2);
+  });
+});
+
+test.describe("Ticket types: attendees and segments", () => {
+  const contactEmails: string[] = [];
+  test.afterEach(async () => {
+    if (contactEmails.length) await adminClient().from("subscribers").delete().in("email", contactEmails.splice(0));
+  });
+
+  test("the attendees page counts and filters by ticket type, checks a group in person by person and exports the people; a segment picks a ticket type", async ({
+    freshUser,
+    freshEvent,
+    freshBranch,
+    pageAs,
+  }) => {
+    test.setTimeout(120_000);
+    const branch = await freshBranch("tickets");
+    const manager = await freshUser({ role: "branch_manager", branch });
+    const event = await freshEvent(manager, {
+      label: "tickets attendees",
+      status: "published",
+      startInMinutes: IN_FOUR_DAYS,
+      audience: "public",
+      maxPlaces: 3,
+      branchId: branch,
+    });
+    const settings = await setTickets(manager.email, event.id, true, [{ name: "Adult" }, { name: "Child", counts_toward_capacity: false }]);
+    const [adult, child] = settings.types;
+    const familyEmail = `e2e-guest-${runId}-tf-${randomUUID().slice(0, 8)}@${emailDomain()}`;
+    const soloEmail = `e2e-guest-${runId}-ts-${randomUUID().slice(0, 8)}@${emailDomain()}`;
+    const family = await addConfirmedGuest(event.id, {
+      name: "E2E Family Booker",
+      email: familyEmail,
+      tickets: { [adult!.id]: 2, [child!.id]: 1 },
+      people: [
+        { name: "E2E Mum", ticket_type_id: adult!.id },
+        { name: "E2E Dad", ticket_type_id: adult!.id },
+        { name: "E2E Kid", ticket_type_id: child!.id },
+      ],
+    });
+    const solo = await addConfirmedGuest(event.id, {
+      name: "E2E Solo Booker",
+      email: soloEmail,
+      tickets: { [adult!.id]: 1 },
+      people: [{ name: "E2E Solo", ticket_type_id: adult!.id }],
+    });
+    await startEventMinutesAgo(event.id, -60);
+
+    const list = new AttendeesPage(await pageAs(manager));
+    await list.goto(event.id);
+    await expect(list.ticketSummary(adult!.id)).toHaveAttribute("data-booked", "3");
+    await expect(list.ticketSummary(child!.id)).toHaveAttribute("data-booked", "1");
+    await expect(list.rowTickets(family.registrationId)).toHaveText("2 × Adult, 1 × Child");
+    // The Child count filters the table to the bookings holding a Child ticket.
+    await list.ticketSummary(child!.id).click();
+    await expect(list.rows()).toHaveCount(1);
+    await expect(list.chip("tickets")).toBeVisible();
+    await list.clearAll().click();
+    // A named person is found by the search.
+    await list.search().fill("E2E Kid");
+    await expect(list.rows()).toHaveCount(1);
+    await list.search().fill("");
+
+    // Group check-in in the panel: Dad has not arrived yet.
+    await list.openRow(family.registrationId);
+    await expect(list.panelPeople()).toHaveCount(3);
+    const group = list.panelGroupCheckIn();
+    await group.locator('[data-testid="group-check-in-person"]').filter({ hasText: "E2E Dad" }).click();
+    await group.getByTestId("group-check-in-submit").click();
+    await expect(list.panelGroupCheckIn()).toHaveAttribute("data-arrived", "2");
+    await expect(list.ticketSummary(child!.id)).toHaveAttribute("data-arrived", "1");
+    await expect(list.ticketSummary(adult!.id)).toHaveAttribute("data-arrived", "1");
+    await list.page.keyboard.press("Escape");
+    await expect(list.rowArrived(family.registrationId)).toContainText("2");
+    const reg = await adminClient().from("event_registrations").select("status, arrived_places").eq("id", family.registrationId).single();
+    expect(reg.data).toEqual({ status: "attended", arrived_places: 2 });
+    expect(solo.status).toBe("registered");
+
+    const people = await list.downloadCsv(list.exportPeopleCsv());
+    expect(people.text).toContain('"E2E Kid","Child","E2E Family Booker"');
+    expect(people.text).toContain('"E2E Solo","Adult","E2E Solo Booker"');
+    const bookings = await list.downloadCsv();
+    expect(bookings.text).toContain('"ticket: Adult","ticket: Child"');
+
+    // Mailing list: of the branch's two contacts, only the family booked a Child ticket.
+    for (const email of [familyEmail, soloEmail]) {
+      contactEmails.push(email);
+      const { data, error } = await adminClient()
+        .from("subscribers")
+        .insert({ email, source: "event_registration", confirmed_at: new Date().toISOString() })
+        .select("id")
+        .single();
+      if (error) throw new Error(`insert subscriber: ${error.message}`);
+      const link = await adminClient().from("subscriber_branches").insert({ subscriber_id: data.id, branch_id: branch });
+      if (link.error) throw new Error(`insert subscriber_branches: ${link.error.message}`);
+    }
+    const mailing = new MailingListPage(list.page);
+    await mailing.goto();
+    await mailing.expectTotal(2);
+    await mailing.filterToggle().click();
+    await list.page.getByTestId("mailing-filter-ticket-types-event").selectOption(event.id);
+    await list.page.getByTestId("mailing-filter-ticket-types-type").selectOption(child!.id);
+    await expect(list.page.getByTestId("mailing-filter-ticket-types-chip")).toContainText("Child");
+    await mailing.expectTotal(1);
   });
 });

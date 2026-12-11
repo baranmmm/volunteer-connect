@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireMember } from "@/lib/require-member";
 import type { Attendee } from "./attendees";
+import type { TicketLine } from "./tickets";
 
 const eventId = z.object({ eventId: z.string().uuid() });
 
@@ -32,6 +33,38 @@ export const setAttendeeCheckIn = createServerFn({ method: "POST" })
     if (result.error) throw new Error(result.error.message);
   });
 
+/**
+ * Group check-in: how many of a booking's places arrived (default all), or which named people (`people`). 0 undoes
+ * the check-in; the others can arrive later with the same QR code. The RPC checks the right and the window.
+ */
+export const checkInPlaces = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(
+    z.object({
+      registrationId: z.string().uuid(),
+      places: z.number().int().min(0).max(10).optional(),
+      people: z.array(z.string().uuid()).max(10).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("check_in_places", {
+      p_registration: data.registrationId,
+      ...(data.places === undefined ? {} : { p_places: data.places }),
+      ...(data.people ? { p_people: data.people } : {}),
+    });
+    if (result.error) throw new Error(result.error.message);
+    return z
+      .object({
+        status: z.string(),
+        places: z.number().int(),
+        arrived_places: z.number().int().nullable(),
+      })
+      .parse(result.data);
+  });
+
+/** A named person of a booking, as the scan shows them. */
+export type ScanPerson = { id: string; name: string; ticket: string | null; arrived: boolean };
+
 /** What a QR scan on the attendees page found. */
 export type ScanResult =
   | {
@@ -40,6 +73,19 @@ export type ScanResult =
       places: number;
       checkedInAt: string | null;
       checkedInBy: string | null;
+      tickets: TicketLine[];
+      /** After a group check-in: how many of the places arrived. */
+      arrived?: number;
+    }
+  | {
+      /** A booking of several places: the scanner confirms how many arrived (or ticks the people). */
+      result: "group";
+      registrationId: string;
+      name: string | null;
+      places: number;
+      arrived: number;
+      tickets: TicketLine[];
+      people: ScanPerson[];
     }
   | {
       result: "not_found";
@@ -68,13 +114,32 @@ export const scanCheckIn = createServerFn({ method: "POST" })
     if (row.status === "waitlisted" || row.status === "cancelled")
       return { result: "not_found", reason: row.status, name: row.full_name };
     if (!parsed.check_in_open) throw new Error("Event has not started");
-    if (row.status === "attended")
+    const { arrivedOf } = await import("@/lib/attendee-list");
+    const arrived = arrivedOf(row);
+    if (row.status === "attended" && arrived >= row.places)
       return {
         result: "already",
         name: row.full_name,
         places: row.places,
         checkedInAt: row.checked_in_at,
         checkedInBy: row.checked_in_by_name,
+        tickets: row.tickets,
+      };
+    // Several places: nothing is written yet; the scanner confirms how many arrived.
+    if (row.places > 1)
+      return {
+        result: "group",
+        registrationId: row.registration_id,
+        name: row.full_name,
+        places: row.places,
+        arrived,
+        tickets: row.tickets,
+        people: row.people.map((p) => ({
+          id: p.id,
+          name: p.full_name,
+          ticket: row.tickets.find((x) => x.ticket_type_id === p.ticket_type_id)?.name ?? null,
+          arrived: !!p.arrived_at,
+        })),
       };
     const marked = await context.supabase.rpc("mark_attendance", {
       p_registration_id: id,
@@ -87,6 +152,7 @@ export const scanCheckIn = createServerFn({ method: "POST" })
       places: row.places,
       checkedInAt: null,
       checkedInBy: null,
+      tickets: row.tickets,
     };
   });
 

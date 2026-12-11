@@ -1,6 +1,6 @@
 import { csvCell } from "./attendees";
 import { answerText, type EventQuestion } from "./event-questions";
-import { OTHER_ANSWER, matchesAnswer, seated, type AttendeeRow } from "./attendee-list";
+import { OTHER_ANSWER, arrivedOf, matchesAnswer, seated, type AttendeeRow } from "./attendee-list";
 
 /**
  * The attendees table (/events/$id/attendees): columns, cell text, per-column filters, sorting, the global search,
@@ -13,6 +13,7 @@ export const BASE_COLUMNS = [
   "email",
   "phone",
   "places",
+  "tickets",
   "status",
   "checked_in",
   "registered_at",
@@ -47,7 +48,8 @@ export type TableWords = {
 export type FilterKind = "values" | "contains";
 /** Choice questions, tick boxes, Status and Checked in filter by values; everything else by "contains". */
 export function filterKind(col: ColumnId, questions: EventQuestion[]): FilterKind {
-  if (col === "status" || col === "checked_in" || col === "places") return "values";
+  if (col === "status" || col === "checked_in" || col === "places" || col === "tickets")
+    return "values";
   const q = questionById(col, questions);
   if (q && (q.type === "single_choice" || q.type === "multiple_choice" || q.type === "checkbox"))
     return "values";
@@ -69,6 +71,9 @@ export function filterValues(
   if (col === "checked_in") return ["yes", "no", "no_show"];
   if (col === "places")
     return [...new Set(rows.map((r) => r.places))].sort((a, b) => a - b).map(String);
+  // Ticket types: their ids, in the order they first appear (the page labels them with the type names).
+  if (col === "tickets")
+    return [...new Set(rows.flatMap((r) => r.tickets.map((x) => x.ticket_type_id)))];
   const q = questionById(col, questions);
   if (!q) return [];
   if (q.type === "checkbox") return ["yes", "no", NO_ANSWER];
@@ -88,6 +93,7 @@ export function hasValue(
   if (col === "status") return tableStatus(a) === value;
   if (col === "checked_in") return seated(a.status) && checkInOf(a) === value;
   if (col === "places") return String(a.places) === value;
+  if (col === "tickets") return a.tickets.some((x) => x.ticket_type_id === value);
   const q = questionById(col, questions);
   if (!q) return false;
   const v = a.answers[q.id];
@@ -112,6 +118,8 @@ export function cellText(
       return a.phone ?? "";
     case "places":
       return String(a.places);
+    case "tickets":
+      return ticketsText(a);
     case "status":
       return tableStatus(a);
     case "checked_in":
@@ -140,7 +148,11 @@ function matchesFilter(
 export const isActive = (f: ColumnFilter | undefined): f is ColumnFilter =>
   !!f && (f.kind === "values" ? f.values.length > 0 : f.text.trim().length > 0);
 
-/** The global search: name, email, phone and every answer. */
+/** "2 × Adult, 1 × Child" */
+export const ticketsText = (a: AttendeeRow) =>
+  a.tickets.map((x) => `${x.quantity} × ${x.name}`).join(", ");
+
+/** The global search: name, email, phone, the named people and every answer. */
 export function matchesSearch(
   a: AttendeeRow,
   search: string,
@@ -153,6 +165,7 @@ export function matchesSearch(
     a.full_name,
     a.email,
     a.phone,
+    ...a.people.map((p) => p.full_name),
     ...questions.map((x) => answerText(a.answers[x.id], words)),
   ];
   return texts.some((t) => (t ?? "").toLowerCase().includes(q));
@@ -222,9 +235,9 @@ export function nextSort(sort: Sort, column: ColumnId): Sort {
   return sort.dir === "asc" ? { column, dir: "desc" } : null;
 }
 
-/** Every column in order: the base columns, then one per question. */
-export const allColumns = (questions: EventQuestion[]): ColumnId[] => [
-  ...BASE_COLUMNS,
+/** Every column in order: the base columns (Tickets only for events with ticket types), then one per question. */
+export const allColumns = (questions: EventQuestion[], withTickets = false): ColumnId[] => [
+  ...BASE_COLUMNS.filter((c) => withTickets || c !== "tickets"),
   ...questions.map((q) => questionColumn(q.id)),
 ];
 
@@ -236,7 +249,7 @@ export function readHiddenColumns(raw: string | null, questions: EventQuestion[]
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    const known = new Set<string>(allColumns(questions));
+    const known = new Set<string>(allColumns(questions, true));
     return parsed.filter(
       (c): c is ColumnId => typeof c === "string" && c !== "name" && known.has(c),
     );
@@ -245,7 +258,7 @@ export function readHiddenColumns(raw: string | null, questions: EventQuestion[]
   }
 }
 
-const CSV_HEADER: Record<BaseColumn | "type", string> = {
+const CSV_HEADER: Record<Exclude<BaseColumn, "tickets"> | "type", string> = {
   name: "name",
   type: "type",
   email: "email",
@@ -256,14 +269,19 @@ const CSV_HEADER: Record<BaseColumn | "type", string> = {
   registered_at: "registered_at",
 };
 
+const csv = (lines: unknown[][]) =>
+  `\uFEFF${lines.map((l) => l.map((v) => csvCell(v as string)).join(",")).join("\r\n")}\r\n`;
+
 /**
- * The rows given (what the filters show, or the selection) as CSV with one column per question (UTF-8 with a BOM,
- * CRLF line ends, every cell quoted and neutralised). Answers use `words` for a tick box.
+ * The rows given (what the filters show, or the selection) as CSV with one column per question and, for events with
+ * ticket types, one count column per type (UTF-8 with a BOM, CRLF line ends, every cell quoted and neutralised).
+ * Answers use `words` for a tick box.
  */
 export function attendeeRowsCsv(
   questions: EventQuestion[],
   rows: AttendeeRow[],
   words: { yes: string; no: string },
+  ticketTypes: { id: string; name: string }[] = [],
 ) {
   const header = [
     CSV_HEADER.name,
@@ -273,8 +291,10 @@ export function attendeeRowsCsv(
     CSV_HEADER.places,
     CSV_HEADER.status,
     CSV_HEADER.checked_in,
+    "arrived_places",
     CSV_HEADER.registered_at,
     "cancelled_at",
+    ...ticketTypes.map((x) => `ticket: ${x.name}`),
     ...questions.map((q) => q.label),
   ];
   const lines = [header.map(csvCell).join(",")];
@@ -288,12 +308,50 @@ export function attendeeRowsCsv(
         r.places,
         r.status,
         r.status === "attended" ? (r.checked_in_at ?? "yes") : "",
+        r.status === "attended" ? arrivedOf(r) : "",
         r.registered_at,
         r.cancelled_at ?? "",
+        ...ticketTypes.map((x) => r.tickets.find((l) => l.ticket_type_id === x.id)?.quantity ?? 0),
         ...questions.map((q) => answerText(r.answers[q.id], words)),
       ]
         .map(csvCell)
         .join(","),
     );
   return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
+
+/**
+ * One row per named person of the bookings given (events that collect names): who they are, their ticket, the booking
+ * they belong to, whether they arrived and their per-person answers.
+ */
+export function attendeePeopleCsv(
+  personQuestions: EventQuestion[],
+  rows: AttendeeRow[],
+  words: { yes: string; no: string },
+) {
+  const lines: unknown[][] = [
+    [
+      "name",
+      "ticket",
+      "booked_by",
+      "email",
+      "phone",
+      "status",
+      "arrived_at",
+      ...personQuestions.map((q) => q.label),
+    ],
+  ];
+  for (const r of rows)
+    for (const p of r.people)
+      lines.push([
+        p.full_name,
+        r.tickets.find((x) => x.ticket_type_id === p.ticket_type_id)?.name ?? "",
+        r.full_name ?? "",
+        r.email ?? "",
+        r.phone ?? "",
+        r.status,
+        p.arrived_at ?? "",
+        ...personQuestions.map((q) => answerText(p.answers[q.id], words)),
+      ]);
+  return csv(lines);
 }

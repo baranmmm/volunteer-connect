@@ -60,6 +60,14 @@ export class AttendeesPage {
       `[data-testid="attendees-summary-question"][data-question-id="${questionId}"] [data-testid="attendees-summary-count"][data-value="${value}"]`,
     );
   readonly exportCsv = () => this.page.getByTestId("attendees-export-csv");
+  readonly exportPeopleCsv = () => this.page.getByTestId("attendees-export-people-csv");
+  // Ticket types: the per-type summary, the row's tickets and arrivals, and the panel's people and group check-in.
+  readonly ticketSummary = (typeId: string) =>
+    this.page.locator(`[data-testid="attendees-summary-ticket"][data-ticket-type-id="${typeId}"]`);
+  readonly rowTickets = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-tickets");
+  readonly rowArrived = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-arrived");
+  readonly panelPeople = () => this.panel().getByTestId("attendees-panel-person");
+  readonly panelGroupCheckIn = () => this.panel().getByTestId("group-check-in");
   // Emails to attendees (organisers)
   readonly emailSettings = () => this.page.getByTestId("attendees-email-settings");
   readonly remindersSwitch = () => this.page.getByTestId("attendees-reminders-switch");

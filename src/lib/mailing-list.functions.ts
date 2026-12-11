@@ -31,6 +31,7 @@ export const mailingFilterSchema = z
     min_attended: z.number().int().min(1).max(1000).optional(),
     attended_since: date.optional(),
     branches_any: ids.optional(),
+    ticket_types: ids.optional(),
     answers: z
       .array(
         z.union([

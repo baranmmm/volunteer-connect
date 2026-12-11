@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getEventQuestions } from "@/lib/event-questions.functions";
 import { CHOICE_TYPES, type EventQuestion } from "@/lib/event-questions";
+import { getTicketOptions } from "@/lib/tickets.functions";
 import { listMailingFilterOptions, listMailingTags } from "@/lib/mailing-list.functions";
 import {
   MAILING_SOURCES,
@@ -173,6 +174,12 @@ export function MailingFilterBuilder({ value, onChange, testId }: Props) {
           ))}
         </div>
       </div>
+      <TicketTypeConditions
+        testId={`${testId}-ticket-types`}
+        events={events}
+        value={value.ticket_types ?? []}
+        onChange={(ticket_types) => set({ ticket_types })}
+      />
       <AnswerConditions
         testId={`${testId}-answers`}
         events={events}
@@ -261,6 +268,81 @@ function Chip({
   );
 }
 
+/** Booked a ticket type: pick an event, then one of its ticket types (any of the chosen types matches). */
+function TicketTypeConditions(props: {
+  testId: string;
+  events: { id: string; title: string }[];
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const optionsFn = useServerFn(getTicketOptions);
+  const [eventId, setEventId] = useState("");
+  const [labels, setLabels] = useState<Record<string, string>>({});
+  const types = useQuery({
+    queryKey: ["event-ticket-options", eventId],
+    queryFn: () => optionsFn({ data: { eventId } }),
+    enabled: !!eventId,
+  });
+  const list = types.data?.types ?? [];
+  const title = props.events.find((e) => e.id === eventId)?.title ?? "";
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium">{t("mailing.filter.ticketTypes")}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <select
+          aria-label={t("mailing.filter.ticketEvent")}
+          data-testid={`${props.testId}-event`}
+          className={selectClass}
+          value={eventId}
+          onChange={(e) => setEventId(e.target.value)}
+        >
+          <option value="">{t("mailing.filter.ticketEvent")}</option>
+          {props.events.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.title}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t("mailing.filter.ticketType")}
+          data-testid={`${props.testId}-type`}
+          className={selectClass}
+          disabled={!eventId || !list.length || props.value.length >= 20}
+          value=""
+          onChange={(e) => {
+            const type = list.find((x) => x.id === e.target.value);
+            if (!type) return;
+            setLabels({ ...labels, [type.id]: `${title}: ${type.name}` });
+            props.onChange([...props.value.filter((x) => x !== type.id), type.id]);
+          }}
+        >
+          <option value="">
+            {eventId && types.data && !list.length
+              ? t("mailing.filter.noTicketTypes")
+              : t("mailing.filter.ticketType")}
+          </option>
+          {list.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {props.value.map((id) => (
+          <Chip
+            key={id}
+            label={labels[id] ?? t("mailing.filter.ticketType")}
+            testId={`${props.testId}-chip`}
+            onRemove={() => props.onChange(props.value.filter((x) => x !== id))}
+          />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 /** Answer conditions: pick an event, one of its questions, then an option (choices), yes/no (tick) or text. */
 function AnswerConditions(props: {
   testId: string;
@@ -273,8 +355,9 @@ function AnswerConditions(props: {
   const [eventId, setEventId] = useState("");
   const [labels, setLabels] = useState<Record<string, string>>({});
   const questions = useQuery({
-    queryKey: ["event-questions", eventId],
-    queryFn: () => questionsFn({ data: { eventId } }),
+    // Per-person questions are answered per named person, not stored as the booking's answers: not offered here.
+    queryKey: ["mailing-event-questions", eventId],
+    queryFn: async () => (await questionsFn({ data: { eventId } })).filter((q) => !q.per_person),
     enabled: !!eventId,
   });
   const [question, setQuestion] = useState<EventQuestion | null>(null);
