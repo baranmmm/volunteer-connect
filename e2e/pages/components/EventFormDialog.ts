@@ -4,7 +4,7 @@ import { pickOption } from "./select";
 export type RepeatFreq = "none" | "daily" | "weekly" | "monthly" | "yearly" | "custom";
 export type RepeatEnds = "never" | "on" | "after";
 /** Collapsible sections of the form; all start collapsed every time the form opens. */
-export type EventFormSection = "description" | "location" | "registration" | "audience" | "files" | "repeat";
+export type EventFormSection = "description" | "location" | "registration" | "questions" | "audience" | "files" | "repeat";
 export type MeetingRepeatFreq = "none" | "weekly" | "monthly";
 
 /**
@@ -111,6 +111,24 @@ export class EventFormDialog {
     await pickOption(this.page, "event-form-repeat-ends", "event-form-repeat-ends-option", ends);
   }
 
+  // Registration questions (questions section).
+  readonly questions = () => this.root.getByTestId("event-questions-item");
+  readonly question = (index: number) => this.questions().nth(index);
+  readonly addQuestion = () => this.root.getByTestId("event-questions-add");
+  readonly questionTemplate = () => this.root.getByTestId("event-questions-template");
+  readonly questionsError = () => this.root.locator("#event-form-questions-error");
+  /** Adds a question at the end and fills it; `options` one per entry (choice types). */
+  async addQuestionOf(question: { label: string; type?: string; required?: boolean; options?: string[]; help?: string }) {
+    await this.openSection("questions");
+    const index = await this.questions().count();
+    await this.addQuestion().click();
+    const item = this.question(index);
+    if (question.type) await item.getByTestId("event-questions-type").selectOption(question.type);
+    await item.getByTestId("event-questions-label").fill(question.label);
+    if (question.help) await item.getByTestId("event-questions-help").fill(question.help);
+    if (question.options) await item.getByTestId("event-questions-options").fill(question.options.join("\n"));
+    if (question.required) await item.getByTestId("event-questions-required").click();
+  }
   async publish() {
     await this.publishButton().click();
     await expect(this.root).toBeHidden({ timeout: 20_000 });

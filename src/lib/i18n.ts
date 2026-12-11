@@ -124,6 +124,12 @@ export function formatDate(
 }
 
 const ERROR_KEYS: Record<string, string> = {
+  // Registration questions (20261231090000_event_registration_forms.sql)
+  "Please answer every required question": "eventQuestions.answerErrors.fix",
+  "Invalid answer": "eventQuestions.answerErrors.fix",
+  "Invalid questions": "eventQuestions.errors.fix",
+  "A question with answers cannot change type": "eventQuestions.serverErrors.typeLocked",
+  "Sharing has ended for this event": "eventQuestions.serverErrors.sharingEnded",
   // Messages (20261228090000_messages.sql)
   "Choose who to message": "messages.errors.choose",
   "A conversation can have up to 20 people": "messages.errors.tooMany",

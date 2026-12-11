@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { eventEnd, eventStart } from "@/lib/event-rules";
+import { questionsSchema } from "@/lib/event-questions";
 
 /**
  * Public events (no sign-in). The database functions get_public_events / get_public_event return only these fields:
@@ -31,6 +32,8 @@ export const publicEventSchema = z.object({
   max_places: z.number().int().min(1).max(10).optional(),
   spots_left: z.number().int().nullable().optional(),
   past_record: z.boolean().optional(),
+  // Registration questions (the single-event read only; get_public_event).
+  questions: questionsSchema.optional(),
   // Where the public map draws the event (venue or branch location); null for online events and events without one.
   map: z
     .object({

@@ -26,6 +26,15 @@ export class EventPage {
   readonly registrationStatus = () => this.page.getByTestId("event-registration-status");
   readonly registrationUnavailable = () => this.page.getByTestId("event-registration-unavailable");
   readonly registerButton = () => this.page.getByTestId("event-register-button");
+  // Registration questions: the dialog when registering, the member's own answers and "Change my answers".
+  readonly answersDialog = () => this.page.getByTestId("registration-answers-dialog");
+  readonly answersSubmit = () => this.answersDialog().getByTestId("registration-answers-submit");
+  readonly answersError = () => this.answersDialog().getByTestId("registration-answers-error");
+  readonly dialogQuestion = (id: string) =>
+    this.answersDialog().locator(`[data-testid="registration-question"][data-question-id="${id}"]`);
+  readonly myAnswers = () => this.page.getByTestId("registration-my-answers");
+  readonly myAnswer = (id: string) => this.page.locator(`[data-testid="registration-my-answer"][data-question-id="${id}"]`);
+  readonly changeAnswers = () => this.page.getByTestId("registration-change-answers");
   readonly joinWaitlistButton = () => this.page.getByTestId("event-join-waitlist-button");
   readonly cancelRegistrationButton = () => this.page.getByTestId("event-cancel-registration-button");
   readonly waitlistPosition = () => this.page.getByTestId("event-waitlist-position");

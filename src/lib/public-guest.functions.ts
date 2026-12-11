@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { answersSchema } from "@/lib/event-questions";
 import { publicEventSchema, type PublicEvent } from "@/lib/public-events";
 
 // Signed-out forms and email links: no auth middleware on purpose. Every database call is a service-role-only RPC
@@ -44,6 +45,7 @@ export const registerGuest = createServerFn({ method: "POST" })
       phone: z.string().trim().max(40).optional(),
       places: z.number().int().min(1).max(10),
       keepInformed: z.boolean(),
+      answers: answersSchema.optional(),
       ...guard,
     }),
   )
@@ -59,6 +61,7 @@ export const registerGuest = createServerFn({ method: "POST" })
       p_phone: data.phone ?? "",
       p_places: data.places,
       p_keep_informed: data.keepInformed,
+      ...(data.answers ? { p_answers: data.answers as never } : {}),
     });
     if (error) throw new Error(error.message);
     await flush(origin);

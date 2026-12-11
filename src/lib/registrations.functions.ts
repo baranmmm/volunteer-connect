@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { answersSchema } from "@/lib/event-questions";
 import { requireMember } from "@/lib/require-member";
 import {
   registrationResult,
@@ -35,12 +36,19 @@ export const getRegistrationSummary = createServerFn({ method: "POST" })
   });
 export const registerForEvent = createServerFn({ method: "POST" })
   .middleware([requireMember])
-  .inputValidator(eventId.extend({ showName: z.boolean().optional() }))
+  .inputValidator(
+    eventId.extend({
+      showName: z.boolean().optional(),
+      // Answers to the event's questions ({question id: value}); the database checks them.
+      answers: answersSchema.optional(),
+    }),
+  )
   .handler(async ({ data, context }) => {
     // Without showName the database default applies: names are shown unless the volunteer hides them.
     const result = await context.supabase.rpc("register_for_event", {
       p_event_id: data.eventId,
       ...(data.showName === undefined ? {} : { p_show_name: data.showName }),
+      ...(data.answers ? { p_answers: data.answers as never } : {}),
     });
     fail(result.error);
     await sendQueuedEmails();

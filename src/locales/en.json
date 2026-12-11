@@ -676,6 +676,7 @@
     "sections": {
       "description": "Description",
       "registration": "Registration & capacity",
+      "questions": "Registration questions",
       "audience": "Audience",
       "files": "Files",
       "repeat": "Repeat",
@@ -3014,6 +3015,104 @@
       "note": "Write a note (up to 1,000 characters).",
       "alreadyReported": "You have already reported this message.",
       "reportLimit": "You can send up to 10 reports a day."
+    }
+  },
+  "eventQuestions": {
+    "intro": "Name and email are always asked. Add any other questions people answer when they register. Organisers see the answers.",
+    "none": "No extra questions.",
+    "number": "Question {{number}}",
+    "label": "Question",
+    "type": "Answer type",
+    "help": "Help text (optional)",
+    "options": "Options",
+    "optionsHint": "One option per line.",
+    "allowOther": "Add an \"Other\" option with a text box",
+    "required": "Required",
+    "optional": "(optional)",
+    "moveUp": "Move question {{number}} up",
+    "moveDown": "Move question {{number}} down",
+    "remove": "Remove question {{number}}",
+    "add": "Add a question",
+    "addTemplate": "Add a ready-made question",
+    "copy": "Copy questions from another event",
+    "copyNone": "No other events with questions",
+    "copySource": "{{title}} ({{date}}, {{count}} questions)",
+    "copySourceUndated": "{{title}} ({{count}} questions)",
+    "full": "An event can ask up to {{count}} questions.",
+    "loading": "The questions are still loading. Try again in a moment.",
+    "someFailed_one": "The questions could not be updated on {{count}} occurrence (a question there already has answers and its type changed).",
+    "someFailed_other": "The questions could not be updated on {{count}} occurrences (a question there already has answers and its type changed).",
+    "types": {
+      "short_text": "Short text",
+      "long_text": "Long text",
+      "single_choice": "One choice",
+      "multiple_choice": "Several choices",
+      "checkbox": "Tick box",
+      "number": "Number",
+      "phone": "Phone number",
+      "email": "Email address",
+      "date": "Date"
+    },
+    "templates": {
+      "dietary": {
+        "name": "Dietary requirements",
+        "label": "Dietary requirements",
+        "help": "So we can cater for everyone.",
+        "options": "None\nVegetarian\nVegan\nHalal\nKosher\nGluten-free\nNut allergy"
+      },
+      "access": {
+        "name": "Access requirements",
+        "label": "Access requirements",
+        "help": "Tell us anything we can do to make the event accessible for you."
+      },
+      "heardFrom": {
+        "name": "How did you hear about this event?",
+        "label": "How did you hear about this event?",
+        "options": "A friend or family member\nSocial media\nAn email from us\nOur website"
+      },
+      "organisation": {
+        "name": "Organisation",
+        "label": "Organisation (if any)"
+      }
+    },
+    "errors": {
+      "fix": "Check the questions marked below.",
+      "label": "Write the question.",
+      "labelLong": "A question can be up to 300 characters.",
+      "helpLong": "Help text can be up to 500 characters.",
+      "options": "Add at least one option, one per line.",
+      "tooManyOptions": "A question can have up to 30 options.",
+      "optionLong": "An option can be up to 100 characters.",
+      "duplicateOptions": "Each option must be different."
+    },
+    "answerErrors": {
+      "fix": "Please check the answers marked below.",
+      "required": "Please answer this question.",
+      "tick": "Please tick this box to continue.",
+      "other": "Please fill in \"Other\".",
+      "tooLong": "This answer is too long.",
+      "phone": "Enter a valid phone number.",
+      "email": "Enter a valid email address.",
+      "date": "Enter a valid date.",
+      "number": "Enter a number."
+    },
+    "other": "Other",
+    "otherAnswer": "Other answer for: {{question}}",
+    "clear": "Clear my choice",
+    "dialogIntro": "The event's organisers see your answers. They are kept as long as your registration.",
+    "registerTitle": "Register",
+    "waitlistTitle": "Join the waiting list",
+    "myAnswers": "Your answers",
+    "noAnswer": "Not answered",
+    "change": "Change my answers",
+    "changeTitle": "Change my answers",
+    "save": "Save answers",
+    "saved": "Your answers are saved.",
+    "yes": "Yes",
+    "no": "No",
+    "serverErrors": {
+      "typeLocked": "A question that already has answers cannot change its answer type. Add a new question instead.",
+      "sharingEnded": "Sharing has ended for this event."
     }
   }
 }
