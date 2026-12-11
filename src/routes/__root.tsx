@@ -105,18 +105,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Dialogue Society Volunteer Hub" },
+      { title: "Dialogue Society Platform" },
       {
         name: "description",
-        content: "The volunteer hub for Dialogue Society branches across the UK.",
+        content:
+          "The Dialogue Society Platform for branches, volunteers and members across the UK.",
       },
       { name: "author", content: "Dialogue Society" },
       { name: "theme-color", content: "#0B3A52" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { property: "og:title", content: "Dialogue Society Volunteer Hub" },
+      { property: "og:title", content: "Dialogue Society Platform" },
       {
         property: "og:description",
-        content: "The volunteer hub for Dialogue Society branches across the UK.",
+        content:
+          "The Dialogue Society Platform for branches, volunteers and members across the UK.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

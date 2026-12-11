@@ -1,6 +1,6 @@
 # E2E tests (Playwright + TypeScript)
 
-Page Object Model tests for the Dialogue Society Volunteer Hub. They run against the **local Supabase stack**
+Page Object Model tests for the Dialogue Society Platform. They run against the **local Supabase stack**
 (Docker; everyday work, see _Local stack_) or the QA Supabase project `impdbvwsaancutwlrmac` (ds-volunteer-qa;
 CI). Every entry point (Playwright config, app
 server, migrate, seed, teardown, API client) calls `setup/guard.ts`, which aborts if the production ref

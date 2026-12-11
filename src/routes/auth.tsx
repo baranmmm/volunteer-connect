@@ -8,9 +8,9 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Sign in · Dialogue Society Volunteer Hub" },
+      { title: "Sign in · Dialogue Society Platform" },
       { name: "description", content: "Sign in or create your volunteer account." },
-      { property: "og:title", content: "Sign in · Dialogue Society Volunteer Hub" },
+      { property: "og:title", content: "Sign in · Dialogue Society Platform" },
       { property: "og:description", content: "Sign in or create your volunteer account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

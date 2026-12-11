@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# Dialogue Society Volunteer Hub
+# Dialogue Society Platform
 
-Bilingual (EN/TR) volunteer hub for Dialogue Society branches, packaged as a PWA/native app.
+Bilingual (EN/TR) platform (formerly "Volunteer Hub") for Dialogue Society branches, packaged as a PWA/native app.
 Published app: **https://ds-volunteer.lovable.app** (Lovable). Pre-launch status and settings: `docs/prelaunch.md`
 (the pre-launch production reset was applied on 2026-11-27; `scripts/prelaunch/` is kept for reference only).
 TanStack Start + React 19 + Supabase. Public signed-out routes server-render for performance and link previews ("/",

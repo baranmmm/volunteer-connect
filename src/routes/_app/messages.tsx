@@ -14,7 +14,7 @@ import { isFollowerRoles } from "@/lib/roles";
 
 export const Route = createFileRoute("/_app/messages")({
   ssr: false,
-  head: () => pageHead("Messages", "Your conversations in the Volunteer Hub."),
+  head: () => pageHead("Messages", "Your conversations in the Dialogue Society Platform."),
   component: MessagesPage,
 });
 

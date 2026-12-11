@@ -295,7 +295,7 @@ function layoutText(layout: Layout): string {
 const GUEST_FOOTER =
   "You are receiving this email because this address was used to register for a Dialogue Society event.";
 const MEMBER_FOOTER =
-  "You are receiving this email because you registered for this event in the Dialogue Society Volunteer Hub.";
+  "You are receiving this email because you registered for this event in the Dialogue Society Platform.";
 
 function greeting(name?: string | null): string {
   const first = name?.trim();
@@ -330,10 +330,10 @@ function manageBlocks(
   const url = eventUrl(ctx.origin, event);
   if (!registration.guest) {
     return [
-      { kind: "link", label: "View the event in the Volunteer Hub", url },
+      { kind: "link", label: "View the event in the Dialogue Society Platform", url },
       {
         kind: "note",
-        text: "You can cancel your registration on the event page in the Volunteer Hub.",
+        text: "You can cancel your registration on the event page in the Dialogue Society Platform.",
       },
     ];
   }
@@ -498,7 +498,7 @@ function eventUpdate(ctx: RenderContext, now: Date): RenderedEmail {
         kind: "note",
         text: registration.guest
           ? "Your joining link is on your registration page (the link below), and we will send it again in your reminder."
-          : "Your joining link is on the event page in the Volunteer Hub.",
+          : "Your joining link is on the event page in the Dialogue Society Platform.",
       });
     blocks.push({
       kind: "note",
@@ -558,11 +558,13 @@ function registrationCancelled(ctx: RenderContext): RenderedEmail {
           kind: "note",
           text: registration.guest
             ? "Changed your mind? You are welcome to register again on the event page while registration is open."
-            : "Changed your mind? You can register again on the event page in the Volunteer Hub while registration is open.",
+            : "Changed your mind? You can register again on the event page in the Dialogue Society Platform while registration is open.",
         },
         {
           kind: "link",
-          label: registration.guest ? "View the event page" : "View the event in the Volunteer Hub",
+          label: registration.guest
+            ? "View the event page"
+            : "View the event in the Dialogue Society Platform",
           url: eventUrl(ctx.origin, event),
         },
       ],
@@ -683,7 +685,7 @@ const MEMBER_TEXT = {
   en: {
     hello: (name?: string | null) => greeting(name),
     why: (label: string) =>
-      `You are receiving this email because emails for “${label}” are on in your Dialogue Society Volunteer Hub notification settings.`,
+      `You are receiving this email because emails for “${label}” are on in your Dialogue Society Platform notification settings.`,
     stop: "Stop these emails",
     stopType: (label: string) => `Stop emails for “${label}”`,
     settings: "Notification settings",
@@ -692,7 +694,7 @@ const MEMBER_TEXT = {
   tr: {
     hello: (name?: string | null) => (name?.trim() ? `Merhaba ${name.trim()},` : "Merhaba,"),
     why: (label: string) =>
-      `Bu e-postayı, Dialogue Society Gönüllü Platformu bildirim ayarlarınızda “${label}” e-postaları açık olduğu için alıyorsunuz.`,
+      `Bu e-postayı, Dialogue Society Platform bildirim ayarlarınızda “${label}” e-postaları açık olduğu için alıyorsunuz.`,
     stop: "Bu e-postaları durdur",
     stopType: (label: string) => `“${label}” e-postalarını durdur`,
     settings: "Bildirim ayarları",
@@ -1246,23 +1248,23 @@ const DIGEST_TEXT = {
     heading: "Your daily summary",
     intro: (day: string | null) =>
       day
-        ? `Here is what is new for you in the Volunteer Hub (summary of ${day}):`
-        : "Here is what is new for you in the Volunteer Hub:",
+        ? `Here is what is new for you in the Dialogue Society Platform (summary of ${day}):`
+        : "Here is what is new for you in the Dialogue Society Platform:",
     already: "These notices are already in the app, under the bell (new messages under Messages).",
     button: "Open my notifications",
-    why: "You are receiving this email because daily summary emails are on in your Dialogue Society Volunteer Hub notification settings.",
+    why: "You are receiving this email because daily summary emails are on in your Dialogue Society Platform notification settings.",
   },
   tr: {
     subject: (n: number) => `Günlük özetiniz: ${n} güncelleme`,
     heading: "Günlük özetiniz",
     intro: (day: string | null) =>
       day
-        ? `Gönüllü Platformu'nda sizin için yeni olanlar (${day} özeti):`
-        : "Gönüllü Platformu'nda sizin için yeni olanlar:",
+        ? `Dialogue Society Platform'da sizin için yeni olanlar (${day} özeti):`
+        : "Dialogue Society Platform'da sizin için yeni olanlar:",
     already:
       "Bu bildirimler uygulamada, zil simgesinin altında (yeni mesajlar Mesajlar bölümünde) zaten duruyor.",
     button: "Bildirimlerimi aç",
-    why: "Bu e-postayı, Dialogue Society Gönüllü Platformu bildirim ayarlarınızda günlük özet e-postaları açık olduğu için alıyorsunuz.",
+    why: "Bu e-postayı, Dialogue Society Platform bildirim ayarlarınızda günlük özet e-postaları açık olduğu için alıyorsunuz.",
   },
 } as const;
 

@@ -55,7 +55,7 @@ load or on public pages.
   minute (pg_cron job `outbox-flush`, below; also a manual "Task reminders" run). Rows waiting longer than a day expire;
   finished rows are deleted after 7 days.
 - **Content (no sensitive details)**: a generic title per kind ("New task for you", "New meeting invitation",
-  "Requests are waiting for your review") and a generic line ("Open the Volunteer Hub to see it.", the number of
+  "Requests are waiting for your review") and a generic line ("Open DS Platform to see it.", the number of
   requests for the review notice), in the member's language. Never the item's title, a name, a place or a link to an
   online meeting. Clicking opens the related page (focuses an open window of the app, else opens one).
 - Results: 2xx sent (`last_used_at` updated); **404/410: the subscription is deleted**; 429/5xx/network: retried with

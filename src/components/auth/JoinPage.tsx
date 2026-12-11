@@ -1,6 +1,6 @@
 import { AuthPage } from "@/components/auth/AuthPage";
 
-export const JOIN_TITLE = "Join · Dialogue Society Volunteer Hub";
+export const JOIN_TITLE = "Join · Dialogue Society Platform";
 export const JOIN_DESCRIPTION =
   "Create your Dialogue Society account: follow your local branch's events or apply to volunteer.";
 

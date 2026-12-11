@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Dialogue Society Volunteer Hub",
+    "appName": "Dialogue Society Platform",
     "loading": "Loading…",
     "retry": "Retry",
     "cancel": "Cancel",
@@ -36,7 +36,7 @@
       "active": "Active",
       "inactive": "Inactive"
     },
-    "hubName": "Volunteer Hub",
+    "hubName": "Platform",
     "opensInNewTab": "(opens in a new tab)",
     "goHomeLabel": "Go to home",
     "enterToSave": "Enter saves, Shift+Enter adds a new line.",
@@ -1034,7 +1034,7 @@
   },
   "privacy": {
     "gateTitle": "Please read our privacy notice",
-    "gateFirst": "Before you continue, please read how the Volunteer Hub uses your information and confirm.",
+    "gateFirst": "Before you continue, please read how the Dialogue Society Platform uses your information and confirm.",
     "gateUpdated": "Our privacy notice has changed (version {{version}}). Please read it and confirm to continue.",
     "noticeLabel": "Privacy notice",
     "readAndUnderstood": "I have read and understood the Privacy Notice",
@@ -2369,7 +2369,7 @@
     "onlyUpcoming": "Only upcoming public events can be announced."
   },
   "welcome": {
-    "title": "Welcome to the Dialogue Society Volunteer Hub",
+    "title": "Welcome to the Dialogue Society Platform",
     "follower": "You're now following {{branch}}. You'll hear about its events and can attend them. You can apply to become a volunteer any time.",
     "applied": "Your volunteer application has been sent to the {{branch}} managers. Once approved you'll take part in tasks and meetings. Meanwhile you can attend events.",
     "continue": "Go to dashboard"
@@ -2537,9 +2537,9 @@
       "message_reported": "A message was reported"
     },
     "bodies": {
-      "default": "Open the Volunteer Hub to see it.",
-      "review_one": "1 request is waiting for you. Open the Volunteer Hub to review it.",
-      "review_other": "{{count}} requests are waiting for you. Open the Volunteer Hub to review them.",
+      "default": "Open DS Platform to see it.",
+      "review_one": "1 request is waiting for you. Open DS Platform to review it.",
+      "review_other": "{{count}} requests are waiting for you. Open DS Platform to review them.",
       "message_from": "From {{name}}"
     },
     "device": {

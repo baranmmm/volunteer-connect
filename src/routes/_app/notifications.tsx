@@ -13,7 +13,7 @@ import { useWorkMember } from "@/lib/use-work-notices";
 
 export const Route = createFileRoute("/_app/notifications")({
   ssr: false,
-  head: () => pageHead("Notifications", "Your Dialogue Society Volunteer Hub notifications."),
+  head: () => pageHead("Notifications", "Your Dialogue Society Platform notifications."),
   component: NotificationsPage,
 });
 

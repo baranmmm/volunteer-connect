@@ -2,7 +2,7 @@
 
 Version 1.0 · 24 November 2026
 
-This notice explains how the Dialogue Society uses your personal information when you register for one of our public events without an account, or when you sign up to receive emails about our events ("Get event updates"). If you have a Volunteer Hub account, our main privacy notice covers your account and the events you register for while signed in.
+This notice explains how the Dialogue Society uses your personal information when you register for one of our public events without an account, or when you sign up to receive emails about our events ("Get event updates"). If you have a Dialogue Society Platform account, our main privacy notice covers your account and the events you register for while signed in.
 
 ## Who we are
 
