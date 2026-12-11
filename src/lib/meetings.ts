@@ -45,10 +45,7 @@ export const meeting = z.object({
 export type Meeting = z.infer<typeof meeting>;
 
 /** A branch meeting that is Core team only, or not decided yet (it then counts as Core team only). */
-export function meetingCoreOnly(m: {
-  scope: string;
-  audience?: MeetingAudience | null | undefined;
-}) {
+export function meetingCoreOnly(m: { scope: string; audience?: string | null | undefined }) {
   return m.scope === "branch" && m.audience !== "all";
 }
 /** A branch meeting whose audience nobody has chosen yet (the Meetings page banner lists them for managers). */

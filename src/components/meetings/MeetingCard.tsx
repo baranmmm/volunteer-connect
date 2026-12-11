@@ -8,7 +8,8 @@ import { useWorkScopes } from "@/components/work/use-work-scopes";
 import { cn } from "@/lib/utils";
 import { meetingCoreOnly, meetingPlacePending, type Meeting } from "@/lib/meetings";
 import { MeetingStatusBadge } from "./MeetingStatusBadge";
-import { CoreTeamBadge } from "./CoreTeamParts";
+import { ItemTypeChip } from "@/components/app/ItemType";
+import { meetingItemType } from "@/lib/item-types";
 import { meetingWhen } from "./meeting-ui";
 
 /** Scope text of a meeting: "National", or the region/branch name (one line, cut with a tooltip). */
@@ -35,6 +36,8 @@ export function MeetingCard({
 }) {
   const { t } = useTranslation();
   const { single } = useWorkScopes();
+  const coreOnly = meetingCoreOnly(meeting);
+  const type = meetingItemType(coreOnly);
   return (
     <Link
       to="/meetings/$id"
@@ -42,14 +45,8 @@ export function MeetingCard({
       data-testid={testId}
       data-meeting-id={meeting.id}
       data-status={meeting.status}
-      className={cn(
-        "block min-w-0 rounded-lg border bg-card p-3 transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring sm:p-4",
-        meeting.status === "cancelled"
-          ? "border-l-4 border-l-status-cancelled"
-          : meeting.status === "completed"
-            ? "border-l-4 border-l-status-live"
-            : "border-l-4 border-l-status-published",
-      )}
+      data-item-type={type}
+      className="item-accent block min-w-0 rounded-lg border p-3 transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
     >
       <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
         <CalendarDays className="size-4 shrink-0" aria-hidden />
@@ -63,6 +60,14 @@ export function MeetingCard({
         {meeting.title}
       </p>
       <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+        {/* The type chip; Core team only meetings keep the `-core` test id on it. */}
+        {coreOnly ? (
+          <span data-testid={`${testId}-core`} className="inline-flex shrink-0">
+            <ItemTypeChip type={type} />
+          </span>
+        ) : (
+          <ItemTypeChip type={type} />
+        )}
         {meetingPlacePending(meeting) ? (
           // No place yet: "Location to be confirmed" / "Link will be shared before the meeting".
           <span
@@ -95,7 +100,6 @@ export function MeetingCard({
           )
         )}
         <MeetingStatusBadge status={meeting.status} testId={`${testId}-status`} />
-        {meetingCoreOnly(meeting) && <CoreTeamBadge testId={`${testId}-core`} />}
         {meeting.series_id && (
           <span
             data-testid="meeting-card-recurring"

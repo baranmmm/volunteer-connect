@@ -10,6 +10,7 @@ import { isFollowerRoles, isNationalCoordinator } from "@/lib/roles";
 import { inFollowedBranches, useFollowedBranches } from "@/lib/followed-branches";
 import { CALENDAR_CATEGORIES, filterEvents, isScheduled, londonInput } from "@/lib/event-rules";
 import { listEvents } from "@/lib/events.functions";
+import { calendarLegendTypes } from "@/lib/item-types";
 import { pageHead } from "@/components/app/head";
 import { Button } from "@/components/ui/button";
 import {
@@ -273,6 +274,7 @@ function CalendarPage() {
   // The dialogs opened from the menu unmount on close, so focus is put back on ⋯ by hand.
   const moreButton = useRef<HTMLButtonElement>(null);
   const focusMore = () => window.setTimeout(() => moreButton.current?.focus(), 0);
+  const legend = <CalendarLegend showDraft={isManager} types={calendarLegendTypes(follower)} />;
   const showMyRequests = !follower && !nc;
   const showRequest = showMyRequests && canRequest;
   const moreActions = (showMyRequests || showRequest || canCreate) && (
@@ -401,6 +403,8 @@ function CalendarPage() {
           {filterSelects}
         </>
       )}
+      {/* Phones: the key sits collapsed above the entries; wider screens show it open below them. */}
+      {narrow && !events.isLoading && !events.isError && legend}
       {events.isLoading ? (
         <p className="py-10 text-center text-muted-foreground">{t("common.loading")}</p>
       ) : events.isError ? (
@@ -469,7 +473,7 @@ function CalendarPage() {
             ))}
         </section>
       )}
-      {!events.isLoading && !events.isError && <CalendarLegend showDraft={isManager} />}
+      {!narrow && !events.isLoading && !events.isError && legend}
     </div>
   );
 }

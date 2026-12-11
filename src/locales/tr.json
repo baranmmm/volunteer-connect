@@ -3324,5 +3324,16 @@
       "contactNotFound": "Bu kişi artık şubenizin listesinde değil."
     },
     "close": "Kapat"
+  },
+  "itemTypes": {
+    "legend": "Açıklama",
+    "legendTypes": "Türler",
+    "publicEvent": "Etkinlik",
+    "membersEvent": "Yalnızca üyeler",
+    "meeting": "Toplantı",
+    "coreTeamMeeting": "Çekirdek ekip",
+    "training": "Eğitim",
+    "pastRecord": "Geçmiş etkinlik",
+    "task": "Görev"
   }
 }

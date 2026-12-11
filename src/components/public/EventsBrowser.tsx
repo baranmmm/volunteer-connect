@@ -20,6 +20,8 @@ import {
   Video,
 } from "lucide-react";
 import { BranchName } from "@/components/app/BranchName";
+import { ItemTypeChip } from "@/components/app/ItemType";
+import { eventItemType } from "@/lib/item-types";
 import { PublicRegistrationState, publicWhere } from "@/components/public/PublicEventBits";
 import type { BranchPoint } from "@/lib/events-story";
 import type { BrowseEvent, EventsStructure } from "@/lib/browse-events";
@@ -223,13 +225,29 @@ export function EventsBrowser({
   );
 }
 
-function MembersOnlyBadge() {
+/**
+ * The card's type chip. Members-only events: the "Members only" chip, kept under `public-event-members-only`; a
+ * members-only event of another type (Training) adds the lock badge next to its own chip.
+ */
+function BrowseTypeChip({ event }: { event: BrowseEvent }) {
   const { t } = useTranslation();
+  const type = eventItemType(event);
+  if (type === "members-event")
+    return (
+      <span data-testid="public-event-members-only" className="inline-flex shrink-0">
+        <ItemTypeChip type={type} />
+      </span>
+    );
   return (
-    <Badge data-testid="public-event-members-only" variant="outline" className="gap-1">
-      <Lock className="size-3.5" aria-hidden />
-      {t("events.audience.members")}
-    </Badge>
+    <>
+      <ItemTypeChip type={type} />
+      {event.members_only && (
+        <Badge data-testid="public-event-members-only" variant="outline" className="gap-1">
+          <Lock className="size-3.5" aria-hidden />
+          {t("events.audience.members")}
+        </Badge>
+      )}
+    </>
   );
 }
 
@@ -251,7 +269,8 @@ function PublicList({ events }: { events: BrowseEvent[] }) {
           key={e.id}
           data-testid="public-event-card"
           data-event-id={e.id}
-          className="scroll-mt-4 rounded-2xl border bg-card p-4"
+          data-item-type={eventItemType(e)}
+          className="item-accent scroll-mt-4 rounded-2xl border p-4"
         >
           <Link
             to="/events/$id"
@@ -259,8 +278,8 @@ function PublicList({ events }: { events: BrowseEvent[] }) {
             className="block space-y-2 hover:text-primary"
           >
             <div className="flex flex-wrap items-center gap-2">
+              <BrowseTypeChip event={e} />
               <Badge variant="secondary">{t(`events.categories.${e.category}`)}</Badge>
-              {e.members_only && <MembersOnlyBadge />}
               {!e.registration_hidden && <PublicRegistrationState state={e.registration} />}
             </div>
             <h3 className="text-lg font-semibold">{e.title}</h3>
@@ -354,9 +373,11 @@ function PublicMonth({
                     <Link
                       to="/events/$id"
                       params={{ id: e.id }}
-                      className="block truncate rounded bg-secondary px-1 py-0.5 hover:underline"
+                      data-item-type={eventItemType(e)}
+                      className="item-pill flex min-w-0 items-center gap-1 rounded px-1 py-0.5 hover:underline"
                     >
-                      {e.title}
+                      <ItemTypeChip type={eventItemType(e)} compact />
+                      <span className="min-w-0 truncate">{e.title}</span>
                     </Link>
                   </li>
                 ))}

@@ -28,6 +28,8 @@ import { eventDateText } from "@/components/events/event-display";
 import { EventStatusBadge } from "@/components/events/EventStatus";
 import { STATUS_CARD, cancelledTitle } from "@/components/events/event-status-styles";
 import { HappeningNowBadge } from "@/components/events/HappeningNowBadge";
+import { EventTypeChip } from "@/components/events/MeetingBadge";
+import { eventItemType } from "@/lib/item-types";
 import { MyRegistrationsCard } from "@/components/events/MyRegistrations";
 import { RequestNotices, WaitingForYouCard } from "@/components/requests/RequestDashboard";
 import { InstallAppBanner } from "@/components/app/InstallApp";
@@ -240,8 +242,9 @@ function UpcomingEventsCard({
                 data-testid="dashboard-upcoming-event-item"
                 data-event-id={event.id}
                 data-status={event.status}
+                data-item-type={eventItemType(event)}
                 className={cn(
-                  "block rounded-lg border p-3 transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring",
+                  "item-accent block rounded-lg border p-3 transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring",
                   STATUS_CARD[eventDisplayStatus(event, now)],
                 )}
               >
@@ -262,6 +265,7 @@ function UpcomingEventsCard({
                   {event.title}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <EventTypeChip event={event} />
                   {event.location_type === "online" ? (
                     <span className="inline-flex items-center gap-1">
                       <Video className="size-4" aria-hidden />
@@ -309,8 +313,9 @@ function DraftsCard({ drafts }: { drafts: HubEvent[] }) {
             key={draft.id}
             data-testid="dashboard-draft-item"
             data-event-id={draft.id}
+            data-item-type={eventItemType(draft)}
             className={cn(
-              "flex items-center justify-between gap-3 rounded-lg border p-3",
+              "item-accent flex items-center justify-between gap-3 rounded-lg border p-3",
               STATUS_CARD.draft,
             )}
           >
@@ -322,6 +327,7 @@ function DraftsCard({ drafts }: { drafts: HubEvent[] }) {
               {/* A div, not a p: the status badge is a div, which a paragraph may not contain. */}
               <div className="flex flex-wrap items-center gap-2 break-words font-semibold">
                 {draft.title}
+                <EventTypeChip event={draft} />
                 <EventStatusBadge status="draft" />
               </div>
               <p className="mt-0.5 text-sm text-muted-foreground">

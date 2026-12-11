@@ -3324,5 +3324,16 @@
       "contactNotFound": "This contact is no longer on your branch's list."
     },
     "close": "Close"
+  },
+  "itemTypes": {
+    "legend": "Key",
+    "legendTypes": "Types",
+    "publicEvent": "Event",
+    "membersEvent": "Members only",
+    "meeting": "Meeting",
+    "coreTeamMeeting": "Core team",
+    "training": "Training",
+    "pastRecord": "Past event",
+    "task": "Task"
   }
 }

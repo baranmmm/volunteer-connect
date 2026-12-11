@@ -49,7 +49,8 @@ import {
   type MeetingStatus,
   meetingPlacePending,
 } from "@/lib/meetings";
-import { CoreTeamBadge } from "@/components/meetings/CoreTeamParts";
+import { ItemTypeChip } from "@/components/app/ItemType";
+import { meetingItemType } from "@/lib/item-types";
 import {
   deleteMeeting,
   deleteMeetingSeries,
@@ -266,10 +267,19 @@ function MeetingDetailPage() {
         <ArrowLeft className="size-4" />
         {t("meetings.back")}
       </Link>
-      <header className="min-w-0 space-y-3">
+      <header
+        data-item-type={meetingItemType(meetingCoreOnly(meeting))}
+        className="item-accent min-w-0 space-y-3 rounded-lg p-4"
+      >
         <div className="flex flex-wrap items-center gap-2">
+          {meetingCoreOnly(meeting) ? (
+            <span data-testid="meeting-core" className="inline-flex shrink-0">
+              <ItemTypeChip type="core-team-meeting" />
+            </span>
+          ) : (
+            <ItemTypeChip type="meeting" />
+          )}
           <MeetingStatusBadge status={meeting.status} testId="meeting-status" />
-          {meetingCoreOnly(meeting) && <CoreTeamBadge testId="meeting-core" />}
           {meeting.invited && (
             <span data-testid="meeting-invited" className="text-sm text-muted-foreground">
               {t("meetings.invitedText")}

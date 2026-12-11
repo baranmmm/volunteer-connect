@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { EventMedia, HubEvent, EventRow, MediaRow } from "./event-rules";
 import { normalizeEventExtension } from "./event-rules";
+import { meetingCoreOnly } from "./meetings";
 import { eventDeletionState } from "./event-deletion";
 import { imageVariantPaths } from "./image-variants";
 import type { SeriesInfo } from "./recurrence";
@@ -140,19 +141,25 @@ export const listEvents = createServerFn({ method: "POST" })
     }
     // Meetings' calendar entries: the meeting each links to (RLS: only meetings the viewer can see).
     const meetingOf = new Map<string, string>();
+    // Core team only meetings: their entries show the Core team type.
+    const coreOnly = new Set<string>();
     const meetingEvents = events.filter((e) => e.category === "meeting").map((e) => e.id);
     for (let i = 0; i < meetingEvents.length; i += 200) {
       const result = await context.supabase
         .from("meetings")
-        .select("id, event_id")
+        .select("id, event_id, scope, audience")
         .in("event_id", meetingEvents.slice(i, i + 200));
       if (result.error) throw result.error;
-      for (const m of result.data) meetingOf.set(m.event_id, m.id);
+      for (const m of result.data) {
+        meetingOf.set(m.event_id, m.id);
+        if (meetingCoreOnly(m)) coreOnly.add(m.event_id);
+      }
     }
     return (await withMedia(context.supabase, events, { sign: false })).map((e) => ({
       ...e,
       my_registration: (mine.get(e.id) ?? null) as RegistrationStatus | null,
       meeting_id: meetingOf.get(e.id) ?? null,
+      meeting_core_only: coreOnly.has(e.id),
     }));
   });
 /**
@@ -228,15 +235,17 @@ export const getEvent = createServerFn({ method: "POST" })
       if (!opened.error) series = seriesInfo.parse(opened.data);
     }
     // A meeting's calendar entry links to its meeting ("Open meeting").
-    let meetingId: string | null = null;
+    let meetingId: string | null = null,
+      meetingCore = false;
     if (result.data.category === "meeting") {
       const m = await context.supabase
         .from("meetings")
-        .select("id")
+        .select("id, scope, audience")
         .eq("event_id", data.id)
         .maybeSingle();
       if (m.error) throw m.error;
       meetingId = m.data?.id ?? null;
+      meetingCore = !!m.data && meetingCoreOnly(m.data);
     }
     // Who sees the attendee list (20261231090000): a branch event's Branch Managers, a region event's Regional
     // Directors, National Coordinators for national events, and the people a Branch Manager shared it with. Other
@@ -246,6 +255,7 @@ export const getEvent = createServerFn({ method: "POST" })
     return {
       event: (await withMedia(context.supabase, [result.data], { sign: true }))[0] ?? null,
       meetingId,
+      meetingCoreOnly: meetingCore,
       canManage: deletion.canManage,
       attendeeAccess: attendees.data === true,
       deletion,

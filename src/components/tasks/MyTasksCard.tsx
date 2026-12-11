@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { TaskPriorityBadge, TaskStatusBadge } from "./TaskBadges";
 import { formatDay } from "./task-display";
 import { AssigneeNames } from "./AssigneeNames";
+import { ItemTypeChip } from "@/components/app/ItemType";
 import { useAuth } from "@/lib/auth";
 
 /** Dashboard card: open and overdue counts of the caller's tasks and the next five by due date. */
@@ -90,10 +91,14 @@ export function MyTasksCard() {
                       data-task-id={task.id}
                       data-due-soon={soon}
                       data-overdue={overdue}
-                      className="flex min-h-11 min-w-0 flex-col gap-1 rounded-xl border p-3 hover:bg-muted/60 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                      data-item-type="task"
+                      className="item-accent flex min-h-11 min-w-0 flex-col gap-1 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                     >
-                      <span className="min-w-0 truncate font-medium" title={task.title}>
-                        {task.title}
+                      <span className="flex min-w-0 items-center gap-2">
+                        <ItemTypeChip type="task" />
+                        <span className="min-w-0 truncate font-medium" title={task.title}>
+                          {task.title}
+                        </span>
                       </span>
                       <span className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
                         <AssigneeNames
