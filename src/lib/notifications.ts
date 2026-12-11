@@ -149,8 +149,11 @@ export const NOTIFICATION_TYPES = [
   "message",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
-/** How a type's email arrives: at once, in the daily summary, or both (meetings: invitations at once). */
-export const NOTIFICATION_EMAIL_TIMINGS = ["immediate", "digest", "mixed"] as const;
+/**
+ * How a type's email arrives: at once, in the daily summary, or both (meetings: invitations at once); "none": never
+ * emailed to this person (volunteers get no daily summary, so the types that only had it have no email for them).
+ */
+export const NOTIFICATION_EMAIL_TIMINGS = ["immediate", "digest", "mixed", "none"] as const;
 export type NotificationEmailTiming = (typeof NOTIFICATION_EMAIL_TIMINGS)[number];
 export const notificationSetting = z.object({
   type: z.enum(NOTIFICATION_TYPES),
@@ -166,6 +169,8 @@ export const notificationSetting = z.object({
 export type NotificationSetting = z.infer<typeof notificationSetting>;
 export const notificationSettings = z.object({
   task_reminder_emails: z.boolean(),
+  /** Whether this person gets the daily summary email (every member role except a volunteer). */
+  digest: z.boolean().optional().default(true),
   // A type the database added before this app version knows it (migrations run before the code) is left out instead
   // of breaking the whole settings screen.
   types: z.array(z.unknown()).transform((list) =>

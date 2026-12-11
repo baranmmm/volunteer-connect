@@ -531,6 +531,72 @@ describe("email templates", () => {
     expect(tr.text).toContain(`Notu aç: ${ORIGIN}/tasks?task=abc&note=n1`);
   });
 
+  it("notice: a volunteer's at-once updates use the bell's sentence (meeting change, decision, role; EN and TR)", () => {
+    const render = (language: "en" | "tr", type: string, notice: Record<string, unknown>) =>
+      renderEmail(
+        "notice",
+        noticeCtx({
+          language,
+          payload: { type },
+          notice: {
+            title: "",
+            link: "/dashboard",
+            payload: {},
+            actor_name: "Ayşe",
+            ...notice,
+          } as never,
+        }),
+      );
+    const changed = render("en", "meeting", {
+      kind: "meeting_changed",
+      title: "Monthly",
+      link: "/meetings/m1",
+      payload: { starts_at: "2027-01-12T18:00:00Z" },
+    });
+    expect(changed.subject).toBe("Meeting changed: Monthly");
+    expect(changed.text).toContain(
+      "Ayşe changed “Monthly”, now on Tuesday, 12 January 2027 at 18:00 (UK time)",
+    );
+    expect(changed.text).toContain(`Open the meeting: ${ORIGIN}/meetings/m1`);
+    expect(changed.text).toContain(`Stop these emails: ${ORIGIN}/e/notices?t=tok`);
+    const cancelled = render("tr", "meeting", {
+      kind: "meeting_cancelled",
+      title: "Aylık",
+      payload: { starts_at: "2027-01-12T18:00:00Z" },
+    });
+    expect(cancelled.subject).toBe("Toplantı iptal edildi: Aylık");
+    expect(cancelled.text).toContain("Ayşe, “Aylık” toplantısını iptal etti (");
+    const declined = render("en", "request_decided", {
+      kind: "task_request_declined",
+      title: "Hall",
+      payload: { reason: "No budget" },
+    });
+    expect(declined.subject).toBe("Decision on your request: Hall");
+    expect(declined.text).toContain("Ayşe declined your task request “Hall”. Reason: No budget");
+    expect(declined.text).toContain(`Open in the hub: ${ORIGIN}/dashboard`);
+    const role = render("tr", "request_decided", {
+      kind: "role_changed",
+      title: "Medway",
+      payload: { role: "volunteer" },
+    });
+    expect(role.subject).toBe("Rolünüz değişti");
+    expect(role.text).toContain("Medway şubesindeki rolünüz artık Gönüllü.");
+    const core = render("en", "request_decided", {
+      kind: "core_team_changed",
+      title: "Medway",
+      payload: { core: true },
+    });
+    expect(core.text).toContain("You were added to the Core team of Medway.");
+    const photos = render("en", "request_decided", {
+      kind: "media_upload_approved",
+      title: "Iftar",
+      payload: { added: 1 },
+    });
+    expect(photos.text).toContain("Ayşe added 1 of your photos to “Iftar”");
+    // Kinds without a sentence here (summary-only ones) still refuse.
+    expect(() => render("en", "task_status", { kind: "task_status_changed" })).toThrow();
+  });
+
   it("notice refuses a missing notice", () => {
     expect(() => renderEmail("notice", noticeCtx({ notice: null }))).toThrow();
   });

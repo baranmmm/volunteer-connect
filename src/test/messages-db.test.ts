@@ -851,7 +851,8 @@ describe("notices", () => {
       expect(settings.types.find((x) => x.type === "message")).toMatchObject({
         enabled: false,
         push: false,
-        email_timing: "digest",
+        // A volunteer gets no daily summary, so no message email at all (20261229090000).
+        email_timing: "none",
       });
       await as(ids.v1);
       await start([ids.v2], "Hi");

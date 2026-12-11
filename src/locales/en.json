@@ -1787,6 +1787,7 @@
       "inAppAlways": "Notices always appear in the app (the bell) straight away.",
       "emailModes": {
         "all": "Important ones right away, the rest in a daily summary",
+        "allNow": "Everything about me, right away",
         "important": "Only important ones",
         "none": "No email",
         "custom": "Custom: chosen per notice in Advanced settings."
@@ -1796,7 +1797,8 @@
         "type": "Notice",
         "inapp": "App",
         "email": "Email",
-        "push": "Push"
+        "push": "Push",
+        "noEmail": "No email for this notice"
       },
       "cell": "{{label}} — {{channel}}",
       "short": {
