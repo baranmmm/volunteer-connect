@@ -124,7 +124,7 @@ test.describe("National Coordinators", () => {
     expect((await aal2.from("volunteer_applications").select("id")).data).toEqual([]);
   });
 
-  test("national events: NCs only; registrations are counts only for them; RD/BM cannot create them", async ({ freshUser, seed }) => {
+  test("national events: NCs only; NCs (with MFA) see their registrations; RD/BM cannot create them", async ({ freshUser, seed }) => {
     const nc = await freshUser({ role: "national_coordinator" });
     const volunteer = await freshUser();
     const payload = { title: "E2E Event national", scope: "national", status: "draft", category: "dialogue", audience: "members" };
@@ -135,9 +135,14 @@ test.describe("National Coordinators", () => {
     try {
       expect((await rpcAs(volunteer.email, "register_for_event", { p_event_id: event })).error).toBeNull();
       const aal2 = await clientAsAal2(nc.email, nc.totpSecret!);
-      expect((await aal2.rpc("get_event_registrations", { p_event_id: event })).error?.message).toBe("Registrant details are not available");
-      expect((await aal2.from("event_registrations").select("user_id").eq("event_id", event)).data).toEqual([]);
-      expect((await aal2.rpc("get_event_registration_summary", { p_event_id: event })).data).toMatchObject({ registered_count: 1, names_visible: false, names: [] });
+      // National events' organisers are the NCs (20261231090000): they see who registered, with an aal2 session only.
+      const list = await aal2.rpc("get_event_registrations", { p_event_id: event });
+      expect(list.error).toBeNull();
+      expect((list.data as { user_id: string }[]).map((r) => r.user_id)).toEqual([volunteer.id]);
+      expect((await aal2.from("event_registrations").select("user_id").eq("event_id", event)).data).toEqual([{ user_id: volunteer.id }]);
+      expect((await aal2.rpc("get_event_registration_summary", { p_event_id: event })).data).toMatchObject({ registered_count: 1 });
+      expect((await rpcAs(nc.email, "get_event_registrations", { p_event_id: event })).error).toBeTruthy();
+      expect((await rpcAs(seed.users.director.email, "get_event_registrations", { p_event_id: event })).error).toBeTruthy();
     } finally {
       await deleteEvents([event, String(created.data)]);
     }

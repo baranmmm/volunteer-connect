@@ -1,5 +1,6 @@
-// Attendee list on public events: members and confirmed guests together for the scope managers, check-in once the
-// event has started, CSV export. National Coordinators see counts only.
+// Attendee list on public events: members and confirmed guests together for the event's organisers (a branch event's
+// Branch Managers, National Coordinators for national events), check-in once the event has started, CSV export.
+// A Regional Director sees a branch event's counts only.
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { test, expect, runId } from "../../fixtures/roles";
@@ -52,20 +53,31 @@ test.describe("Attendee list", () => {
     expect(csv).toContain(`"E2E Guest ${runId}","guest","${email}","07700 900123","2","attended"`);
   });
 
-  test("a National Coordinator sees counts only, never the attendee table", async ({ freshUser, pageAs }) => {
+  test("a National Coordinator sees a national event's attendee list", async ({ freshUser, pageAs }) => {
     const nc = await freshUser({ role: "national_coordinator" });
     const id = await createNationalEventAdmin(nc.id, { title: `E2E Event ${runId} national attendees`, status: "published", startInMinutes: 3 * 24 * 60, audience: "public" });
     try {
-      await addConfirmedGuest(id, { name: `E2E Guest ${runId}`, email: guestEmail() });
+      const guest = await addConfirmedGuest(id, { name: `E2E Guest ${runId}`, email: guestEmail() });
       const page = await pageAs(nc);
       const detail = new EventPage(page);
       await detail.goto(id);
-      await expect(detail.registrationCount()).toBeVisible();
-      await expect(detail.editButton()).toBeVisible();
-      await expect(detail.attendees()).toHaveCount(0);
-      await expect(detail.managerRegistrations()).toHaveCount(0);
+      await expect(detail.attendeesTable()).toBeVisible();
+      await expect(detail.attendeeRow(guest.registrationId)).toHaveAttribute("data-kind", "guest");
     } finally {
       await deleteEvents([id]);
     }
+  });
+
+  test("a Regional Director sees a branch event's counts only, never the attendee table", async ({ freshUser, freshEvent, pageAs }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const director = await freshUser({ role: "regional_director" });
+    const event = await freshEvent(manager, { label: "attendees rd", status: "published", startInMinutes: 3 * 24 * 60, audience: "public" });
+    await addConfirmedGuest(event.id, { name: `E2E Guest ${runId}`, email: guestEmail() });
+    const detail = new EventPage(await pageAs(director));
+    await detail.goto(event.id);
+    await expect(detail.registrationCount()).toBeVisible();
+    await expect(detail.editButton()).toBeVisible();
+    await expect(detail.attendees()).toHaveCount(0);
+    await expect(detail.managerRegistrations()).toHaveCount(0);
   });
 });

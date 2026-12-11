@@ -238,10 +238,17 @@ export const getEvent = createServerFn({ method: "POST" })
       if (m.error) throw m.error;
       meetingId = m.data?.id ?? null;
     }
+    // Who sees registrations (20261231090000): a branch event's Branch Managers, a region event's Regional Directors,
+    // National Coordinators for national events. Other managers see counts only.
+    const organiser = deletion.canManage
+      ? await context.supabase.rpc("is_event_organiser", { _event: data.id })
+      : { data: false, error: null };
+    if (organiser.error) throw organiser.error;
     return {
       event: (await withMedia(context.supabase, [result.data], { sign: true }))[0] ?? null,
       meetingId,
       canManage: deletion.canManage,
+      organiser: organiser.data === true,
       deletion,
       branchName: branch.data?.name ?? null,
       regionName: region.data?.name ?? null,
