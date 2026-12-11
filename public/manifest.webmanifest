@@ -1,6 +1,6 @@
 {
-  "name": "Dialogue Society Volunteer Hub",
-  "short_name": "DS Volunteers",
+  "name": "Dialogue Society Platform",
+  "short_name": "DS Platform",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#0B3A52",

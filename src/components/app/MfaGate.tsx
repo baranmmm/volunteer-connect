@@ -95,7 +95,7 @@ export function MfaSetup({ onDone }: { onDone: () => void }) {
         if (f.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: f.id });
       const { data, error: e } = await supabase.auth.mfa.enroll({
         factorType: "totp",
-        friendlyName: `Volunteer Hub ${new Date().toISOString().slice(0, 10)}`,
+        friendlyName: `Dialogue Society Platform ${new Date().toISOString().slice(0, 10)}`,
       });
       if (e) throw e;
       setEnrolment({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });

@@ -4,7 +4,7 @@ import { ConversationView } from "@/components/messages/MessagesParts";
 
 export const Route = createFileRoute("/_app/messages_/$id")({
   ssr: false,
-  head: () => pageHead("Messages", "A conversation in the Volunteer Hub."),
+  head: () => pageHead("Messages", "A conversation in the Dialogue Society Platform."),
   component: ConversationPage,
 });
 

@@ -14,9 +14,9 @@ export const Route = createFileRoute("/reset-password")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Set a new password · Dialogue Society Volunteer Hub" },
+      { title: "Set a new password · Dialogue Society Platform" },
       { name: "description", content: "Choose a new password for your volunteer account." },
-      { property: "og:title", content: "Set a new password · Dialogue Society Volunteer Hub" },
+      { property: "og:title", content: "Set a new password · Dialogue Society Platform" },
       { property: "og:description", content: "Choose a new password for your volunteer account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

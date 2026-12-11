@@ -1,12 +1,12 @@
-# Privacy Notice: Dialogue Society Volunteer Hub
+# Privacy Notice: Dialogue Society Platform
 
 Version 1.8 · 3 December 2026
 
-This notice explains what personal information the Dialogue Society Volunteer Hub collects, why we use it, who can see it and what rights you have. You need to read it before creating an account.
+This notice explains what personal information the Dialogue Society Platform collects, why we use it, who can see it and what rights you have. You need to read it before creating an account.
 
 ## Who we are
 
-The Volunteer Hub is run by the Dialogue Society, a registered charity in England and Wales (charity number 1117039), 29 High Holborn, London WC1V 6AZ. The Dialogue Society is the data controller for the information in the Hub.
+The Dialogue Society Platform is run by the Dialogue Society, a registered charity in England and Wales (charity number 1117039), 29 High Holborn, London WC1V 6AZ. The Dialogue Society is the data controller for the information in the Platform.
 
 ## What we collect
 
@@ -19,7 +19,7 @@ The Volunteer Hub is run by the Dialogue Society, a registered charity in Englan
 | Event requests, including any leaflet or invitation you upload | When you ask us to add or organise an event |
 | Files you upload to events | When you add images or documents to an event |
 | Photos you add to your branch's Media area or send in a photo upload request (with the album or event you chose, your note and the manager's decision) | When you add photos or send such a request |
-| Photos taken at our events and activities, which may show you | When our organisers or volunteers share them in the Hub |
+| Photos taken at our events and activities, which may show you | When our organisers or volunteers share them in the Platform |
 | Your privacy notice confirmation and optional preferences | When you sign up or change them in your profile |
 | Branches you follow | When you sign up or change them in your profile |
 | Volunteer application (motivation, availability, skills, phone if given) | When you apply to become a volunteer |
@@ -31,19 +31,19 @@ The Volunteer Hub is run by the Dialogue Society, a registered charity in Englan
 | Push notifications (optional): if you turn them on, we store a technical address for each of your devices so we can send notifications to it. It is deleted when you turn push off, sign out on that device, or delete your account. | When you turn on push notifications on a device |
 | A record of important changes (for example role changes and deletions) | When those changes happen, for security and accountability |
 
-We do not collect special category data (such as health, religion or ethnicity) in the Hub. Please do not include it in free text fields.
+We do not collect special category data (such as health, religion or ethnicity) in the Platform. Please do not include it in free text fields.
 
 ## Why we use it
 
-We use your information to run our volunteering activities: organising events, managing registrations and waiting lists, coordinating branches and regions, and keeping the Hub secure. Our lawful basis is our legitimate interests in running our charity's volunteer programme. You can object at any time (see Your rights). If you follow a branch, we use this to show you its events.
+We use your information to run our volunteering activities: organising events, managing registrations and waiting lists, coordinating branches and regions, and keeping the Platform secure. Our lawful basis is our legitimate interests in running our charity's volunteer programme. You can object at any time (see Your rights). If you follow a branch, we use this to show you its events.
 
-We use tasks, meetings and notices to coordinate volunteering in your branch and region. We use Messages so members of a branch can talk to each other and so managers can answer questions sent through Contact us. Our lawful basis for this is also our legitimate interests. Message notifications show the sender's name but never the message text. If reminders are turned on for a task assigned to you, we remind you in the Hub and, unless you turn it off in your profile, by email.
+We use tasks, meetings and notices to coordinate volunteering in your branch and region. We use Messages so members of a branch can talk to each other and so managers can answer questions sent through Contact us. Our lawful basis for this is also our legitimate interests. Message notifications show the sender's name but never the message text. If reminders are turned on for a task assigned to you, we remind you in the Platform and, unless you turn it off in your profile, by email.
 
 One thing is optional and is only used with your consent, which you can withdraw at any time in your profile: sending you occasional updates by email.
 
 ## Photos at our events
 
-We take photos at Dialogue Society events and activities. These photos may be shared in the Media area of the Hub, which the signed-in members and followers of that branch can see (anyone with a Hub account who follows the branch), and on public event pages. We do this on the basis of our legitimate interests in recording and showing the work of our charity. Agreeing to be photographed is not a condition of joining.
+We take photos at Dialogue Society events and activities. These photos may be shared in the Media area of the Platform, which the signed-in members and followers of that branch can see (anyone with a Platform account who follows the branch), and on public event pages. We do this on the basis of our legitimate interests in recording and showing the work of our charity. Agreeing to be photographed is not a condition of joining.
 
 - If you do not want to be photographed, please tell the organiser at the event.
 - If you would like a photo of you to be removed, email medway@dialoguesociety.org and we will remove it.
@@ -57,23 +57,23 @@ We take photos at Dialogue Society events and activities. These photos may be sh
 | Regional Directors of your region | The same, for all branches in their region |
 | National Coordinators | Numbers only for volunteers and trustees; details of branch and regional managers |
 | Members of your branch | Branch tasks, including who they are assigned to and the notes on them |
-| Members, trustees and followers of your branch (anyone with a Hub account who follows it), its Branch Managers and the Regional Directors of your region | The photos in your branch's Media area. Photos you send in an upload request are seen only by you and the managers who review it, until they are approved. |
+| Members, trustees and followers of your branch (anyone with a Platform account who follows it), its Branch Managers and the Regional Directors of your region | The photos in your branch's Media area. Photos you send in an upload request are seen only by you and the managers who review it, until they are approved. |
 | Trustees of your branch | Your branch's activity: its events, branch tasks (including who they are assigned to and the notes on them), the branch's meetings with their agenda, decisions and files, and the names of the branch members shown there. Trustees can see this but cannot change it. |
 | The people invited to a meeting, its organiser and the managers of its branch or region | That meeting (also in the calendar), its invitees, agenda, decisions and files. Nobody else sees it. |
 | National Coordinators | National tasks and meetings only; they never see volunteers' names |
 | The people in a conversation | Its messages. Only the people in a conversation can read it: managers cannot read other members' messages. |
 | The managers who answer your branch's Contact us messages | The messages you send through Contact us and your email address |
 | The managers who review reports (your branch's Branch Managers; if needed, your Regional Director or the National Coordinators) | Only a message someone reported, with who sent it and the reporter's note. They cannot read the rest of the conversation. |
-| Nobody else in the Hub | Your email address and phone number |
+| Nobody else in the Platform | Your email address and phone number |
 
 Public events are also shown on our website without signing in. No information about members, attendees or event contacts is shown there, and online meeting links are only visible to signed-in members.
 
-We do not sell your information or share it for marketing. We use these service providers to run the Hub, under contracts that protect your data: Supabase (database, login and file storage, hosted in the EU), Lovable (hosting of the web app), GitHub (source code; it holds no member data) and our email service provider for account emails and task reminders.
+We do not sell your information or share it for marketing. We use these service providers to run the Platform, under contracts that protect your data: Supabase (database, login and file storage, hosted in the EU), Lovable (hosting of the web app), GitHub (source code; it holds no member data) and our email service provider for account emails and task reminders.
 
 ## How long we keep it
 
 - Your account stays active while you volunteer with us. If you stop volunteering, you can delete your account in your Profile, or ask us to.
-- Anything deleted in the Hub (events, requests, accounts) stays in the Recycle Bin for 30 days so it can be restored by mistake, then is permanently removed.
+- Anything deleted in the Platform (events, requests, accounts) stays in the Recycle Bin for 30 days so it can be restored by mistake, then is permanently removed.
 - Deleted tasks and meetings stay in the Recycle Bin for 30 days, then are removed with their notes and files.
 - Messages: a conversation with no new message for 24 months is deleted. A message you delete is removed straight away and shows as "Message deleted". Deleting a conversation hides it only for you; it is erased once everyone in it has deleted or left it. Contact us conversations follow the same 24-month rule, also when nobody has deleted them; Contact us messages deleted by a branch team stay in the Recycle Bin for 30 days.
 - A reported message is kept with the report for 24 months, even if it is later deleted from the conversation.
@@ -100,4 +100,4 @@ If you are unhappy with how we handle your information, you can complain to the 
 
 ## Changes to this notice
 
-If we change this notice in a way that affects you, the Hub will ask you to read and confirm the new version the next time you sign in. Each version is numbered and dated.
+If we change this notice in a way that affects you, the Platform will ask you to read and confirm the new version the next time you sign in. Each version is numbered and dated.

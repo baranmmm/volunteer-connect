@@ -7,10 +7,7 @@ import { PrivacyNotice } from "@/components/app/PrivacyNotice";
 export const Route = createFileRoute("/privacy")({
   ssr: false,
   head: () =>
-    pageHead(
-      "Privacy notice",
-      "How the Dialogue Society Volunteer Hub uses your personal information.",
-    ),
+    pageHead("Privacy notice", "How the Dialogue Society Platform uses your personal information."),
   component: PrivacyPage,
 });
 

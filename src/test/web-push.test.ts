@@ -358,7 +358,7 @@ describe("push text", () => {
     });
     expect(m).toEqual({
       title: "New task for you",
-      body: "Open the Volunteer Hub to see it.",
+      body: "Open DS Platform to see it.",
       url: "/tasks?task=1",
       tag: "n-n1",
       lang: "en",
@@ -379,10 +379,8 @@ describe("push text", () => {
         notificationId: "r",
         language,
       }).body;
-    expect(review(1)).toBe("1 request is waiting for you. Open the Volunteer Hub to review it.");
-    expect(review(3)).toBe(
-      "3 requests are waiting for you. Open the Volunteer Hub to review them.",
-    );
+    expect(review(1)).toBe("1 request is waiting for you. Open DS Platform to review it.");
+    expect(review(3)).toBe("3 requests are waiting for you. Open DS Platform to review them.");
     expect(review(3, "tr")).toContain("3 talep");
     expect(buildPushMessage({ kind: "something_new", notificationId: "x" }).title).toBe(
       "New notification",

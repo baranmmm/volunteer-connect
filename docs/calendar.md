@@ -1,6 +1,6 @@
 # Calendar and events
 
-How events, registrations and requests work in the Volunteer Hub. The rules are enforced in the database:
+How events, registrations and requests work in the Dialogue Society Platform. The rules are enforced in the database:
 RLS policies and SECURITY DEFINER RPCs. The interface only reflects them.
 
 ## Roles and permissions

@@ -1,5 +1,5 @@
 export function pageHead(title: string, description: string) {
-  const t = `${title} · Dialogue Society Volunteer Hub`;
+  const t = `${title} · Dialogue Society Platform`;
   return {
     meta: [
       { title: t },
