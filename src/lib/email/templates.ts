@@ -1,9 +1,17 @@
-// Email templates (server-rendered; not i18n keys). Event and guest emails are English only (Turkish comes in a later PR); member notice emails
-// (notice, task_reminder, daily_digest) follow the member's preferred language (English or Turkish). Pure: the sender passes every link and the clock.
+// Email templates (server-rendered; not i18n keys). Every email follows the recipient's language (English or Turkish):
+// members their preferred language, guests and subscribers the language they registered or subscribed in. Pure: the sender passes every link and the clock.
 // Each email has a branded HTML part (inline CSS, table layout, no remote images) and a plain-text part. All text that
 // comes from people (event titles, descriptions, names, places) is escaped in HTML.
 import { eventStart, eventWhen } from "@/lib/event-rules";
-import { eventPlace, googleCalendarUrl, mapUrl, registrationIcs, type IcsEvent } from "./ics";
+import {
+  eventPlace,
+  googleCalendarUrl,
+  LOCATION_TBA_TEXT,
+  mapUrl,
+  ONLINE_TEXT,
+  registrationIcs,
+  type IcsEvent,
+} from "./ics";
 import enLocale from "@/locales/en.json";
 import trLocale from "@/locales/tr.json";
 
@@ -55,7 +63,10 @@ export type RenderContext = {
   /** The sender address and name (ORGANIZER in calendar attachments). */
   from: { email: string; name?: string | null };
   payload?: Record<string, unknown>;
-  /** The member's preferred language (member notice emails only; English otherwise). */
+  /**
+   * The recipient's language: a member's preferred language, a guest's or subscriber's language when they registered
+   * or subscribed (read at send time; English when unknown).
+   */
   language?: "en" | "tr" | null;
   /** The notice of an immediate notice email (template 'notice'), read at send time. */
   notice?: EmailNotice | null;
@@ -84,6 +95,9 @@ export type RenderContext = {
   };
   now?: Date;
 };
+
+type Lang = "en" | "tr";
+const langOf = (ctx: RenderContext): Lang => (ctx.language === "tr" ? "tr" : "en");
 
 export type EmailAttachment = { name: string; contentType: string; content: string };
 export type RenderedEmail = {
@@ -116,15 +130,26 @@ function safeUrl(url: string): string {
 }
 
 /** "Event" when the title is empty; long titles are shortened for subject lines (no newlines). */
-function subjectTitle(title: string): string {
-  const t = title.replace(/\s+/g, " ").trim() || "Event";
+function subjectTitle(title: string, lang: Lang = "en"): string {
+  const t = title.replace(/\s+/g, " ").trim() || (lang === "tr" ? "Etkinlik" : "Event");
   return t.length > 120 ? `${t.slice(0, 117)}…` : t;
 }
 
-export function eventWhenText(event: EmailEvent): string {
-  const when = eventWhen(event, "en-GB");
-  if (!when) return "Date to be confirmed";
-  return when.allDay ? when.text : `${when.text} (UK time)`;
+export function eventWhenText(event: EmailEvent, lang: Lang = "en"): string {
+  const when = eventWhen(event, lang === "tr" ? "tr-TR" : "en-GB");
+  if (!when) return lang === "tr" ? "Tarih daha sonra bildirilecek" : "Date to be confirmed";
+  return when.allDay
+    ? when.text
+    : `${when.text} (${lang === "tr" ? "Birleşik Krallık saati" : "UK time"})`;
+}
+
+/** The place in the recipient's language ("To be announced" and "Online" translated; addresses as written). */
+function placeText(event: EmailEvent, lang: Lang): string {
+  const place = eventPlace(event);
+  if (lang !== "tr") return place;
+  if (place === LOCATION_TBA_TEXT) return "Duyurulacak";
+  if (place === ONLINE_TEXT) return "Çevrim içi";
+  return place;
 }
 
 function eventStarted(event: EmailEvent, now: Date): boolean {
@@ -157,7 +182,7 @@ export function absoluteAppLink(origin: string, link: unknown): string {
 type Block =
   | { kind: "p"; text: string }
   | { kind: "strong"; text: string }
-  | { kind: "event"; event: EmailEvent; places?: number | null }
+  | { kind: "event"; event: EmailEvent; places?: number | null; lang?: Lang }
   | { kind: "button"; label: string; url: string }
   | { kind: "link"; label: string; url: string }
   | { kind: "note"; text: string };
@@ -177,13 +202,19 @@ function htmlParagraphs(text: string): string {
   return escapeHtml(text).replace(/\r?\n/g, "<br>");
 }
 
-function eventCardHtml(event: EmailEvent, places?: number | null): string {
+const CARD = {
+  en: { when: "When", where: "Where", host: "Hosted by", places: "Places" },
+  tr: { when: "Ne zaman", where: "Nerede", host: "Düzenleyen", places: "Kişi sayısı" },
+} as const;
+
+function eventCardHtml(event: EmailEvent, places?: number | null, lang: Lang = "en"): string {
+  const L = CARD[lang];
   const row = (label: string, value: string) =>
     `<tr><td style="padding:4px 12px 4px 0;color:${MUTED};font-size:13px;vertical-align:top;white-space:nowrap;">${label}</td>` +
     `<td style="padding:4px 0;color:${SLATE};font-size:14px;vertical-align:top;">${htmlParagraphs(value)}</td></tr>`;
-  const rows = [row("When", eventWhenText(event)), row("Where", eventPlace(event))];
-  if (event.branch) rows.push(row("Hosted by", `Dialogue Society ${event.branch}`));
-  if (places && places > 1) rows.push(row("Places", String(places)));
+  const rows = [row(L.when, eventWhenText(event, lang)), row(L.where, placeText(event, lang))];
+  if (event.branch) rows.push(row(L.host, `Dialogue Society ${event.branch}`));
+  if (places && places > 1) rows.push(row(L.places, String(places)));
   return (
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-left:4px solid ${BLUE};background:#F7FBFD;">` +
     `<tr><td style="padding:14px 16px;">` +
@@ -193,10 +224,15 @@ function eventCardHtml(event: EmailEvent, places?: number | null): string {
   );
 }
 
-function eventCardText(event: EmailEvent, places?: number | null): string {
-  const lines = [event.title, `When: ${eventWhenText(event)}`, `Where: ${eventPlace(event)}`];
-  if (event.branch) lines.push(`Hosted by: Dialogue Society ${event.branch}`);
-  if (places && places > 1) lines.push(`Places: ${places}`);
+function eventCardText(event: EmailEvent, places?: number | null, lang: Lang = "en"): string {
+  const L = CARD[lang];
+  const lines = [
+    event.title,
+    `${L.when}: ${eventWhenText(event, lang)}`,
+    `${L.where}: ${placeText(event, lang)}`,
+  ];
+  if (event.branch) lines.push(`${L.host}: Dialogue Society ${event.branch}`);
+  if (places && places > 1) lines.push(`${L.places}: ${places}`);
   return lines.join("\n");
 }
 
@@ -209,7 +245,7 @@ function blockHtml(block: Block): string {
     case "note":
       return `<p style="margin:0 0 14px;font-size:13px;line-height:1.5;color:${MUTED};">${htmlParagraphs(block.text)}</p>`;
     case "event":
-      return eventCardHtml(block.event, block.places);
+      return eventCardHtml(block.event, block.places, block.lang);
     case "button":
       return (
         `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 18px;"><tr>` +
@@ -229,7 +265,7 @@ function blockText(block: Block): string {
     case "note":
       return block.text;
     case "event":
-      return eventCardText(block.event, block.places);
+      return eventCardText(block.event, block.places, block.lang);
     case "button":
     case "link":
       return `${block.label}: ${block.url}`;
@@ -295,15 +331,218 @@ function layoutText(layout: Layout): string {
 
 // ─── Templates ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-const GUEST_FOOTER =
-  "You are receiving this email because this address was used to register for a Dialogue Society event.";
-const MEMBER_FOOTER =
-  "You are receiving this email because you registered for this event in the Dialogue Society Platform.";
+// ─── Event, guest and subscriber emails: English or Turkish ──────────────────────────────────────────────────────
 
-function greeting(name?: string | null): string {
-  const first = name?.trim();
-  return first ? `Hello ${first},` : "Hello,";
-}
+/** The texts of the event, guest and subscriber emails per language (people's own text is never translated). */
+const EVENT_TEXT = {
+  en: {
+    hello: (name?: string | null) => (name?.trim() ? `Hello ${name.trim()},` : "Hello,"),
+    org: "Dialogue Society, London",
+    guestFooter:
+      "You are receiving this email because this address was used to register for a Dialogue Society event.",
+    memberFooter:
+      "You are receiving this email because you registered for this event in the Dialogue Society Platform.",
+    subscriberFooter:
+      "You are receiving this email because you subscribed to Dialogue Society event updates.",
+    websiteFooter:
+      "You are receiving this email because this address was entered on the Dialogue Society website.",
+    joinOnline: "Join online",
+    joinNote: "This joining link is for you. Please do not share it.",
+    viewGuest: "View the event page",
+    viewMember: "View the event in the Dialogue Society Platform",
+    cantMakeIt: "Can't make it? Please cancel so someone else can take your place.",
+    cancelMine: "Cancel my registration",
+    maps: "Open the address in Maps",
+    googleCalendar: "Add to Google Calendar",
+    confirm: {
+      subject: (t: string) => `Confirm your registration: ${t}`,
+      preheader: "One more step: confirm your email address to complete your registration.",
+      heading: "Confirm your registration",
+      intro:
+        "Thank you for registering. Please confirm your email address to complete your registration for:",
+      button: "Confirm your registration",
+      note: "This link is valid for 48 hours. Your place is not reserved until you confirm. If you did not register, you can ignore this email.",
+    },
+    registered: {
+      waitSubject: (t: string) => `You're on the waiting list: ${t}`,
+      waitHeading: "You're on the waiting list",
+      waitIntro: (n: number | null) =>
+        n != null
+          ? `The event is full at the moment. You are number ${n} on the waiting list. We will email you if a place becomes available.`
+          : "The event is full at the moment. You are on the waiting list, and we will email you if a place becomes available.",
+      promotedSubject: (t: string) => `A place is now available for you: ${t}`,
+      promotedHeading: "Good news: you have a place",
+      promotedIntro:
+        "A place became available, and you have moved from the waiting list to the attendee list.",
+      subject: (t: string) => `You're registered: ${t}`,
+      heading: "You're registered",
+      resentHeading: "Your registration details",
+      intro: "Your registration is confirmed. We look forward to seeing you.",
+      resentIntro:
+        "You are already registered for this event. Here are your registration details again.",
+      icsAdds: "The attached calendar invitation adds the event to your calendar.",
+      onlineLater: "You will receive the joining link when a place becomes available for you.",
+    },
+    update: {
+      announcedSubject: (t: string) => `Location announced: ${t}`,
+      subject: (t: string) => `Event update: ${t}`,
+      announcedIntro:
+        "The location of this event has now been announced. Here are the current details:",
+      intro: "The time or place of this event has changed. Here are the current details:",
+      announcedHeading: "The location is now announced",
+      heading: "The event details have changed",
+      stillWaiting:
+        "You are still on the waiting list. We will email you if a place becomes available.",
+      onlineGuest:
+        "Your joining link is on your registration page (the link below), and we will send it again in your reminder.",
+      onlineMember: "Your joining link is on the event page in the Dialogue Society Platform.",
+      icsUpdates: "The attached calendar invitation updates the entry in your calendar.",
+    },
+    reminder: {
+      todayIntro:
+        "This is a reminder that you are registered for this event, which takes place today.",
+      twoDaysIntro:
+        "This is a reminder that you are registered for this event, which takes place in two days.",
+      todaySubject: (t: string) => `Today: ${t}`,
+      subject: (t: string) => `Reminder: ${t}`,
+      todayHeading: "See you today",
+      heading: "See you soon",
+      ics: "The attached calendar invitation adds the event to your calendar (or keeps it up to date).",
+    },
+    cancelled: {
+      subject: (t: string) => `Registration cancelled: ${t}`,
+      heading: "Your registration is cancelled",
+      intro: "Your registration for this event has been cancelled. Thank you for letting us know.",
+      againGuest:
+        "Changed your mind? You are welcome to register again on the event page while registration is open.",
+      againMember:
+        "Changed your mind? You can register again on the event page in the Dialogue Society Platform while registration is open.",
+    },
+    eventCancelled: {
+      subject: (t: string) => `Event cancelled: ${t}`,
+      heading: "This event has been cancelled",
+      intro: "We are sorry to let you know that this event has been cancelled.",
+      note: "You don't need to do anything. We hope to see you at another event soon.",
+    },
+    subscriber: {
+      subject: "Confirm your subscription to Dialogue Society event updates",
+      heading: "Confirm your subscription",
+      intro:
+        "Please confirm that you would like to receive emails about upcoming Dialogue Society events.",
+      button: "Confirm my subscription",
+      note: "This link is valid for 7 days. If you did not ask for event updates, you can ignore this email and you will not hear from us.",
+    },
+    announcement: {
+      test: "This is a test of the announcement. Only you received it; no subscriber did.",
+      intro: "We would love to see you at our next event:",
+      button: "See details and register",
+      subject: (t: string) => `New event: ${t}`,
+      heading: "A new Dialogue Society event",
+      unsubscribe: "Unsubscribe",
+    },
+  },
+  tr: {
+    hello: (name?: string | null) => (name?.trim() ? `Merhaba ${name.trim()},` : "Merhaba,"),
+    org: "Dialogue Society, Londra",
+    guestFooter:
+      "Bu e-postayı, bu adres bir Dialogue Society etkinliğine kayıt için kullanıldığı için alıyorsunuz.",
+    memberFooter:
+      "Bu e-postayı, Dialogue Society Platformu'nda bu etkinliğe kayıt olduğunuz için alıyorsunuz.",
+    subscriberFooter:
+      "Bu e-postayı, Dialogue Society etkinlik duyurularına abone olduğunuz için alıyorsunuz.",
+    websiteFooter:
+      "Bu e-postayı, bu adres Dialogue Society web sitesine girildiği için alıyorsunuz.",
+    joinOnline: "Çevrim içi katıl",
+    joinNote: "Bu katılım bağlantısı size özeldir. Lütfen paylaşmayın.",
+    viewGuest: "Etkinlik sayfasını görüntüle",
+    viewMember: "Etkinliği Dialogue Society Platformu'nda görüntüle",
+    cantMakeIt:
+      "Gelemeyecek misiniz? Yerinizi bir başkası alabilsin diye lütfen kaydınızı iptal edin.",
+    cancelMine: "Kaydımı iptal et",
+    maps: "Adresi Haritalar'da aç",
+    googleCalendar: "Google Takvim'e ekle",
+    confirm: {
+      subject: (t: string) => `Kaydınızı onaylayın: ${t}`,
+      preheader: "Son bir adım: kaydınızı tamamlamak için e-posta adresinizi onaylayın.",
+      heading: "Kaydınızı onaylayın",
+      intro:
+        "Kaydınız için teşekkürler. Şu etkinliğe kaydınızı tamamlamak için lütfen e-posta adresinizi onaylayın:",
+      button: "Kaydımı onayla",
+      note: "Bu bağlantı 48 saat geçerlidir. Onaylayana kadar yeriniz ayrılmaz. Kayıt olmadıysanız bu e-postayı dikkate almayabilirsiniz.",
+    },
+    registered: {
+      waitSubject: (t: string) => `Bekleme listesindesiniz: ${t}`,
+      waitHeading: "Bekleme listesindesiniz",
+      waitIntro: (n: number | null) =>
+        n != null
+          ? `Etkinlik şu anda dolu. Bekleme listesinde ${n}. sıradasınız. Bir yer açılırsa size e-posta göndereceğiz.`
+          : "Etkinlik şu anda dolu. Bekleme listesindesiniz; bir yer açılırsa size e-posta göndereceğiz.",
+      promotedSubject: (t: string) => `Sizin için bir yer açıldı: ${t}`,
+      promotedHeading: "Müjde: artık bir yeriniz var",
+      promotedIntro: "Bir yer açıldı ve bekleme listesinden katılımcı listesine geçtiniz.",
+      subject: (t: string) => `Kaydınız tamam: ${t}`,
+      heading: "Kaydınız tamam",
+      resentHeading: "Kayıt bilgileriniz",
+      intro: "Kaydınız onaylandı. Sizi görmeyi dört gözle bekliyoruz.",
+      resentIntro: "Bu etkinliğe zaten kayıtlısınız. Kayıt bilgileriniz yeniden aşağıda.",
+      icsAdds: "Ekteki takvim daveti etkinliği takviminize ekler.",
+      onlineLater: "Sizin için bir yer açıldığında katılım bağlantısını alacaksınız.",
+    },
+    update: {
+      announcedSubject: (t: string) => `Yer duyuruldu: ${t}`,
+      subject: (t: string) => `Etkinlik güncellemesi: ${t}`,
+      announcedIntro: "Bu etkinliğin yeri artık belli oldu. Güncel bilgiler şöyle:",
+      intro: "Bu etkinliğin saati veya yeri değişti. Güncel bilgiler şöyle:",
+      announcedHeading: "Etkinliğin yeri duyuruldu",
+      heading: "Etkinlik bilgileri değişti",
+      stillWaiting: "Hâlâ bekleme listesindesiniz. Bir yer açılırsa size e-posta göndereceğiz.",
+      onlineGuest:
+        "Katılım bağlantınız kayıt sayfanızda (aşağıdaki bağlantı); hatırlatma e-postanızda da yeniden göndereceğiz.",
+      onlineMember: "Katılım bağlantınız Dialogue Society Platformu'ndaki etkinlik sayfasında.",
+      icsUpdates: "Ekteki takvim daveti takviminizdeki kaydı günceller.",
+    },
+    reminder: {
+      todayIntro: "Hatırlatma: kayıtlı olduğunuz bu etkinlik bugün.",
+      twoDaysIntro: "Hatırlatma: kayıtlı olduğunuz bu etkinlik iki gün sonra.",
+      todaySubject: (t: string) => `Bugün: ${t}`,
+      subject: (t: string) => `Hatırlatma: ${t}`,
+      todayHeading: "Bugün görüşmek üzere",
+      heading: "Yakında görüşmek üzere",
+      ics: "Ekteki takvim daveti etkinliği takviminize ekler (ya da güncel tutar).",
+    },
+    cancelled: {
+      subject: (t: string) => `Kayıt iptal edildi: ${t}`,
+      heading: "Kaydınız iptal edildi",
+      intro: "Bu etkinliğe kaydınız iptal edildi. Bize haber verdiğiniz için teşekkürler.",
+      againGuest:
+        "Fikrinizi mi değiştirdiniz? Kayıtlar açık olduğu sürece etkinlik sayfasından yeniden kayıt olabilirsiniz.",
+      againMember:
+        "Fikrinizi mi değiştirdiniz? Kayıtlar açık olduğu sürece Dialogue Society Platformu'ndaki etkinlik sayfasından yeniden kayıt olabilirsiniz.",
+    },
+    eventCancelled: {
+      subject: (t: string) => `Etkinlik iptal edildi: ${t}`,
+      heading: "Bu etkinlik iptal edildi",
+      intro: "Üzülerek bildiririz ki bu etkinlik iptal edildi.",
+      note: "Sizin bir şey yapmanıza gerek yok. Sizi yakında başka bir etkinlikte görmeyi umuyoruz.",
+    },
+    subscriber: {
+      subject: "Dialogue Society etkinlik duyurularına aboneliğinizi onaylayın",
+      heading: "Aboneliğinizi onaylayın",
+      intro:
+        "Yaklaşan Dialogue Society etkinlikleri hakkında e-posta almak istediğinizi lütfen onaylayın.",
+      button: "Aboneliğimi onayla",
+      note: "Bu bağlantı 7 gün geçerlidir. Etkinlik duyuruları istemediyseniz bu e-postayı dikkate almayabilirsiniz; size başka e-posta göndermeyeceğiz.",
+    },
+    announcement: {
+      test: "Bu, duyurunun bir denemesidir. Yalnızca siz aldınız; hiçbir abone almadı.",
+      intro: "Sizi bir sonraki etkinliğimizde görmekten mutluluk duyarız:",
+      button: "Ayrıntılar ve kayıt",
+      subject: (t: string) => `Yeni etkinlik: ${t}`,
+      heading: "Yeni bir Dialogue Society etkinliği",
+      unsubscribe: "Abonelikten çık",
+    },
+  },
+} as const;
 
 function requireEvent(ctx: RenderContext): EmailEvent {
   if (!ctx.event) throw new Error("Email context missing");
@@ -315,11 +554,12 @@ function requireRegistration(ctx: RenderContext): EmailRegistration {
 }
 
 /** The online joining link (only when the sender provided one for this person). */
-function joinBlocks(ctx: RenderContext): Block[] {
+function joinBlocks(ctx: RenderContext, lang: Lang): Block[] {
   if (!ctx.onlineUrl) return [];
+  const T = EVENT_TEXT[lang];
   return [
-    { kind: "button", label: "Join online", url: ctx.onlineUrl },
-    { kind: "note", text: "This joining link is for you. Please do not share it." },
+    { kind: "button", label: T.joinOnline, url: ctx.onlineUrl },
+    { kind: "note", text: T.joinNote },
   ];
 }
 
@@ -332,15 +572,14 @@ function manageBlocks(
   event: EmailEvent,
   registration: EmailRegistration,
   now: Date,
+  lang: Lang,
 ): Block[] {
-  const url = eventUrl(ctx.origin, event);
+  const T = EVENT_TEXT[lang];
   const blocks: Block[] = [
     {
       kind: "link",
-      label: registration.guest
-        ? "View the event page"
-        : "View the event in the Dialogue Society Platform",
-      url,
+      label: registration.guest ? T.viewGuest : T.viewMember,
+      url: eventUrl(ctx.origin, event),
     },
   ];
   const cancellable =
@@ -348,20 +587,21 @@ function manageBlocks(
     !eventStarted(event, now);
   if (cancellable && ctx.links?.cancel) {
     blocks.push(
-      { kind: "note", text: "Can't make it? Please cancel so someone else can take your place." },
-      { kind: "link", label: "Cancel my registration", url: ctx.links.cancel },
+      { kind: "note", text: T.cantMakeIt },
+      { kind: "link", label: T.cancelMine, url: ctx.links.cancel },
     );
   }
   return blocks;
 }
 
 /** Directions and "Add to calendar" links (reminders). */
-function planBlocks(ctx: RenderContext, event: EmailEvent): Block[] {
+function planBlocks(ctx: RenderContext, event: EmailEvent, lang: Lang): Block[] {
+  const T = EVENT_TEXT[lang];
   const blocks: Block[] = [];
   const map = mapUrl(event);
-  if (map) blocks.push({ kind: "link", label: "Open the address in Maps", url: map });
+  if (map) blocks.push({ kind: "link", label: T.maps, url: map });
   const calendar = googleCalendarUrl(event, eventUrl(ctx.origin, event));
-  if (calendar) blocks.push({ kind: "link", label: "Add to Google Calendar", url: calendar });
+  if (calendar) blocks.push({ kind: "link", label: T.googleCalendar, url: calendar });
   return blocks;
 }
 
@@ -392,8 +632,9 @@ function ics(
   ];
 }
 
-function footerFor(registration: EmailRegistration): string[] {
-  return [registration.guest ? GUEST_FOOTER : MEMBER_FOOTER, "Dialogue Society, London"];
+function footerFor(registration: EmailRegistration, lang: Lang): string[] {
+  const T = EVENT_TEXT[lang];
+  return [registration.guest ? T.guestFooter : T.memberFooter, T.org];
 }
 
 function build(
@@ -414,75 +655,61 @@ function guestConfirm(ctx: RenderContext): RenderedEmail {
   const event = requireEvent(ctx);
   const registration = requireRegistration(ctx);
   if (!ctx.links?.guestConfirm) throw new Error("Email context missing");
-  const title = subjectTitle(event.title);
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
   return build({
-    subject: `Confirm your registration: ${title}`,
-    preheader: "One more step: confirm your email address to complete your registration.",
-    heading: "Confirm your registration",
+    lang,
+    subject: T.confirm.subject(subjectTitle(event.title, lang)),
+    preheader: T.confirm.preheader,
+    heading: T.confirm.heading,
     blocks: [
-      { kind: "p", text: greeting(ctx.toName) },
-      {
-        kind: "p",
-        text: "Thank you for registering. Please confirm your email address to complete your registration for:",
-      },
-      { kind: "event", event, places: registration.places },
-      { kind: "button", label: "Confirm your registration", url: ctx.links.guestConfirm },
-      {
-        kind: "note",
-        text: "This link is valid for 48 hours. Your place is not reserved until you confirm. If you did not register, you can ignore this email.",
-      },
+      { kind: "p", text: T.hello(ctx.toName) },
+      { kind: "p", text: T.confirm.intro },
+      { kind: "event", event, places: registration.places, lang },
+      { kind: "button", label: T.confirm.button, url: ctx.links.guestConfirm },
+      { kind: "note", text: T.confirm.note },
     ],
-    footer: [GUEST_FOOTER, "Dialogue Society, London"],
+    footer: [T.guestFooter, T.org],
   });
 }
 
 function registrationConfirmed(ctx: RenderContext, now: Date): RenderedEmail {
   const event = requireEvent(ctx);
   const registration = requireRegistration(ctx);
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const R = T.registered;
   const payload = ctx.payload ?? {};
-  const title = subjectTitle(event.title);
+  const title = subjectTitle(event.title, lang);
   const waitlisted = registration.status === "waitlisted";
   const promoted = payload["promoted"] === true && !waitlisted;
   const resent = payload["resent"] === true;
   let subject: string, heading: string, intro: string;
   if (waitlisted) {
-    subject = `You're on the waiting list: ${title}`;
-    heading = "You're on the waiting list";
-    intro =
-      registration.waitlist_position != null
-        ? `The event is full at the moment. You are number ${registration.waitlist_position} on the waiting list. We will email you if a place becomes available.`
-        : "The event is full at the moment. You are on the waiting list, and we will email you if a place becomes available.";
+    subject = R.waitSubject(title);
+    heading = R.waitHeading;
+    intro = R.waitIntro(registration.waitlist_position);
   } else if (promoted) {
-    subject = `A place is now available for you: ${title}`;
-    heading = "Good news: you have a place";
-    intro =
-      "A place became available, and you have moved from the waiting list to the attendee list.";
+    subject = R.promotedSubject(title);
+    heading = R.promotedHeading;
+    intro = R.promotedIntro;
   } else {
-    subject = `You're registered: ${title}`;
-    heading = resent ? "Your registration details" : "You're registered";
-    intro = resent
-      ? "You are already registered for this event. Here are your registration details again."
-      : "Your registration is confirmed. We look forward to seeing you.";
+    subject = R.subject(title);
+    heading = resent ? R.resentHeading : R.heading;
+    intro = resent ? R.resentIntro : R.intro;
   }
   const blocks: Block[] = [
-    { kind: "p", text: greeting(ctx.toName) },
+    { kind: "p", text: T.hello(ctx.toName) },
     { kind: "p", text: intro },
-    { kind: "event", event, places: registration.places },
+    { kind: "event", event, places: registration.places, lang },
   ];
   if (!waitlisted) {
-    blocks.push(...joinBlocks(ctx));
-    blocks.push({
-      kind: "note",
-      text: "The attached calendar invitation adds the event to your calendar.",
-    });
-  } else if (event.location_type === "online")
-    blocks.push({
-      kind: "note",
-      text: "You will receive the joining link when a place becomes available for you.",
-    });
-  blocks.push(...manageBlocks(ctx, event, registration, now));
+    blocks.push(...joinBlocks(ctx, lang));
+    blocks.push({ kind: "note", text: R.icsAdds });
+  } else if (event.location_type === "online") blocks.push({ kind: "note", text: R.onlineLater });
+  blocks.push(...manageBlocks(ctx, event, registration, now, lang));
   return build(
-    { subject, preheader: intro, heading, blocks, footer: footerFor(registration) },
+    { lang, subject, preheader: intro, heading, blocks, footer: footerFor(registration, lang) },
     waitlisted ? [] : ics(ctx, event, registration, "REQUEST", event.ics_sequence),
   );
 }
@@ -490,44 +717,36 @@ function registrationConfirmed(ctx: RenderContext, now: Date): RenderedEmail {
 function eventUpdate(ctx: RenderContext, now: Date): RenderedEmail {
   const event = requireEvent(ctx);
   const registration = requireRegistration(ctx);
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const U = T.update;
   const announced = ctx.payload?.["location_announced"] === true && !event.location_tba;
-  const title = subjectTitle(event.title);
-  const subject = announced ? `Location announced: ${title}` : `Event update: ${title}`;
-  const intro = announced
-    ? "The location of this event has now been announced. Here are the current details:"
-    : "The time or place of this event has changed. Here are the current details:";
+  const title = subjectTitle(event.title, lang);
+  const intro = announced ? U.announcedIntro : U.intro;
   const waitlisted = registration.status === "waitlisted";
   const blocks: Block[] = [
-    { kind: "p", text: greeting(ctx.toName) },
+    { kind: "p", text: T.hello(ctx.toName) },
     { kind: "p", text: intro },
-    { kind: "event", event, places: registration.places },
+    { kind: "event", event, places: registration.places, lang },
   ];
-  if (waitlisted)
-    blocks.push({
-      kind: "note",
-      text: "You are still on the waiting list. We will email you if a place becomes available.",
-    });
+  if (waitlisted) blocks.push({ kind: "note", text: U.stillWaiting });
   else {
     if (event.location_type === "online")
       blocks.push({
         kind: "note",
-        text: registration.guest
-          ? "Your joining link is on your registration page (the link below), and we will send it again in your reminder."
-          : "Your joining link is on the event page in the Dialogue Society Platform.",
+        text: registration.guest ? U.onlineGuest : U.onlineMember,
       });
-    blocks.push({
-      kind: "note",
-      text: "The attached calendar invitation updates the entry in your calendar.",
-    });
+    blocks.push({ kind: "note", text: U.icsUpdates });
   }
-  blocks.push(...manageBlocks(ctx, event, registration, now));
+  blocks.push(...manageBlocks(ctx, event, registration, now, lang));
   return build(
     {
-      subject,
+      lang,
+      subject: announced ? U.announcedSubject(title) : U.subject(title),
       preheader: intro,
-      heading: announced ? "The location is now announced" : "The event details have changed",
+      heading: announced ? U.announcedHeading : U.heading,
       blocks,
-      footer: footerFor(registration),
+      footer: footerFor(registration, lang),
     },
     waitlisted ? [] : ics(ctx, event, registration, "REQUEST", event.ics_sequence),
   );
@@ -536,29 +755,28 @@ function eventUpdate(ctx: RenderContext, now: Date): RenderedEmail {
 function eventReminder(ctx: RenderContext, now: Date): RenderedEmail {
   const event = requireEvent(ctx);
   const registration = requireRegistration(ctx);
-  const title = subjectTitle(event.title);
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const M = T.reminder;
+  const title = subjectTitle(event.title, lang);
   const today = ctx.payload?.["when"] === "today";
-  const intro = today
-    ? "This is a reminder that you are registered for this event, which takes place today."
-    : "This is a reminder that you are registered for this event, which takes place in two days.";
+  const intro = today ? M.todayIntro : M.twoDaysIntro;
   return build(
     {
-      subject: today ? `Today: ${title}` : `Reminder: ${title}`,
+      lang,
+      subject: today ? M.todaySubject(title) : M.subject(title),
       preheader: intro,
-      heading: today ? "See you today" : "See you soon",
+      heading: today ? M.todayHeading : M.heading,
       blocks: [
-        { kind: "p", text: greeting(ctx.toName) },
+        { kind: "p", text: T.hello(ctx.toName) },
         { kind: "p", text: intro },
-        { kind: "event", event, places: registration.places },
-        ...joinBlocks(ctx),
-        ...planBlocks(ctx, event),
-        {
-          kind: "note",
-          text: "The attached calendar invitation adds the event to your calendar (or keeps it up to date).",
-        },
-        ...manageBlocks(ctx, event, registration, now),
+        { kind: "event", event, places: registration.places, lang },
+        ...joinBlocks(ctx, lang),
+        ...planBlocks(ctx, event, lang),
+        { kind: "note", text: M.ics },
+        ...manageBlocks(ctx, event, registration, now, lang),
       ],
-      footer: footerFor(registration),
+      footer: footerFor(registration, lang),
     },
     ics(ctx, event, registration, "REQUEST", event.ics_sequence),
   );
@@ -567,33 +785,27 @@ function eventReminder(ctx: RenderContext, now: Date): RenderedEmail {
 function registrationCancelled(ctx: RenderContext): RenderedEmail {
   const event = requireEvent(ctx);
   const registration = requireRegistration(ctx);
-  const title = subjectTitle(event.title);
-  const intro =
-    "Your registration for this event has been cancelled. Thank you for letting us know.";
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const C = T.cancelled;
   return build(
     {
-      subject: `Registration cancelled: ${title}`,
-      preheader: intro,
-      heading: "Your registration is cancelled",
+      lang,
+      subject: C.subject(subjectTitle(event.title, lang)),
+      preheader: C.intro,
+      heading: C.heading,
       blocks: [
-        { kind: "p", text: greeting(ctx.toName) },
-        { kind: "p", text: intro },
-        { kind: "event", event },
-        {
-          kind: "note",
-          text: registration.guest
-            ? "Changed your mind? You are welcome to register again on the event page while registration is open."
-            : "Changed your mind? You can register again on the event page in the Dialogue Society Platform while registration is open.",
-        },
+        { kind: "p", text: T.hello(ctx.toName) },
+        { kind: "p", text: C.intro },
+        { kind: "event", event, lang },
+        { kind: "note", text: registration.guest ? C.againGuest : C.againMember },
         {
           kind: "link",
-          label: registration.guest
-            ? "View the event page"
-            : "View the event in the Dialogue Society Platform",
+          label: registration.guest ? T.viewGuest : T.viewMember,
           url: eventUrl(ctx.origin, event),
         },
       ],
-      footer: footerFor(registration),
+      footer: footerFor(registration, lang),
     },
     // The attendee's own cancellation: the database already raised this registration's offset, so the SEQUENCE
     // (event counter + offset) is above every invitation the person received.
@@ -604,23 +816,22 @@ function registrationCancelled(ctx: RenderContext): RenderedEmail {
 function eventCancelled(ctx: RenderContext): RenderedEmail {
   const event = requireEvent(ctx);
   const registration = requireRegistration(ctx);
-  const title = subjectTitle(event.title);
-  const intro = "We are sorry to let you know that this event has been cancelled.";
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const C = T.eventCancelled;
   return build(
     {
-      subject: `Event cancelled: ${title}`,
-      preheader: intro,
-      heading: "This event has been cancelled",
+      lang,
+      subject: C.subject(subjectTitle(event.title, lang)),
+      preheader: C.intro,
+      heading: C.heading,
       blocks: [
-        { kind: "p", text: greeting(ctx.toName) },
-        { kind: "p", text: intro },
-        { kind: "event", event },
-        {
-          kind: "note",
-          text: "You don't need to do anything. We hope to see you at another event soon.",
-        },
+        { kind: "p", text: T.hello(ctx.toName) },
+        { kind: "p", text: C.intro },
+        { kind: "event", event, lang },
+        { kind: "note", text: C.note },
       ],
-      footer: footerFor(registration),
+      footer: footerFor(registration, lang),
     },
     // Only registered attendees received an invitation; the database already bumped the SEQUENCE.
     registration.status === "waitlisted"
@@ -631,25 +842,21 @@ function eventCancelled(ctx: RenderContext): RenderedEmail {
 
 function subscriberConfirm(ctx: RenderContext): RenderedEmail {
   if (!ctx.links?.subscriberConfirm) throw new Error("Email context missing");
-  const intro =
-    "Please confirm that you would like to receive emails about upcoming Dialogue Society events.";
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const S = T.subscriber;
   return build({
-    subject: "Confirm your subscription to Dialogue Society event updates",
-    preheader: intro,
-    heading: "Confirm your subscription",
+    lang,
+    subject: S.subject,
+    preheader: S.intro,
+    heading: S.heading,
     blocks: [
-      { kind: "p", text: greeting(ctx.toName) },
-      { kind: "p", text: intro },
-      { kind: "button", label: "Confirm my subscription", url: ctx.links.subscriberConfirm },
-      {
-        kind: "note",
-        text: "This link is valid for 7 days. If you did not ask for event updates, you can ignore this email and you will not hear from us.",
-      },
+      { kind: "p", text: T.hello(ctx.toName) },
+      { kind: "p", text: S.intro },
+      { kind: "button", label: S.button, url: ctx.links.subscriberConfirm },
+      { kind: "note", text: S.note },
     ],
-    footer: [
-      "You are receiving this email because this address was entered on the Dialogue Society website.",
-      "Dialogue Society, London",
-    ],
+    footer: [T.websiteFooter, T.org],
   });
 }
 
@@ -660,43 +867,32 @@ function subscriberConfirm(ctx: RenderContext): RenderedEmail {
 function eventAnnouncement(ctx: RenderContext, test = false): RenderedEmail {
   const event = requireEvent(ctx);
   if (!ctx.links?.unsubscribe) throw new Error("Email context missing");
-  const title = subjectTitle(event.title);
-  const mark = test ? "[Test] " : "";
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const A = T.announcement;
+  const mark = test ? (lang === "tr" ? "[Deneme] " : "[Test] ") : "";
   const description = event.description.trim();
   const blocks: Block[] = [
-    ...(test
-      ? [
-          {
-            kind: "note",
-            text: "This is a test of the announcement. Only you received it; no subscriber did.",
-          } as Block,
-        ]
-      : []),
-    { kind: "p", text: greeting(ctx.toName) },
-    { kind: "p", text: "We would love to see you at our next event:" },
-    { kind: "event", event },
+    ...(test ? [{ kind: "note", text: A.test } as Block] : []),
+    { kind: "p", text: T.hello(ctx.toName) },
+    { kind: "p", text: A.intro },
+    { kind: "event", event, lang },
   ];
   if (description)
     blocks.push({
       kind: "p",
       text: description.length > 600 ? `${description.slice(0, 597)}…` : description,
     });
-  blocks.push({
-    kind: "button",
-    label: "See details and register",
-    url: eventUrl(ctx.origin, event),
-  });
+  blocks.push({ kind: "button", label: A.button, url: eventUrl(ctx.origin, event) });
   return build(
     {
-      subject: `${mark}New event: ${title}`,
-      preheader: `${eventWhenText(event)} · ${eventPlace(event)}`,
-      heading: `${mark}A new Dialogue Society event`,
+      lang,
+      subject: `${mark}${A.subject(subjectTitle(event.title, lang))}`,
+      preheader: `${eventWhenText(event, lang)} · ${placeText(event, lang)}`,
+      heading: `${mark}${A.heading}`,
       blocks,
-      footer: [
-        "You are receiving this email because you subscribed to Dialogue Society event updates.",
-        "Dialogue Society, London",
-      ],
-      footerLinks: [{ label: "Unsubscribe", url: ctx.links.unsubscribe }],
+      footer: [T.subscriberFooter, T.org],
+      footerLinks: [{ label: A.unsubscribe, url: ctx.links.unsubscribe }],
     },
     [],
     { url: ctx.links.unsubscribe, oneClick: ctx.links.unsubscribeOneClick },
@@ -706,9 +902,6 @@ function eventAnnouncement(ctx: RenderContext, test = false): RenderedEmail {
 // ─── Member notice emails (notice, task_reminder, daily_digest): English or Turkish ──────────────────────────────
 // Every one names its notice type and carries a signed "stop these emails" link for that type (one per type in the
 // daily summary) and a link to Profile > Notifications.
-
-type Lang = "en" | "tr";
-const langOf = (ctx: RenderContext): Lang => (ctx.language === "tr" ? "tr" : "en");
 
 /** The notice type's name as in Profile > Notifications (the app's own translations). */
 export function noticeTypeLabel(type: string, lang: Lang): string {
@@ -721,7 +914,7 @@ export function noticeTypeLabel(type: string, lang: Lang): string {
 
 const MEMBER_TEXT = {
   en: {
-    hello: (name?: string | null) => greeting(name),
+    hello: (name?: string | null) => EVENT_TEXT.en.hello(name),
     why: (label: string) =>
       `You are receiving this email because emails for “${label}” are on in your Dialogue Society Platform notification settings.`,
     stop: "Stop these emails",

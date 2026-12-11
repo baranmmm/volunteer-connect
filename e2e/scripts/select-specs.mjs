@@ -43,8 +43,8 @@ export const AREAS = {
   meetings: ["api/meetings", "ui/meetings", "ui/followers", "ui/notifications"],
   push: ["ui/push-notifications", "ui/notifications"],
   messages: ["ui/messages", "ui/contact", "ui/notifications"],
-  public: ["ui/landing", "ui/guest-registration", "ui/event-reminders", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list"],
-  mailing: ["ui/mailing-list", "ui/subscribers", "ui/guest-registration", "ui/privacy"],
+  public: ["ui/landing", "ui/guest-registration", "ui/event-reminders", "ui/email-language", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list"],
+  mailing: ["ui/mailing-list", "ui/email-language", "ui/subscribers", "ui/guest-registration", "ui/privacy"],
 };
 
 /** src/ path patterns → areas. Checked in order; the first match wins. */

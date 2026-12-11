@@ -108,6 +108,62 @@ async function announcementEvent(admin: Admin, id: string): Promise<EmailEvent |
   return toEmailEvent(event as unknown as Record<string, unknown>, branch, null);
 }
 
+type Language = "en" | "tr";
+const asLanguage = (value: unknown): Language | null =>
+  value === "tr" ? "tr" : value === "en" ? "en" : null;
+
+/** A member's preferred language (English when unknown). */
+async function memberLanguage(admin: Admin, userId: string | null): Promise<Language> {
+  if (!userId) return "en";
+  const { data } = await admin
+    .from("profiles")
+    .select("preferred_language")
+    .eq("id", userId)
+    .maybeSingle();
+  return asLanguage(data?.preferred_language) ?? "en";
+}
+
+/** A guest's language: the one they registered in (English for older registrations). */
+async function guestLanguage(admin: Admin, registrationId: string): Promise<Language> {
+  const { data } = await admin
+    .from("event_guests")
+    .select("language")
+    .eq("registration_id", registrationId)
+    .maybeSingle();
+  return asLanguage(data?.language) ?? "en";
+}
+
+/**
+ * A subscriber's language: the one they subscribed in; else a member's with the same address; else their latest
+ * guest registration's; else English.
+ */
+async function subscriberLanguage(admin: Admin, subscriberId: string): Promise<Language> {
+  const { data } = await admin
+    .from("subscribers")
+    .select("language, email")
+    .eq("id", subscriberId)
+    .maybeSingle();
+  const own = asLanguage(data?.language);
+  if (own || !data?.email) return own ?? "en";
+  const member = await admin
+    .from("profiles")
+    .select("preferred_language")
+    .eq("email", data.email)
+    .is("deleted_at", null)
+    .maybeSingle();
+  const fromMember = asLanguage(member.data?.preferred_language);
+  if (fromMember) return fromMember;
+  const guest = await admin
+    .from("event_guests")
+    .select("language")
+    .eq("email", data.email)
+    .not("language", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return asLanguage(guest.data?.language) ?? "en";
+}
+
 async function prepare(
   admin: Admin,
   row: ClaimedRow,
@@ -156,10 +212,14 @@ async function prepare(
       /^https:\/\//.test(ev["online_url"])
         ? (ev["online_url"] as string)
         : null;
+    const language = registration.guest
+      ? await guestLanguage(admin, registration.id)
+      : await memberLanguage(admin, row.user_id);
     return {
       ok: true,
       ctx: {
         ...base,
+        language,
         registration,
         onlineUrl,
         // Per-attendee SEQUENCE: the event's counter plus this registration's cancel/re-register offset.
@@ -180,14 +240,20 @@ async function prepare(
     if (!event) return { ok: false, skip: "event_closed" };
     return {
       ok: true,
-      ctx: { ...base, event, links: { unsubscribe: `${origin}/profile` } },
+      ctx: {
+        ...base,
+        language: await memberLanguage(admin, row.user_id),
+        event,
+        links: { unsubscribe: `${origin}/profile` },
+      },
     };
   }
   if (row.subscriber_id) {
     const links: RenderContext["links"] = {};
+    const language = await subscriberLanguage(admin, row.subscriber_id);
     if (row.template === "subscriber_confirm") {
       links.subscriberConfirm = await emailLink("subscriber-confirm", row.subscriber_id, origin);
-      return { ok: true, ctx: { ...base, links } };
+      return { ok: true, ctx: { ...base, language, links } };
     }
     if (row.template !== "event_announcement" || !row.event_id)
       return { ok: false, skip: "unknown_template" };
@@ -202,6 +268,7 @@ async function prepare(
       ok: true,
       ctx: {
         ...base,
+        language,
         event,
         links,
       },

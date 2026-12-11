@@ -35,7 +35,7 @@ export function SubscribeForm({
   branches?: Branch[];
   compact?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const uid = useId();
   const hydrated = useHydrated();
   const config = usePublicFormConfig();
@@ -104,6 +104,7 @@ export function SubscribeForm({
           ...(name.trim() ? { name: name.trim() } : {}),
           branchId,
           source,
+          language: i18n.language?.startsWith("tr") ? "tr" : "en",
           honeypot,
           startedAt: config.data.formStamp,
           ...(token ? { turnstileToken: token } : {}),

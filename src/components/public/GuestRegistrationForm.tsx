@@ -31,7 +31,7 @@ type FieldErrors = Partial<Record<"name" | "email", string>>;
  */
 export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
   const hydrated = useHydrated();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const uid = useId();
   const config = usePublicFormConfig();
   const submit = useServerFn(registerGuest);
@@ -140,6 +140,7 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
           keepInformed,
           ...(national && keepInformed && keepBranch ? { keepInformedBranchId: keepBranch } : {}),
           ...(questions.length ? { answers: answersPayload(questions, answers) } : {}),
+          language: i18n.language?.startsWith("tr") ? "tr" : "en",
           honeypot,
           startedAt: config.data.formStamp,
           ...(token ? { turnstileToken: token } : {}),
