@@ -18,13 +18,15 @@ import {
   type ManagerRegistration,
   type RegistrationStatus,
 } from "@/lib/registrations";
-import { eventStart, londonToIso, type HubEvent } from "@/lib/event-rules";
+import { eventStart, eventTimeState, londonToIso, type HubEvent } from "@/lib/event-rules";
 import { formatDate, translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { getEventQuestions } from "@/lib/event-questions.functions";
+import { AnswersDialog, MyAnswers } from "./MemberRegistrationQuestions";
 
 const summaryKey = (id: string) => ["registration-summary", id];
 const listKey = (id: string) => ["registrations", id];
@@ -53,9 +55,18 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
     staleTime: 30000,
   });
   const invalidate = useInvalidate(event.id);
+  const questionsFn = useServerFn(getEventQuestions);
+  // The event's registration questions: registering then opens them in a dialog.
+  const questions = useQuery({
+    queryKey: ["event-questions-form", event.id],
+    queryFn: () => questionsFn({ data: { eventId: event.id } }),
+    enabled: event.status === "published",
+    staleTime: 60000,
+  });
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [showName, setShowName] = useState<boolean | null>(null);
+    [showName, setShowName] = useState<boolean | null>(null),
+    [answering, setAnswering] = useState<"register" | "waitlist" | null>(null);
   if (event.status === "draft") return null;
   if (summary.isLoading)
     return (
@@ -78,6 +89,8 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
   const nameChoice = showName ?? s.my_show_name;
   // A cancelled event keeps only the count and the cancellation message.
   const cancelledEvent = event.status === "cancelled";
+  const timing = eventTimeState(event, now);
+  const started = timing.past || timing.happeningNow;
   async function run(fn: () => Promise<unknown>, success: string) {
     setBusy(true);
     setError("");
@@ -90,6 +103,17 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
     } finally {
       setBusy(false);
     }
+  }
+  const asked = questions.data ?? [];
+  /** Register or join the waitlist: straight away, or after the questions when the event asks any. */
+  function startRegistration(kind: "register" | "waitlist") {
+    if (questions.isLoading) return;
+    if (asked.length) setAnswering(kind);
+    else
+      void run(
+        () => register({ data: { eventId: event.id } }),
+        t(kind === "register" ? "registrations.registered" : "registrations.waitlisted"),
+      );
   }
   async function toggleName(next: boolean) {
     setShowName(next);
@@ -155,12 +179,7 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
               data-testid="event-register-button"
               className="h-11"
               disabled={busy}
-              onClick={() =>
-                void run(
-                  () => register({ data: { eventId: event.id } }),
-                  t("registrations.registered"),
-                )
-              }
+              onClick={() => startRegistration("register")}
             >
               {t("registrations.register")}
             </Button>
@@ -171,12 +190,7 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
               variant="secondary"
               className="h-11"
               disabled={busy}
-              onClick={() =>
-                void run(
-                  () => register({ data: { eventId: event.id } }),
-                  t("registrations.waitlisted"),
-                )
-              }
+              onClick={() => startRegistration("waitlist")}
             >
               {t("registrations.joinWaitlist")}
             </Button>
@@ -221,6 +235,32 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
+      )}
+      {active && !cancelledEvent && asked.length > 0 && (
+        <MyAnswers eventId={event.id} started={started} />
+      )}
+      {answering && (
+        <AnswersDialog
+          open
+          onClose={() => setAnswering(null)}
+          title={t(
+            answering === "register"
+              ? "eventQuestions.registerTitle"
+              : "eventQuestions.waitlistTitle",
+          )}
+          questions={asked}
+          initial={{}}
+          submitLabel={t(
+            answering === "register" ? "registrations.register" : "registrations.joinWaitlist",
+          )}
+          onSubmit={async (answers) => {
+            await register({ data: { eventId: event.id, answers } });
+            await invalidate();
+            toast.success(
+              t(answering === "register" ? "registrations.registered" : "registrations.waitlisted"),
+            );
+          }}
+        />
       )}
       {!cancelledEvent && s.names_visible && s.names.length > 0 && (
         <div className="space-y-2">

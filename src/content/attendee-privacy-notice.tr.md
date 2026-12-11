@@ -1,6 +1,6 @@
 # Etkinlik katılımcıları gizlilik bildirimi
 
-Sürüm 1.0 · 24 Kasım 2026
+Sürüm 1.1 · 11 Aralık 2026
 
 Bu bildirim, herkese açık etkinliklerimizden birine hesap açmadan kaydolduğunuzda veya etkinliklerimizle ilgili e-posta almak için kaydolduğunuzda ("Etkinlik duyurularını al") Dialogue Society'nin kişisel bilgilerinizi nasıl kullandığını açıklar. Gönüllü Merkezi hesabınız varsa, hesabınız ve oturum açıkken kaydolduğunuz etkinlikler ana gizlilik bildirimimizin kapsamındadır. Bu metin İngilizce bildirimin çevirisidir; aralarında bir fark olursa İngilizce sürüm geçerlidir.
 
@@ -15,17 +15,18 @@ Dialogue Society, İngiltere ve Galler'de kayıtlı bir hayır kurumudur (kurum 
 | Adınız ve e-posta adresiniz | Bir etkinliğe misafir olarak kaydolduğunuzda |
 | Telefon numaranız (isteğe bağlı) | Kayıt sırasında verirseniz |
 | Ayırdığınız yer sayısı | Kaydolduğunuzda |
+| Etkinlik soru sorduysa, etkinliğin sorularına verdiğiniz yanıtlar (örneğin beslenme ihtiyaçları) | Kaydolduğunuzda veya yanıtlarınızı değiştirdiğinizde |
 | Kayıt durumunuz (onayınız bekleniyor, kayıtlı, bekleme listesinde, iptal edildi) ve etkinliğe katılıp katılmadığınız | Kaydolduğunuzda, onayladığınızda, iptal ettiğinizde ve düzenleyiciler etkinlikte katılımı işaretlediğinde |
 | Kaydınızı ne zaman onayladığınız veya iptal ettiğiniz | E-postalarımızdaki bağlantıları kullandığınızda |
 | Etkinlik duyuruları için: e-posta adresiniz, adınız (isteğe bağlı) ve ilgilendiğiniz şube (isteğe bağlı) | Etkinlik duyurularına kaydolduğunuzda veya kayıt sırasında "Gelecek etkinliklerden haberdar et" kutusunu işaretlediğinizde |
 | Etkinlik duyuruları için: onayınızı verdiğiniz zaman, nereden kaydolduğunuz (web sitemiz veya bir etkinlik kaydı), aboneliğinizi onayladığınız ve abonelikten çıktığınız zaman | Kaydolduğunuzda, onayladığınızda veya abonelikten çıktığınızda |
 | Size gönderdiğimiz e-postaların kaydı | Gönderdiğimizde |
 
-Özel nitelikli veri (sağlık, din veya etnik köken gibi) istemiyoruz. IP adresinizi saklamıyoruz. Formlarımızın otomatik olarak kötüye kullanılmasını önlemek için istekleri, IP adresinizin geri çevrilemeyen karma (hash) bir biçimiyle sayıyoruz; bu bilgi en geç 2 gün içinde silinir.
+Bir etkinliğin sorularına verilen yanıtları (örneğin beslenme ihtiyaçları) etkinliğin düzenleyicileri görür ve bu yanıtlar kayıt durdukça saklanır. IP adresinizi saklamıyoruz. Formlarımızın otomatik olarak kötüye kullanılmasını önlemek için istekleri, IP adresinizin geri çevrilemeyen karma (hash) bir biçimiyle sayıyoruz; bu bilgi en geç 2 gün içinde silinir.
 
 ## Neden kullanıyoruz ve hukuki dayanağımız
 
-- Etkinlik kaydınızı yönetmek: e-posta adresinizi doğrulamak, size bir yer veya bekleme listesinde bir yer vermek, bir yer boşalırsa size haber vermek, etkinlik bilgilerini, değişiklikleri (örneğin saat veya yer değişikliği), etkinlikten önce bir hatırlatma ve iptal bağlantısı göndermek ve etkinlikte katılımı kontrol etmek. Hukuki dayanağımız, sizi kaydetmemizi istemeniz (talebiniz üzerine adım atılması) ve güvenli, düzenli etkinlikler yürütmedeki meşru menfaatimizdir. Telefon numaranızı yalnızca kaydolduğunuz etkinlikle ilgili olarak, örneğin son dakika değişikliklerinde, sizinle iletişim kurmak için kullanırız.
+- Etkinlik kaydınızı yönetmek: e-posta adresinizi doğrulamak, size bir yer veya bekleme listesinde bir yer vermek, bir yer boşalırsa size haber vermek, etkinlik bilgilerini, değişiklikleri (örneğin saat veya yer değişikliği), etkinlikten önce bir hatırlatma ve iptal bağlantısı göndermek ve etkinlikte katılımı kontrol etmek. Hukuki dayanağımız, sizi kaydetmemizi istemeniz (talebiniz üzerine adım atılması) ve güvenli, düzenli etkinlikler yürütmedeki meşru menfaatimizdir. Telefon numaranızı yalnızca kaydolduğunuz etkinlikle ilgili olarak, örneğin son dakika değişikliklerinde, sizinle iletişim kurmak için; etkinliğin sorularına verdiğiniz yanıtları ise yalnızca o etkinliği yürütmek için (örneğin beslenme ihtiyaçlarına göre yemek hazırlamak için) kullanırız.
 - Etkinlik duyuruları (gelecek etkinliklerin duyurulması): yalnızca bunlara kaydolursanız veya "Gelecek etkinliklerden haberdar et" kutusunu işaretlerseniz ve yalnızca size gönderdiğimiz bağlantıyla e-posta adresinizi onayladıktan sonra. Hukuki dayanağımız açık rızanızdır. Rızanızı her duyuru e-postasındaki abonelikten çıkma bağlantısıyla istediğiniz zaman geri alabilirsiniz; bu, kaydolduğunuz etkinliklerle ilgili e-postaları etkilemez.
 - Formlarımızı güvende tutmak: istenmeyen ve otomatik kayıtları önlemedeki meşru menfaatimiz.
 
@@ -33,8 +34,9 @@ Dialogue Society, İngiltere ve Galler'de kayıtlı bir hayır kurumudur (kurum 
 
 | Kim | Neleri görebilir |
 | --- | --- |
-| Etkinliğin düzenleyicileri (etkinliğin şubesinin Şube Yöneticileri ve bölgesinin Bölge Direktörleri) | Etkinliği yürütmek ve katılımı kontrol etmek için o etkinliğin misafir listesi: adlar, e-posta adresleri, telefon numaraları, yer sayısı ve katılım |
-| Ulusal Koordinatörler | Yalnızca sayılar (kaç kişinin kaydolduğu veya katıldığı); bilgilerinizi asla görmezler |
+| Etkinliğin düzenleyicileri: etkinliğin şubesinin Şube Yöneticileri; bölge etkinliğinde bölgenin Bölge Direktörleri; ulusal etkinlikte Ulusal Koordinatörler | Etkinliği yürütmek ve katılımı kontrol etmek için o etkinliğin misafir listesi: adlar, e-posta adresleri, telefon numaraları, yer sayısı, etkinliğin sorularına verilen yanıtlar ve katılım |
+| Bir Şube Yöneticisinin o etkinliğin listesini paylaştığı, etkinliğin şubesindeki gönüllüler veya mütevelliler | Etkinliği yürütmeye ve katılımı kontrol etmeye yardım etmek için aynı liste. Erişimleri etkinlikten 7 gün sonra sona erer |
+| Diğer Bölge Direktörleri ve Ulusal Koordinatörler | Yalnızca sayılar (kaç kişinin kaydolduğu veya katıldığı); bilgilerinizi asla görmezler |
 | Diğer katılımcılar ve kamuoyu | Hiçbir şey. Misafir adları herkese açık web sitesinde veya diğer katılımcılara asla gösterilmez |
 
 Bilgilerinizi satmıyor ve pazarlama amacıyla paylaşmıyoruz. Verilerinizi koruyan sözleşmeler kapsamında şu hizmet sağlayıcıları kullanıyoruz:
@@ -46,7 +48,7 @@ Bilgilerinizi satmıyor ve pazarlama amacıyla paylaşmıyoruz. Verilerinizi kor
 
 ## Ne kadar süre saklıyoruz
 
-- Misafir kayıtları etkinlik bittikten 12 ay sonra silinir.
+- Misafir kayıtları, etkinliğin sorularına verilen yanıtlarla birlikte, etkinlik bittikten 12 ay sonra silinir.
 - Onaylamadığınız kayıtlar 48 saat sonra silinir.
 - Onaylamadığınız etkinlik duyurusu abonelikleri 7 gün sonra silinir.
 - Size gönderdiğimiz e-postaların kayıtları 30 gün sonra silinir.

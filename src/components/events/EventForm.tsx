@@ -72,6 +72,15 @@ import { RepeatFields } from "./RepeatFields";
 import { DateField, DateTimeField } from "./DateTimeField";
 import type { SeriesMode } from "./RecurringScopeDialog";
 import { FormSection } from "./FormSection";
+import { QuestionBuilder } from "./QuestionBuilder";
+import { getEventQuestions, saveEventQuestions } from "@/lib/event-questions.functions";
+import {
+  draftErrors,
+  draftFromQuestion,
+  sameQuestions,
+  toQuestionInput,
+  type DraftQuestion,
+} from "@/lib/event-questions";
 import { MeetingRepeatFields } from "./MeetingRepeatFields";
 import { MediaCoverPicker } from "./MediaCoverPicker";
 import {
@@ -88,6 +97,7 @@ const SECTIONS = [
   "description",
   "location",
   "registration",
+  "questions",
   "audience",
   "files",
   "repeat",
@@ -143,6 +153,28 @@ export function EventForm({
     queryKey: ["event-branches", session?.user.id],
     queryFn: () => branchesFn(),
   });
+  // Registration questions: loaded once when editing, saved after the event (only when they changed).
+  const questionsFn = useServerFn(getEventQuestions),
+    saveQuestionsFn = useServerFn(saveEventQuestions);
+  const [questions, setQuestions] = useState<DraftQuestion[]>([]);
+  const loadedQuestions = useRef<DraftQuestion[]>([]);
+  const [questionErrors, setQuestionErrors] = useState<Record<string, string>>({});
+  const existingQuestions = useQuery({
+    queryKey: ["event-questions", event?.id],
+    queryFn: () => questionsFn({ data: { eventId: event!.id } }),
+    enabled: !!event?.id,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const questionsReady = !event?.id || existingQuestions.isSuccess;
+  const questionsLoaded = useRef(false);
+  useEffect(() => {
+    if (!existingQuestions.data || questionsLoaded.current) return;
+    questionsLoaded.current = true;
+    const drafts = existingQuestions.data.map((q) => draftFromQuestion(q));
+    loadedQuestions.current = drafts;
+    setQuestions(drafts);
+  }, [existingQuestions.data]);
   const [title, setTitle] = useState(event?.title ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
   const [location, setLocation] = useState(event?.location ?? "");
@@ -378,6 +410,7 @@ export function EventForm({
       "repeat-count": "repeat",
       "meeting-repeat-count": "repeat",
       postcode: "location",
+      questions: "questions",
       ...(director ? {} : { branch: "audience" as const, scope: "audience" as const }),
     };
     const opened = Object.keys(validation).flatMap((key) => {
@@ -558,6 +591,13 @@ export function EventForm({
     const withPostcode = singleEvent && locationType === "in_person";
     const normalisedPostcode = withPostcode ? normalisePostcode(postcode) : "";
     if (normalisedPostcode === null) validation["postcode"] = "errors.postcodeInvalid";
+    const questionProblems = meetingMode ? {} : draftErrors(questions);
+    setQuestionErrors(questionProblems);
+    if (Object.keys(questionProblems).length) validation["questions"] = "eventQuestions.errors.fix";
+    if (!questionsReady && !meetingMode) {
+      setError(t("eventQuestions.loading"));
+      return;
+    }
     if (showErrors(validation)) return;
     if (preparing) {
       setError(t("events.filePreparing"));
@@ -721,6 +761,24 @@ export function EventForm({
         if (updated.keptOffRule.length)
           toast.error(t("registrations.keptOffRule", { count: updated.keptOffRule.length }));
       } else await save({ data: { id, event: data } });
+      // Registration questions (a series: its template and upcoming occurrences too).
+      if (!meetingMode && !sameQuestions(questions, loadedQuestions.current)) {
+        const scope =
+          event?.series_id && (seriesMode === "following" || seriesMode === "all")
+            ? seriesMode
+            : !event && rule
+              ? ("all" as const)
+              : ("event" as const);
+        const saved = await saveQuestionsFn({
+          data: {
+            eventId: id,
+            questions: questions.map(toQuestionInput),
+            scope,
+            loadedFrom: event?.id && event.id !== id ? event.id : null,
+          },
+        });
+        if (saved.failed) toast.error(t("eventQuestions.someFailed", { count: saved.failed }));
+      }
       // Gallery ticks once the event is saved as public (the database allows them for public events only).
       if (singleEvent && audience === "public")
         for (const item of ordered)
@@ -1182,6 +1240,23 @@ export function EventForm({
                   </div>
                 )}
               </div>,
+            )}
+          {!meetingMode &&
+            section(
+              "questions",
+              <>
+                <QuestionBuilder
+                  value={questions}
+                  onChange={(next) => {
+                    setQuestions(next);
+                    if (Object.keys(questionErrors).length) setQuestionErrors(draftErrors(next));
+                  }}
+                  errors={questionErrors}
+                  disabled={busy || !questionsReady}
+                  eventId={event?.id ?? null}
+                />
+                {fieldError("questions")}
+              </>,
             )}
           {!meetingMode &&
             section(

@@ -7,6 +7,8 @@ import { MailCheck } from "lucide-react";
 import { registerGuest } from "@/lib/public-guest.functions";
 import { translateError } from "@/lib/i18n";
 import type { PublicEvent } from "@/lib/public-events";
+import { answerErrors, answersPayload, type AnswerDrafts } from "@/lib/event-questions";
+import { RegistrationQuestions } from "@/components/events/RegistrationQuestions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,11 +35,14 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
   const submit = useServerFn(registerGuest);
   const full = event.registration === "full";
   const maxPlaces = event.max_places ?? 1;
+  const questions = event.questions ?? [];
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
     [phone, setPhone] = useState(""),
     [places, setPlaces] = useState(1),
     [keepInformed, setKeepInformed] = useState(false),
+    [answers, setAnswers] = useState<AnswerDrafts>({}),
+    [answerProblems, setAnswerProblems] = useState<Record<string, string>>({}),
     [honeypot, setHoneypot] = useState(""),
     [token, setToken] = useState<string | null>(null),
     [resetSignal, setResetSignal] = useState(0),
@@ -74,6 +79,7 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
           data-testid="guest-form-again"
           onClick={() => {
             setSentTo(null);
+            setAnswers({});
             setResetSignal((n) => n + 1);
           }}
         >
@@ -90,7 +96,12 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
     if (!name.trim()) next.name = t("guest.errors.nameRequired");
     if (!EMAIL_PATTERN.test(email.trim())) next.email = t("guest.errors.emailInvalid");
     setErrors(next);
-    if (Object.keys(next).length) return;
+    const problems = answerErrors(questions, answers);
+    setAnswerProblems(problems);
+    if (Object.keys(next).length || Object.keys(problems).length) {
+      if (!Object.keys(next).length) setFormError(t("eventQuestions.answerErrors.fix"));
+      return;
+    }
     if (!config.data) {
       setFormError(t("guest.errors.unavailable"));
       return;
@@ -110,6 +121,7 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
           ...(phone.trim() ? { phone: phone.trim() } : {}),
           places: maxPlaces > 1 ? places : 1,
           keepInformed,
+          ...(questions.length ? { answers: answersPayload(questions, answers) } : {}),
           honeypot,
           startedAt: config.data.formStamp,
           ...(token ? { turnstileToken: token } : {}),
@@ -226,6 +238,17 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
             </select>
           </div>
         )}
+        <RegistrationQuestions
+          questions={questions}
+          value={answers}
+          onChange={(next) => {
+            setAnswers(next);
+            if (Object.keys(answerProblems).length)
+              setAnswerProblems(answerErrors(questions, next));
+          }}
+          errors={answerProblems}
+          disabled={busy}
+        />
         <div className="flex items-start gap-3">
           <Checkbox
             id={ids.keep}

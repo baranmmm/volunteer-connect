@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   invalidate: vi.fn(),
   createMeeting: vi.fn(),
   navigate: vi.fn(),
+  saveQuestions: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-query", () => ({
@@ -18,6 +19,7 @@ vi.mock("@tanstack/react-query", () => ({
         ? [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Branch" }]
         : [],
     isLoading: false,
+    isSuccess: true,
   }),
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
 }));
@@ -43,6 +45,11 @@ vi.mock("@/lib/events.functions", () => ({
 vi.mock("@/lib/meetings.functions", () => ({
   createMeeting: mocks.createMeeting,
   listMeetingPeople: vi.fn(),
+}));
+vi.mock("@/lib/event-questions.functions", () => ({
+  getEventQuestions: vi.fn(),
+  saveEventQuestions: mocks.saveQuestions,
+  listQuestionSources: vi.fn(),
 }));
 vi.mock("@/lib/work-scopes", () => ({ listMyWorkScopes: vi.fn() }));
 vi.mock("@/lib/event-location.functions", () => ({ saveEventPostcode: vi.fn() }));

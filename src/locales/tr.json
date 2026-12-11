@@ -676,6 +676,7 @@
     "sections": {
       "description": "Açıklama",
       "registration": "Kayıt ve kontenjan",
+      "questions": "Kayıt soruları",
       "audience": "Görünürlük",
       "files": "Dosyalar",
       "repeat": "Tekrar",
@@ -3014,6 +3015,104 @@
       "note": "Bir not yazın (en fazla 1.000 karakter).",
       "alreadyReported": "Bu mesajı zaten şikâyet ettiniz.",
       "reportLimit": "Günde en fazla 10 şikâyet gönderebilirsiniz."
+    }
+  },
+  "eventQuestions": {
+    "intro": "Ad ve e-posta her zaman sorulur. Kayıt olanların yanıtlayacağı başka soruları buraya ekleyin. Yanıtları düzenleyiciler görür.",
+    "none": "Ek soru yok.",
+    "number": "Soru {{number}}",
+    "label": "Soru",
+    "type": "Yanıt türü",
+    "help": "Açıklama (isteğe bağlı)",
+    "options": "Seçenekler",
+    "optionsHint": "Her satıra bir seçenek yazın.",
+    "allowOther": "Metin kutulu bir \"Diğer\" seçeneği ekle",
+    "required": "Zorunlu",
+    "optional": "(isteğe bağlı)",
+    "moveUp": "{{number}}. soruyu yukarı taşı",
+    "moveDown": "{{number}}. soruyu aşağı taşı",
+    "remove": "{{number}}. soruyu kaldır",
+    "add": "Soru ekle",
+    "addTemplate": "Hazır soru ekle",
+    "copy": "Başka bir etkinliğin sorularını kopyala",
+    "copyNone": "Sorusu olan başka etkinlik yok",
+    "copySource": "{{title}} ({{date}}, {{count}} soru)",
+    "copySourceUndated": "{{title}} ({{count}} soru)",
+    "full": "Bir etkinlik en fazla {{count}} soru sorabilir.",
+    "loading": "Sorular hâlâ yükleniyor. Birazdan yeniden deneyin.",
+    "someFailed_one": "Sorular {{count}} tekrarda güncellenemedi (oradaki bir sorunun yanıtları var ve türü değişti).",
+    "someFailed_other": "Sorular {{count}} tekrarda güncellenemedi (oradaki bir sorunun yanıtları var ve türü değişti).",
+    "types": {
+      "short_text": "Kısa metin",
+      "long_text": "Uzun metin",
+      "single_choice": "Tek seçim",
+      "multiple_choice": "Çoklu seçim",
+      "checkbox": "Onay kutusu",
+      "number": "Sayı",
+      "phone": "Telefon numarası",
+      "email": "E-posta adresi",
+      "date": "Tarih"
+    },
+    "templates": {
+      "dietary": {
+        "name": "Beslenme tercihleri",
+        "label": "Beslenme tercihleri",
+        "help": "Herkese uygun yemek hazırlayabilmemiz için.",
+        "options": "Yok\nVejetaryen\nVegan\nHelal\nKoşer\nGlütensiz\nKuruyemiş alerjisi"
+      },
+      "access": {
+        "name": "Erişim ihtiyaçları",
+        "label": "Erişim ihtiyaçları",
+        "help": "Etkinliği sizin için erişilebilir kılmak için yapabileceğimiz her şeyi yazın."
+      },
+      "heardFrom": {
+        "name": "Bu etkinliği nereden duydunuz?",
+        "label": "Bu etkinliği nereden duydunuz?",
+        "options": "Bir arkadaş veya aile üyesi\nSosyal medya\nBizden gelen bir e-posta\nİnternet sitemiz"
+      },
+      "organisation": {
+        "name": "Kurum",
+        "label": "Kurum (varsa)"
+      }
+    },
+    "errors": {
+      "fix": "Aşağıda işaretli soruları kontrol edin.",
+      "label": "Soruyu yazın.",
+      "labelLong": "Bir soru en fazla 300 karakter olabilir.",
+      "helpLong": "Açıklama en fazla 500 karakter olabilir.",
+      "options": "Her satıra bir tane olmak üzere en az bir seçenek ekleyin.",
+      "tooManyOptions": "Bir soruda en fazla 30 seçenek olabilir.",
+      "optionLong": "Bir seçenek en fazla 100 karakter olabilir.",
+      "duplicateOptions": "Seçeneklerin her biri farklı olmalı."
+    },
+    "answerErrors": {
+      "fix": "Lütfen aşağıda işaretli yanıtları kontrol edin.",
+      "required": "Lütfen bu soruyu yanıtlayın.",
+      "tick": "Devam etmek için lütfen bu kutuyu işaretleyin.",
+      "other": "Lütfen \"Diğer\" alanını doldurun.",
+      "tooLong": "Bu yanıt çok uzun.",
+      "phone": "Geçerli bir telefon numarası girin.",
+      "email": "Geçerli bir e-posta adresi girin.",
+      "date": "Geçerli bir tarih girin.",
+      "number": "Bir sayı girin."
+    },
+    "other": "Diğer",
+    "otherAnswer": "Şu soru için diğer yanıt: {{question}}",
+    "clear": "Seçimimi temizle",
+    "dialogIntro": "Yanıtlarınızı etkinliğin düzenleyicileri görür. Yanıtlarınız kaydınız durdukça saklanır.",
+    "registerTitle": "Kayıt ol",
+    "waitlistTitle": "Bekleme listesine katıl",
+    "myAnswers": "Yanıtlarınız",
+    "noAnswer": "Yanıtlanmadı",
+    "change": "Yanıtlarımı değiştir",
+    "changeTitle": "Yanıtlarımı değiştir",
+    "save": "Yanıtları kaydet",
+    "saved": "Yanıtlarınız kaydedildi.",
+    "yes": "Evet",
+    "no": "Hayır",
+    "serverErrors": {
+      "typeLocked": "Yanıtı olan bir sorunun yanıt türü değiştirilemez. Bunun yerine yeni bir soru ekleyin.",
+      "sharingEnded": "Bu etkinlik için paylaşım sona erdi."
     }
   }
 }
