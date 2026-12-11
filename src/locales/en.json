@@ -3468,5 +3468,32 @@
     "submit_one": "Check in {{count}} of {{places}}",
     "submit_other": "Check in {{count}} of {{places}}",
     "undo": "Undo check-in"
+  },
+  "walkIn": {
+    "add": "Add walk-in",
+    "title": "Add a walk-in",
+    "hint": "Someone who came without booking. They are checked in at once.",
+    "name": "Name",
+    "email": "Email (optional)",
+    "phone": "Phone (optional)",
+    "places": "Places",
+    "tickets": "Tickets",
+    "keepInformed": "Keep me informed about future events",
+    "keepInformedHint": "Needs an email. They get an email to confirm before they are added to the mailing list.",
+    "chooseBranch": "Choose a branch",
+    "submit_one": "Add and check in {{count}} person",
+    "submit_other": "Add and check in {{count}} people",
+    "added": "{{name}} was added and checked in.",
+    "count_one": "{{count}} walk-in",
+    "count_other": "{{count}} walk-ins",
+    "badge": "Walk-in",
+    "remove": "Remove walk-in",
+    "removeConfirm": "Yes, remove",
+    "removeHint": "Added by mistake? Remove this walk-in.",
+    "errors": {
+      "name": "Please enter a name.",
+      "emailForUpdates": "Add an email to keep them informed.",
+      "already": "This email is already registered for this event. Check them in instead."
+    }
   }
 }

@@ -417,7 +417,7 @@ export type Database = {
         Row: {
           confirmed_at: string | null;
           created_at: string;
-          email: string;
+          email: string | null;
           event_id: string;
           full_name: string;
           keep_informed: boolean;
@@ -429,7 +429,7 @@ export type Database = {
         Insert: {
           confirmed_at?: string | null;
           created_at?: string;
-          email: string;
+          email?: string | null;
           event_id: string;
           full_name: string;
           keep_informed?: boolean;
@@ -441,7 +441,7 @@ export type Database = {
         Update: {
           confirmed_at?: string | null;
           created_at?: string;
-          email?: string;
+          email?: string | null;
           event_id?: string;
           full_name?: string;
           keep_informed?: boolean;
@@ -552,6 +552,7 @@ export type Database = {
           status: string;
           updated_at: string;
           user_id: string | null;
+          walk_in: boolean;
         };
         Insert: {
           arrived_places?: number | null;
@@ -571,6 +572,7 @@ export type Database = {
           status: string;
           updated_at?: string;
           user_id?: string | null;
+          walk_in?: boolean;
         };
         Update: {
           arrived_places?: number | null;
@@ -590,6 +592,7 @@ export type Database = {
           status?: string;
           updated_at?: string;
           user_id?: string | null;
+          walk_in?: boolean;
         };
         Relationships: [
           {
@@ -3847,6 +3850,20 @@ export type Database = {
       get_event_ticket_options: { Args: { p_event: string }; Returns: Json };
       get_event_ticket_settings: { Args: { p_event: string }; Returns: Json };
       get_ticket_type_labels: { Args: { p_ids: string[] }; Returns: Json };
+      add_walk_in: {
+        Args: {
+          p_email?: string;
+          p_event: string;
+          p_keep_informed?: boolean;
+          p_keep_informed_branch?: string;
+          p_name: string;
+          p_phone?: string;
+          p_places?: number;
+          p_tickets?: Json;
+        };
+        Returns: Json;
+      };
+      remove_walk_in: { Args: { p_registration: string }; Returns: undefined };
       set_event_ticket_settings: {
         Args: { p_collect_names: boolean; p_event: string; p_types: Json };
         Returns: Json;

@@ -3468,5 +3468,32 @@
     "submit_one": "{{places}} kişiden {{count}} kişinin girişini yap",
     "submit_other": "{{places}} kişiden {{count}} kişinin girişini yap",
     "undo": "Girişi geri al"
+  },
+  "walkIn": {
+    "add": "Kayıtsız katılımcı ekle",
+    "title": "Kayıtsız katılımcı ekle",
+    "hint": "Kayıt olmadan gelen biri. Hemen giriş yapılmış olarak eklenir.",
+    "name": "Ad",
+    "email": "E-posta (isteğe bağlı)",
+    "phone": "Telefon (isteğe bağlı)",
+    "places": "Kişi sayısı",
+    "tickets": "Biletler",
+    "keepInformed": "Gelecek etkinliklerden haberdar et",
+    "keepInformedHint": "E-posta gerekir. Posta listesine eklenmeden önce onay e-postası alırlar.",
+    "chooseBranch": "Şube seçin",
+    "submit_one": "Ekle ve {{count}} kişinin girişini yap",
+    "submit_other": "Ekle ve {{count}} kişinin girişini yap",
+    "added": "{{name}} eklendi ve girişi yapıldı.",
+    "count_one": "{{count}} kayıtsız katılımcı",
+    "count_other": "{{count}} kayıtsız katılımcı",
+    "badge": "Kayıtsız",
+    "remove": "Kayıtsız katılımcıyı kaldır",
+    "removeConfirm": "Evet, kaldır",
+    "removeHint": "Yanlışlıkla mı eklendi? Bu kayıtsız katılımcıyı kaldırın.",
+    "errors": {
+      "name": "Lütfen bir ad girin.",
+      "emailForUpdates": "Haberdar etmek için bir e-posta ekleyin.",
+      "already": "Bu e-posta bu etkinliğe zaten kayıtlı. Bunun yerine girişini yapın."
+    }
   }
 }
