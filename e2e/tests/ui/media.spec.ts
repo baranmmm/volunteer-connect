@@ -406,17 +406,19 @@ test.describe("Media", () => {
     const album = await createAlbumAs(bm.email, branch, "Meet-ups");
     const id = await addLibraryPhotoAs(bm.email, branch, { album_id: album }, await photo());
     const page = await pageAs(vol);
-    await openMedia(page, `?album=${album}&photo=${id}`);
+    await openMedia(page, `?album=${album}`);
+    await page.locator(`[data-testid="media-masonry-photo"][data-photo-id="${id}"]`).click();
     const lightbox = page.getByTestId("media-lightbox");
     await expect(lightbox).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     const portrait = page.viewportSize()!;
     await page.setViewportSize({ width: portrait.height, height: portrait.width });
     const area = lightbox.getByTestId("media-lightbox-photo");
 
-    // Tap: immersive and full screen (the Fullscreen API in Chrome; the black viewport view where there is none).
+    // Tap: immersive and full screen (the Fullscreen API in Chrome).
     await area.tap();
     await expect(lightbox).toHaveAttribute("data-immersive", "true");
-    await expect(lightbox).not.toHaveAttribute("data-fullscreen", "off");
+    await expect(lightbox).toHaveAttribute("data-fullscreen", "api");
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.getAttribute("data-testid"))).toBe("media-lightbox");
     await expect(lightbox.getByTestId("media-lightbox-info")).toHaveCSS("opacity", "0");
     // Tap again: back to normal, out of full screen.
     await area.tap();
@@ -424,9 +426,15 @@ test.describe("Media", () => {
     await expect(lightbox).toHaveAttribute("data-fullscreen", "off");
     await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 
-    // Turning the phone upright ends it as well.
+    // Where there is no Fullscreen API (iPhone Safari) the black view fills the viewport; turning upright ends it.
+    // (A browser window in real full screen cannot be resized in the test, so the turn is checked here.)
+    await page.evaluate(() => Object.defineProperty(document, "fullscreenEnabled", { value: false, configurable: true }));
     await area.tap();
-    await expect(lightbox).not.toHaveAttribute("data-fullscreen", "off");
+    await expect(lightbox).toHaveAttribute("data-fullscreen", "viewport");
+    await expect(lightbox).toHaveAttribute("data-immersive", "true");
+    const filled = (await area.boundingBox())!;
+    expect(filled.width).toBe(portrait.height);
+    expect(filled.height).toBe(portrait.width);
     await page.setViewportSize(portrait);
     await expect(lightbox).toHaveAttribute("data-immersive", "false");
     await expect(lightbox).toHaveAttribute("data-fullscreen", "off");
