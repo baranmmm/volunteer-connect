@@ -32,6 +32,35 @@ export const setAttendeeCheckIn = createServerFn({ method: "POST" })
     if (result.error) throw new Error(result.error.message);
   });
 
+/** Organisers: the event's attendee email settings (reminders on or off). */
+export type EventEmailSettings = { reminders_enabled: boolean };
+const emailSettingsSchema = z.object({ reminders_enabled: z.boolean() });
+
+export const getEventEmailSettings = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(z.object({ eventId: z.string().uuid() }))
+  .handler(async ({ data, context }): Promise<EventEmailSettings> => {
+    const result = await context.supabase.rpc("get_event_email_settings", {
+      p_event: data.eventId,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return emailSettingsSchema.parse(result.data);
+  });
+
+export const setEventEmailSettings = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(
+    z.object({ eventId: z.string().uuid(), settings: emailSettingsSchema.partial().strict() }),
+  )
+  .handler(async ({ data, context }): Promise<EventEmailSettings> => {
+    const result = await context.supabase.rpc("set_event_email_settings", {
+      p_event: data.eventId,
+      p_settings: data.settings,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return emailSettingsSchema.parse(result.data);
+  });
+
 export type AnnounceTarget = "branch" | "region" | "all";
 /**
  * The announcement targets this manager may use: BM their branch's mailing list (`mailing`: the whole list or a saved

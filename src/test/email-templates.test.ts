@@ -37,7 +37,7 @@ const guestCtx = (over: Partial<RenderContext> = {}): RenderContext => ({
   registration: { id: REG, status: "registered", places: 2, guest: true, waitlist_position: null },
   links: {
     guestConfirm: `${ORIGIN}/e/confirm?t=confirm-token`,
-    guestCancel: `${ORIGIN}/e/cancel?t=cancel-token`,
+    cancel: `${ORIGIN}/e/cancel?t=cancel-token`,
   },
   now,
   ...over,
@@ -121,7 +121,7 @@ describe("email templates", () => {
     ).toContain("details again");
   });
 
-  it("members link to the event in the app and never get a guest cancel link", () => {
+  it('members link to the event in the app and get the "Can\'t make it?" cancel link too', () => {
     const r = renderEmail(
       "registration_confirmed",
       guestCtx({
@@ -132,11 +132,41 @@ describe("email templates", () => {
           guest: false,
           waitlist_position: null,
         },
-        links: {},
       }),
     );
     expect(r.text).toContain(`${ORIGIN}/events/${EVENT_ID}`);
-    expect(r.text).not.toContain("/e/cancel");
+    expect(r.text).toContain("in the Dialogue Society Platform");
+    expect(r.text).toContain("Can't make it?");
+    expect(r.text).toContain(`Cancel my registration: ${ORIGIN}/e/cancel?t=cancel-token`);
+  });
+
+  it("reminders: two days before or today, with the map, Add to Google Calendar, the .ics and the cancel link", () => {
+    const two = renderEmail("event_reminder", guestCtx({ payload: { when: "two_days" } }));
+    expect(two.subject).toMatch(/^Reminder: /);
+    expect(two.text).toContain("takes place in two days");
+    const today = renderEmail("event_reminder", guestCtx({ payload: { when: "today" } }));
+    expect(today.subject).toMatch(/^Today: /);
+    expect(today.text).toContain("takes place today");
+    for (const r of [two, today]) {
+      expect(r.text).toContain("https://www.google.com/maps/search/?api=1&query=Hall%201");
+      expect(r.text).toContain("https://calendar.google.com/calendar/render?action=TEMPLATE&text=");
+      expect(r.text).toContain("dates=20270601T170000Z%2F20270601T190000Z");
+      expect(r.text).toContain(`${ORIGIN}/e/cancel?t=cancel-token`);
+      expect(r.attachments).toHaveLength(1);
+      expect(r.attachments[0]!.content).toContain("METHOD:REQUEST");
+      expect(r.attachments[0]!.content).toContain(`UID:${REG}@`);
+    }
+    const online = renderEmail(
+      "event_reminder",
+      guestCtx({ event: { ...event, location_type: "online", location: "" } }),
+    );
+    expect(online.text).not.toContain("google.com/maps");
+    const tba = renderEmail(
+      "event_reminder",
+      guestCtx({ event: { ...event, location_tba: true } }),
+    );
+    expect(tba.text).not.toContain("google.com/maps");
+    expect(tba.text).not.toContain("location=");
   });
 
   it("no cancel link once the event has started", () => {

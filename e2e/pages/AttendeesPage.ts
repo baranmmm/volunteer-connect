@@ -26,6 +26,10 @@ export class AttendeesPage {
       `[data-testid="attendees-summary-question"][data-question-id="${questionId}"] [data-testid="attendees-summary-count"][data-value="${value}"]`,
     );
   readonly exportCsv = () => this.page.getByTestId("attendees-export-csv");
+  readonly cancelledAt = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-cancelled-at");
+  // Emails to attendees (organisers)
+  readonly emailSettings = () => this.page.getByTestId("attendees-email-settings");
+  readonly remindersSwitch = () => this.page.getByTestId("attendees-reminders-switch");
   // Sharing (a branch event's Branch Managers)
   readonly sharing = () => this.page.getByTestId("attendees-sharing");
   readonly shareSearch = () => this.page.getByTestId("attendees-share-search");

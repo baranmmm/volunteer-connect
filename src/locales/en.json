@@ -2396,7 +2396,13 @@
         "volunteer": "Volunteer",
         "trustee": "Trustee"
       }
-    }
+    },
+    "emailsTitle": "Emails to attendees",
+    "reminders": "Reminder emails",
+    "remindersHelp": "Sent 2 days before the event and on its morning, with the time, address, map link and \"Add to calendar\".",
+    "remindersOn": "Reminder emails are on",
+    "remindersOff": "Reminder emails are off",
+    "cancelledAt": "Cancelled {{time}}"
   },
   "announce": {
     "button": "Announce to subscribers",

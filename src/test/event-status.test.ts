@@ -14,6 +14,7 @@ const base: HubEvent = {
   end_at: "2026-11-22T20:00:00Z",
   capacity: null,
   registration_enabled: true,
+  reminders_enabled: true,
   is_external: false,
   location_tba: false,
   max_places: 1,

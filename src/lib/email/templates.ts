@@ -1,9 +1,9 @@
-// Email templates (server-rendered; not i18n keys). Event and guest emails are English only; member notice emails
+// Email templates (server-rendered; not i18n keys). Event and guest emails are English only (Turkish comes in a later PR); member notice emails
 // (notice, task_reminder, daily_digest) follow the member's preferred language (English or Turkish). Pure: the sender passes every link and the clock.
 // Each email has a branded HTML part (inline CSS, table layout, no remote images) and a plain-text part. All text that
 // comes from people (event titles, descriptions, names, places) is escaped in HTML.
 import { eventStart, eventWhen } from "@/lib/event-rules";
-import { eventPlace, registrationIcs, type IcsEvent } from "./ics";
+import { eventPlace, googleCalendarUrl, mapUrl, registrationIcs, type IcsEvent } from "./ics";
 import enLocale from "@/locales/en.json";
 import trLocale from "@/locales/tr.json";
 
@@ -70,7 +70,8 @@ export type RenderContext = {
   /** Signed links, built by the sender. */
   links?: {
     guestConfirm?: string;
-    guestCancel?: string;
+    /** The signed "Can't make it?" cancel link (guests and members). */
+    cancel?: string;
     subscriberConfirm?: string;
     unsubscribe?: string;
     /** One-click unsubscribe endpoint for the List-Unsubscribe header. */
@@ -322,7 +323,10 @@ function joinBlocks(ctx: RenderContext): Block[] {
   ];
 }
 
-/** Guests manage their registration with the signed cancel link (until the start); members in the app. */
+/**
+ * The event page and "Can't make it?": the signed cancel link (guests and members, no sign-in needed) until the
+ * start. Members also get the event in the app.
+ */
 function manageBlocks(
   ctx: RenderContext,
   event: EmailEvent,
@@ -330,25 +334,34 @@ function manageBlocks(
   now: Date,
 ): Block[] {
   const url = eventUrl(ctx.origin, event);
-  if (!registration.guest) {
-    return [
-      { kind: "link", label: "View the event in the Dialogue Society Platform", url },
-      {
-        kind: "note",
-        text: "You can cancel your registration on the event page in the Dialogue Society Platform.",
-      },
-    ];
-  }
-  const blocks: Block[] = [{ kind: "link", label: "View the event page", url }];
+  const blocks: Block[] = [
+    {
+      kind: "link",
+      label: registration.guest
+        ? "View the event page"
+        : "View the event in the Dialogue Society Platform",
+      url,
+    },
+  ];
   const cancellable =
     ["pending", "registered", "waitlisted"].includes(registration.status) &&
     !eventStarted(event, now);
-  if (cancellable && ctx.links?.guestCancel) {
+  if (cancellable && ctx.links?.cancel) {
     blocks.push(
       { kind: "note", text: "Can't make it? Please cancel so someone else can take your place." },
-      { kind: "link", label: "Cancel my registration", url: ctx.links.guestCancel },
+      { kind: "link", label: "Cancel my registration", url: ctx.links.cancel },
     );
   }
+  return blocks;
+}
+
+/** Directions and "Add to calendar" links (reminders). */
+function planBlocks(ctx: RenderContext, event: EmailEvent): Block[] {
+  const blocks: Block[] = [];
+  const map = mapUrl(event);
+  if (map) blocks.push({ kind: "link", label: "Open the address in Maps", url: map });
+  const calendar = googleCalendarUrl(event, eventUrl(ctx.origin, event));
+  if (calendar) blocks.push({ kind: "link", label: "Add to Google Calendar", url: calendar });
   return blocks;
 }
 
@@ -524,21 +537,31 @@ function eventReminder(ctx: RenderContext, now: Date): RenderedEmail {
   const event = requireEvent(ctx);
   const registration = requireRegistration(ctx);
   const title = subjectTitle(event.title);
-  const intro =
-    "This is a reminder that you are registered for this event, which takes place in two days.";
-  return build({
-    subject: `Reminder: ${title}`,
-    preheader: intro,
-    heading: "See you soon",
-    blocks: [
-      { kind: "p", text: greeting(ctx.toName) },
-      { kind: "p", text: intro },
-      { kind: "event", event, places: registration.places },
-      ...joinBlocks(ctx),
-      ...manageBlocks(ctx, event, registration, now),
-    ],
-    footer: footerFor(registration),
-  });
+  const today = ctx.payload?.["when"] === "today";
+  const intro = today
+    ? "This is a reminder that you are registered for this event, which takes place today."
+    : "This is a reminder that you are registered for this event, which takes place in two days.";
+  return build(
+    {
+      subject: today ? `Today: ${title}` : `Reminder: ${title}`,
+      preheader: intro,
+      heading: today ? "See you today" : "See you soon",
+      blocks: [
+        { kind: "p", text: greeting(ctx.toName) },
+        { kind: "p", text: intro },
+        { kind: "event", event, places: registration.places },
+        ...joinBlocks(ctx),
+        ...planBlocks(ctx, event),
+        {
+          kind: "note",
+          text: "The attached calendar invitation adds the event to your calendar (or keeps it up to date).",
+        },
+        ...manageBlocks(ctx, event, registration, now),
+      ],
+      footer: footerFor(registration),
+    },
+    ics(ctx, event, registration, "REQUEST", event.ics_sequence),
+  );
 }
 
 function registrationCancelled(ctx: RenderContext): RenderedEmail {

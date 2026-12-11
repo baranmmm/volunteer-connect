@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AttendeeEmailSettings } from "./AttendeeEmailSettings";
 import { AttendeeSharing } from "./AttendeeSharing";
 
 const selectClass =
@@ -146,6 +147,8 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
             : t("attendees.sharedBannerUndated")}
         </p>
       )}
+
+      {organiser && <AttendeeEmailSettings eventId={eventId} />}
 
       {questions.length > 0 && (
         <section
@@ -366,6 +369,16 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
                     </div>
                   )}
                 </div>
+                {a.status === "cancelled" && a.cancelled_at && (
+                  <p
+                    data-testid="attendees-row-cancelled-at"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {t("attendees.cancelledAt", {
+                      time: formatDate(a.cancelled_at, { dateStyle: "medium", timeStyle: "short" }),
+                    })}
+                  </p>
+                )}
                 {a.status === "attended" && a.checked_in_at && (
                   <p className="text-xs text-muted-foreground">
                     {a.checked_in_by_name

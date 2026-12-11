@@ -28,7 +28,7 @@ const ROOT = resolve(E2E, "..");
 /** Spec groups by product area (paths relative to e2e/tests). */
 export const AREAS = {
   requests: ["ui/event-requests", "ui/event-request-types", "ui/my-requests", "ui/approvals", "api/event-requests", "api/event-request-types", "ui/calendar-smoke"],
-  registrations: ["ui/registrations", "api/registrations", "ui/calendar-smoke"],
+  registrations: ["ui/registrations", "api/registrations", "ui/event-reminders", "ui/calendar-smoke"],
   events: ["ui/calendar-smoke", "ui/event-status-dashboard", "ui/event-time-picker", "ui/recurring-events", "api/recurring-events", "ui/registrations", "api/image-copies"],
   recurring: ["ui/recurring-events", "api/recurring-events"],
   recycle: ["api/recycle-bin", "ui/deactivate-delete", "ui/calendar-smoke", "api/event-requests", "api/image-copies"],
@@ -43,7 +43,7 @@ export const AREAS = {
   meetings: ["api/meetings", "ui/meetings", "ui/followers", "ui/notifications"],
   push: ["ui/push-notifications", "ui/notifications"],
   messages: ["ui/messages", "ui/contact", "ui/notifications"],
-  public: ["ui/landing", "ui/guest-registration", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list"],
+  public: ["ui/landing", "ui/guest-registration", "ui/event-reminders", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list"],
   mailing: ["ui/mailing-list", "ui/subscribers", "ui/guest-registration", "ui/privacy"],
 };
 

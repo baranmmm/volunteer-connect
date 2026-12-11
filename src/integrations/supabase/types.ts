@@ -1045,6 +1045,7 @@ export type Database = {
           recurrence_key: string | null;
           region_id: string | null;
           registration_enabled: boolean;
+          reminders_enabled: boolean;
           scope: string;
           series_exception: boolean;
           series_id: string | null;
@@ -1086,6 +1087,7 @@ export type Database = {
           recurrence_key?: string | null;
           region_id?: string | null;
           registration_enabled?: boolean;
+          reminders_enabled?: boolean;
           scope: string;
           series_exception?: boolean;
           series_id?: string | null;
@@ -1127,6 +1129,7 @@ export type Database = {
           recurrence_key?: string | null;
           region_id?: string | null;
           registration_enabled?: boolean;
+          reminders_enabled?: boolean;
           scope?: string;
           series_exception?: boolean;
           series_id?: string | null;
@@ -3425,6 +3428,8 @@ export type Database = {
         }[];
       };
       get_event_attendee_list: { Args: { p_event: string }; Returns: Json };
+      get_event_email_settings: { Args: { p_event: string }; Returns: Json };
+      set_event_email_settings: { Args: { p_event: string; p_settings: Json }; Returns: Json };
       get_mailing_contact: { Args: { p_id: string }; Returns: Json };
       get_mailing_contacts: {
         Args: { p_filter?: Json; p_limit?: number; p_offset?: number; p_search?: string };

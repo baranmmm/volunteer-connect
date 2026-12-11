@@ -158,3 +158,36 @@ export function registrationIcs(input: RegistrationIcsInput): string | null {
   );
   return lines.map(foldIcsLine).join("\r\n") + "\r\n";
 }
+
+/** "Add to Google Calendar" for emails (other calendars use the attached invitation), or null without a date. */
+export function googleCalendarUrl(event: IcsEvent, url: string): string | null {
+  const start = eventStart(event);
+  if (!start) return null;
+  let dates: string;
+  if (event.all_day || DATE_ONLY.test(start)) {
+    const first = londonDate(start);
+    const last = londonDate(eventEnd(event) ?? start);
+    dates = `${first.replace(/-/g, "")}/${nextDay(last < first ? first : last).replace(/-/g, "")}`;
+  } else {
+    const end = eventEnd(event);
+    dates = `${utcStamp(start)}/${utcStamp(end && Date.parse(end) > Date.parse(start) ? end : new Date(Date.parse(start) + 3600000))}`;
+  }
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: event.title,
+    dates,
+    details: url,
+  });
+  const place = eventPlace(event);
+  if (place !== LOCATION_TBA_TEXT && place !== ONLINE_TEXT) params.set("location", place);
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+/** A map search for an in-person event's address, or null (online or "To be announced"). */
+export function mapUrl(
+  event: Pick<IcsEvent, "location" | "location_type" | "location_tba">,
+): string | null {
+  const place = eventPlace(event);
+  if (place === LOCATION_TBA_TEXT || place === ONLINE_TEXT) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+}
