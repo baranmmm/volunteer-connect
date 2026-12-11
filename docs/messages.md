@@ -72,7 +72,7 @@ sees the report. Notice kind `message_reported` (type "review", emailed at once)
 - `message_received` (type "message"): one notice per conversation while unread. A new message raises
   `payload.count`, moves it to the top and pushes again. Muted members and blockers of the sender get nothing.
 - Push: generic title plus the sender's name (`claim_push_batch.actor_name`, read at send time, never for a deleted
-  account), never the text. Email: only in the daily summary.
+  account), never the text. Email: only in the daily summary, so volunteers (no daily summary, `docs/notifications.md`) get no message email.
 - Message and Contact us notices are not on the bell (`list_my_notifications*`, `get_unread_notification_counts`).
   Bell "Mark all as read" leaves them; opening the conversation reads them.
 

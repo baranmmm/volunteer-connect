@@ -25,6 +25,8 @@ export const EMAIL_MODES = ["all", "important", "none"] as const;
  */
 const OUTSIDE_EMAIL_MODES: readonly string[] = ["media"];
 const inModes = (s: { type: string }) => !OUTSIDE_EMAIL_MODES.includes(s.type);
+/** Types never emailed to this person (a volunteer's daily-summary-only types) do not decide the mode shown. */
+const emailed = (s: { email_timing?: string }) => s.email_timing !== "none";
 export type EmailMode = (typeof EMAIL_MODES)[number];
 export type EmailModeState = EmailMode | "custom";
 
@@ -39,8 +41,11 @@ export function emailOnFor(mode: EmailMode, type: NotificationType): boolean {
  * The mode the stored values match. It reads the stored email switch of every type (also of a type turned off in the
  * app, which sends nothing either way), so choosing a mode always shows that mode afterwards.
  */
-export function emailModeOf(types: Pick<NotificationSetting, "type" | "email">[]): EmailModeState {
-  const relevant = types.filter(inModes);
+export function emailModeOf(
+  types: (Pick<NotificationSetting, "type" | "email"> &
+    Partial<Pick<NotificationSetting, "email_timing">>)[],
+): EmailModeState {
+  const relevant = types.filter(inModes).filter(emailed);
   if (relevant.length === 0) return "custom";
   return (
     EMAIL_MODES.find((mode) => relevant.every((s) => s.email === emailOnFor(mode, s.type))) ??
@@ -68,6 +73,7 @@ export function withTypeChange(
 ): NotificationSettings {
   const types = settings.types.map((s) => (s.type === type ? { ...s, ...next } : s));
   return {
+    ...settings,
     task_reminder_emails:
       types.find((s) => s.type === "task_reminder")?.email ?? settings.task_reminder_emails,
     types,

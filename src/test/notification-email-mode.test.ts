@@ -11,6 +11,7 @@ import { NOTIFICATION_TYPES, type NotificationSettings } from "@/lib/notificatio
 
 const settings = (email: (type: string) => boolean): NotificationSettings => ({
   task_reminder_emails: email("task_reminder"),
+  digest: true,
   types: NOTIFICATION_TYPES.map((type) => ({
     type,
     enabled: true,
@@ -81,5 +82,25 @@ describe("email mode", () => {
     expect(
       emailModeOf(withTypeChange(back, "task_note", { push: true, enabled: false }).types),
     ).toBe("important");
+  });
+
+  it("a volunteer's types without email (timing none) do not decide the mode", () => {
+    // Volunteers get no daily summary: status changes, notes, media and messages are never emailed to them.
+    const noEmail = ["task_status", "task_note", "media", "message"];
+    const volunteer = (email: (type: string) => boolean) =>
+      settings(email).types.map((s) => ({
+        ...s,
+        email_timing: noEmail.includes(s.type) ? ("none" as const) : ("immediate" as const),
+      }));
+    expect(emailModeOf(volunteer((t) => !noEmail.includes(t)))).toBe("all");
+    expect(emailModeOf(volunteer((t) => t === "task_note"))).toBe("none");
+    expect(emailModeOf(volunteer(important))).toBe("important");
+    expect(emailModeOf(volunteer((t) => t !== "meeting"))).toBe("custom");
+  });
+
+  it("a change keeps whether the person gets the daily summary", () => {
+    const base = { ...settings(() => true), digest: false };
+    expect(withTypeChange(base, "meeting", { email: false }).digest).toBe(false);
+    expect(withEmailMode(base, "none").digest).toBe(false);
   });
 });

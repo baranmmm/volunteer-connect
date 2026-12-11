@@ -1003,7 +1003,117 @@ function notice(ctx: RenderContext): RenderedEmail {
       ],
     });
   }
+  const sentence = noticeSentence(n, lang);
+  if (sentence) {
+    // Volunteers get these at once instead of in a daily summary (20261229090000): meeting changes and cancellations,
+    // decisions on their requests, their role or Core team. The sentence is the one the app shows in the bell.
+    const meeting = n.kind === "meeting_changed" || n.kind === "meeting_cancelled";
+    const name = subjectTitle(title || (tr ? "Güncelleme" : "Update"));
+    const subject =
+      n.kind === "meeting_changed"
+        ? `${tr ? "Toplantı değişti" : "Meeting changed"}: ${name}`
+        : n.kind === "meeting_cancelled"
+          ? `${tr ? "Toplantı iptal edildi" : "Meeting cancelled"}: ${name}`
+          : n.kind === "role_changed"
+            ? tr
+              ? "Rolünüz değişti"
+              : "Your role has changed"
+            : n.kind === "core_team_changed"
+              ? tr
+                ? "Çekirdek ekip üyeliğiniz"
+                : "Your Core team membership"
+              : n.kind.startsWith("volunteer_application_")
+                ? tr
+                  ? "Gönüllülük başvurunuz"
+                  : "Your volunteer application"
+                : title
+                  ? `${tr ? "İsteğinize karar verildi" : "Decision on your request"}: ${name}`
+                  : tr
+                    ? "İsteğinize karar verildi"
+                    : "Decision on your request";
+    return memberBuild(ctx, lang, type, {
+      subject,
+      preheader: sentence,
+      heading: meeting
+        ? tr
+          ? "Toplantı güncellemesi"
+          : "Meeting update"
+        : tr
+          ? "Size bir güncelleme"
+          : "An update for you",
+      blocks: [
+        hello,
+        { kind: "p", text: sentence },
+        {
+          kind: "button",
+          label: meeting
+            ? tr
+              ? "Toplantıyı aç"
+              : "Open the meeting"
+            : tr
+              ? "Uygulamada aç"
+              : "Open in the hub",
+          url,
+        },
+      ],
+    });
+  }
   throw new Error("Email context missing");
+}
+
+/** Kinds a notice email renders from the app's own sentence (notifications.kinds.* in the locale files). */
+const SENTENCE_KINDS = new Set([
+  "meeting_changed",
+  "meeting_cancelled",
+  "task_request_accepted",
+  "task_request_declined",
+  "meeting_request_approved",
+  "meeting_request_declined",
+  "volunteer_application_approved",
+  "volunteer_application_declined",
+  "media_upload_approved",
+  "media_upload_declined",
+  "media_download_approved",
+  "media_download_declined",
+  "role_changed",
+  "core_team_changed",
+]);
+
+/** The bell's sentence for a notice (as notificationText in the app), or null for kinds rendered elsewhere. */
+export function noticeSentence(n: EmailNotice, lang: Lang): string | null {
+  if (!SENTENCE_KINDS.has(n.kind)) return null;
+  const locale = lang === "tr" ? trLocale : enLocale;
+  const kinds = locale.notifications.kinds as Record<string, string>;
+  const roles = locale.common.roles as Record<string, string>;
+  const p = n.payload;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const count =
+    typeof p["count"] === "number" ? p["count"] : typeof p["added"] === "number" ? p["added"] : 1;
+  let key: string = n.kind;
+  if (n.kind === "core_team_changed") key = p["core"] ? "core_team_added" : "core_team_removed";
+  else if (n.kind === "volunteer_application_approved" && p["role"] === "trustee")
+    key = "volunteer_application_approved_trustee";
+  else if (
+    n.kind === "meeting_changed" &&
+    (p["change"] === "link_added" || p["change"] === "location_added")
+  )
+    key = `meeting_changed_${p["change"]}`;
+  else if (n.kind === "media_upload_approved" || n.kind === "media_download_approved")
+    key = `${n.kind}_${count === 1 ? "one" : "other"}`;
+  const text = kinds[key];
+  if (!text) return null;
+  const startsAt = str(p["starts_at"]);
+  const role = str(p["role"]) || "follower";
+  const values: Record<string, string> = {
+    actor: n.actor_name?.trim() || (lang === "tr" ? "Biri" : "Someone"),
+    title: n.title.trim(),
+    reason: str(p["reason"]),
+    branch: str(p["branch"]) || n.title.trim(),
+    role: roles[role] ?? role,
+    when: (startsAt && londonDateTime(startsAt, lang)) || "",
+    count: String(count),
+  };
+  return text.replace(/\{\{(\w+)\}\}/g, (_, k: string) => values[k] ?? "");
 }
 
 // ─── Daily summary (members) ─────────────────────────────────────────────────────────────────────────────────────

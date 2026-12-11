@@ -16,8 +16,8 @@ API. Everything stays on free tiers: Brevo's free plan allows **300 emails a day
 | `subscriber_confirm` | "Get event updates" (double opt-in) | the subscriber | none |
 | `event_announcement` | a manager announces an upcoming public event | confirmed subscribers in the target | none |
 | `task_reminder` | task reminders (`docs/tasks.md`) | the assignee | none |
-| `notice` | at once: a task assigned to me, a mention, a meeting invitation, requests waiting for my review (`docs/notifications.md`) | the member | none |
-| `daily_digest` | 08:00 London, when the member has new unread notices of daily-summary types (`docs/notifications.md`) | the member | none |
+| `notice` | at once: a task assigned to me, a mention, a meeting invitation, requests waiting for my review; for volunteers also meeting changes and cancellations, decisions on their requests, role and Core team changes (`docs/notifications.md`) | the member | none |
+| `daily_digest` | 08:00 London, when the member has new unread notices of daily-summary types (`docs/notifications.md`); never for volunteers | the member (not volunteers) | none |
 
 Event emails go only to public events (not meetings, not past-event records). The database queues them with
 triggers; the sender renders them **at send time** from the current data, so an email always shows the latest time

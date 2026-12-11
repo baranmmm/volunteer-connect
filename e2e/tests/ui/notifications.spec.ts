@@ -223,6 +223,63 @@ test.describe("Notifications", () => {
     expect(later.data).toHaveLength(0);
   });
 
+  test("volunteers get no daily summary: no email switch for summary-only notices; a meeting change is emailed at once", async ({ freshUser, freshBranch, pageAs }) => {
+    const branch = await freshBranch("notif-vol-nodigest");
+    const manager = await freshUser({ role: "branch_manager", branch });
+    const volunteer = await freshUser({ role: "volunteer", branch });
+    const page = await pageAs(volunteer);
+    await page.goto("/profile");
+    await expect(emailMode(page)).toHaveAttribute("data-mode", "all", { timeout: APP_LOAD_TIMEOUT });
+    await openAdvanced(page);
+    for (const type of ["task_status", "task_note", "media", "message"]) {
+      await expect(typeRow(page, type)).toHaveAttribute("data-email-timing", "none");
+      await expect(typeRow(page, type).getByTestId("profile-notification-email")).toHaveCount(0);
+      await expect(typeRow(page, type).getByTestId("profile-notification-email-none")).toBeVisible();
+    }
+    for (const type of ["meeting", "request_decided", "task_assigned"]) {
+      await expect(typeRow(page, type)).toHaveAttribute("data-email-timing", "immediate");
+      await expect(typeRow(page, type).getByTestId("profile-notification-email")).toBeChecked();
+    }
+
+    // A change to a meeting they are invited to: one notice email at once, never a daily summary.
+    const meeting = await createMeetingAs(manager, {
+      scope: "branch",
+      branch_id: branch,
+      title: title("vol change"),
+      starts_at: new Date(Date.now() + 10 * 86400000).toISOString(),
+      ends_at: new Date(Date.now() + 10 * 86400000 + 3600000).toISOString(),
+      invitee_ids: [volunteer.id],
+    });
+    const moved = new Date(Date.now() + 11 * 86400000);
+    const since = new Date();
+    expect(
+      (await workRpc(manager, "update_meeting", {
+        p_id: meeting,
+        p: { starts_at: moved.toISOString(), ends_at: new Date(moved.getTime() + 3600000).toISOString() },
+      })).error,
+    ).toBeNull();
+    const changed = await adminClient()
+      .from("notifications")
+      .select("id, email_digest")
+      .eq("user_id", volunteer.id)
+      .eq("kind", "meeting_changed");
+    expect(changed.data).toMatchObject([{ email_digest: false }]);
+    await triggerScheduledRun();
+    const email = await waitForEmail({
+      template: "notice",
+      userId: volunteer.id,
+      since,
+      timeoutMs: 30000,
+    });
+    expect(email.captured.subject).toContain("Meeting changed: ");
+    expect(new URL(linkFrom(email, "/meetings/")).pathname).toBe(`/meetings/${meeting}`);
+    const tomorrow = new Date(Date.now() + 86400000);
+    tomorrow.setUTCHours(10, 0, 0, 0);
+    expect((await adminClient().rpc("run_notification_digest", { p_now: tomorrow.toISOString() })).error).toBeNull();
+    const summaries = await adminClient().from("email_outbox").select("id").eq("user_id", volunteer.id).eq("template", "daily_digest");
+    expect(summaries.data).toHaveLength(0);
+  });
+
   test("similar notices are one expandable line and Mark all as read clears every unread notice", async ({ freshUser, freshBranch, pageAs }) => {
     const branch = await freshBranch("notif-group");
     const manager = await freshUser({ role: "branch_manager", branch });

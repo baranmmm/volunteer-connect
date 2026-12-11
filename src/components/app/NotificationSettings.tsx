@@ -160,7 +160,10 @@ export function NotificationSettings() {
                     className="h-5 w-5"
                   />
                   <Label htmlFor={`profile-email-mode-${m}`} className="font-normal leading-snug">
-                    {t(`notifications.settings.emailModes.${m}`)}
+                    {/* Volunteers get no daily summary: their "all" sends everything about them at once. */}
+                    {t(
+                      `notifications.settings.emailModes.${m === "all" && !data.digest ? "allNow" : m}`,
+                    )}
                   </Label>
                 </div>
               ))}
@@ -248,6 +251,24 @@ function AdvancedTable({
                   : s.push && s.enabled;
             const disabled = busy || (c === "inapp" ? s.locked : !s.enabled);
             const id = `profile-notification-${s.type}-${c}`;
+            if (c === "email" && s.email_timing === "none") {
+              // Never emailed to this person (a volunteer's daily-summary-only type): no switch to change.
+              return (
+                <td
+                  key={c}
+                  data-testid="profile-notification-email-none"
+                  className="p-0 text-center text-muted-foreground"
+                >
+                  <span aria-hidden>—</span>
+                  <span className="sr-only">
+                    {t("notifications.settings.cell", {
+                      label,
+                      channel: t("notifications.settings.columns.noEmail"),
+                    })}
+                  </span>
+                </td>
+              );
+            }
             return (
               <td key={c} className="p-0 text-center">
                 <label
