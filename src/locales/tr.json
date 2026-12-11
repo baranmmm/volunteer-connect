@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Dialogue Society Gönüllü Platformu",
+    "appName": "Dialogue Society Platform",
     "loading": "Yükleniyor…",
     "retry": "Tekrar deneyin",
     "cancel": "Vazgeç",
@@ -11,7 +11,7 @@
     "formerMember": "Eski üye",
     "noRole": "Rol yok",
     "comingSoon": "Çok yakında",
-    "comingSoonText": "Merkezin bu bölümü üzerinde çalışıyoruz. Lütfen kısa süre sonra tekrar bakın.",
+    "comingSoonText": "Platform'un bu bölümü üzerinde çalışıyoruz. Lütfen kısa süre sonra tekrar bakın.",
     "showPassword": "Şifreyi göster",
     "hidePassword": "Şifreyi gizle",
     "languageToggle": "Dil seçin",
@@ -36,7 +36,7 @@
       "active": "Aktif",
       "inactive": "Pasif"
     },
-    "hubName": "Gönüllü Platformu",
+    "hubName": "Platform",
     "opensInNewTab": "(yeni sekmede açılır)",
     "goHomeLabel": "Ana sayfaya git",
     "enterToSave": "Enter kaydeder, Shift+Enter yeni satır ekler.",
@@ -1035,7 +1035,7 @@
   },
   "privacy": {
     "gateTitle": "Lütfen gizlilik bildirimimizi okuyun",
-    "gateFirst": "Devam etmeden önce Gönüllü Merkezi'nin bilgilerinizi nasıl kullandığını okuyup onaylayın.",
+    "gateFirst": "Devam etmeden önce Dialogue Society Platform'un bilgilerinizi nasıl kullandığını okuyup onaylayın.",
     "gateUpdated": "Gizlilik bildirimimiz değişti (sürüm {{version}}). Devam etmek için okuyup onaylayın.",
     "noticeLabel": "Gizlilik bildirimi",
     "readAndUnderstood": "Gizlilik Bildirimi'ni okudum ve anladım",
@@ -2370,7 +2370,7 @@
     "onlyUpcoming": "Yalnızca yaklaşan herkese açık etkinlikler duyurulabilir."
   },
   "welcome": {
-    "title": "Dialogue Society Gönüllü Platformu'na hoş geldin",
+    "title": "Dialogue Society Platform'a hoş geldin",
     "follower": "Artık {{branch}} şubesini takip ediyorsun. Etkinliklerinden haberdar olacak ve onlara katılabileceksin. İstediğin zaman gönüllü olmak için başvurabilirsin.",
     "applied": "Gönüllülük başvurun {{branch}} şube yöneticilerine gönderildi. Onaylandığında görev ve toplantılarda yer alacaksın. Bu arada etkinliklere katılabilirsin.",
     "continue": "Ana sayfaya git"
@@ -2466,7 +2466,7 @@
     "button": "Uygulamayı yükle",
     "title": "Uygulamayı yükleyin",
     "bannerTitle": "Hızlı erişim için uygulamayı yükleyin",
-    "bannerText": "Merkezi diğer uygulamalar gibi ana ekranınızdan açın.",
+    "bannerText": "Platform'u diğer uygulamalar gibi ana ekranınızdan açın.",
     "dismiss": "Kapat",
     "done": "Tamam",
     "shareIcon": "Paylaş simgesi",
@@ -2475,7 +2475,7 @@
     "linkCopied": "Bağlantı kopyalandı. Safari'nin adres çubuğuna yapıştırın.",
     "linkCopyFailed": "Bağlantı kopyalanamadı. Lütfen adres çubuğundan kopyalayın.",
     "iosSafari": {
-      "intro": "Merkezi üç adımda ana ekranınıza ekleyin.",
+      "intro": "Platform'u üç adımda ana ekranınıza ekleyin.",
       "step1": "Safari'de Paylaş düğmesine dokunun (iPhone'da ekranın altında, iPad'de üstte):",
       "step2": "Aşağı kaydırın ve Ana Ekrana Ekle'ye dokunun:",
       "step3": "Ekle'ye dokunun. Uygulama ana ekranınızda görünür."
@@ -2487,12 +2487,12 @@
       "step3": "Paylaş'a, ardından Ana Ekrana Ekle'ye dokunun:"
     },
     "androidMenu": {
-      "intro": "Merkezi tarayıcı menüsünden ana ekranınıza ekleyin.",
+      "intro": "Platform'u tarayıcı menüsünden ana ekranınıza ekleyin.",
       "step1": "Tarayıcı menüsünü (⋮) açın.",
       "step2": "Yükle'ye veya Ana ekrana ekle'ye dokunun."
     },
     "macSafari": {
-      "intro": "Merkezi Safari'den Dock'unuza ekleyin.",
+      "intro": "Platform'u Safari'den Dock'unuza ekleyin.",
       "step1": "Menü çubuğunda Dosya'yı, ardından Dock'a Ekle'yi seçin.",
       "step2": "Ekle'yi tıklayın. Uygulama Dock'unuzdan açılır."
     }
@@ -2538,9 +2538,9 @@
       "message_reported": "Bir mesaj şikâyet edildi"
     },
     "bodies": {
-      "default": "Görmek için Gönüllü Merkezi'ni açın.",
-      "review_one": "Sizi bekleyen 1 talep var. İncelemek için Gönüllü Merkezi'ni açın.",
-      "review_other": "Sizi bekleyen {{count}} talep var. İncelemek için Gönüllü Merkezi'ni açın.",
+      "default": "Görmek için DS Platform'u açın.",
+      "review_one": "Sizi bekleyen 1 talep var. İncelemek için DS Platform'u açın.",
+      "review_other": "Sizi bekleyen {{count}} talep var. İncelemek için DS Platform'u açın.",
       "message_from": "Gönderen: {{name}}"
     },
     "device": {

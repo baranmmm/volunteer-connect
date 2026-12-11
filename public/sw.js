@@ -37,7 +37,7 @@ self.addEventListener("push", (event) => {
     data = {};
   }
   const title =
-    typeof data.title === "string" && data.title ? data.title.slice(0, 120) : "Dialogue Society";
+    typeof data.title === "string" && data.title ? data.title.slice(0, 120) : "DS Platform";
   const options = {
     body: typeof data.body === "string" ? data.body.slice(0, 300) : "",
     // Full-colour app icon (192x192). The badge is the status-bar icon: Android draws only its alpha channel, so it is

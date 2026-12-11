@@ -3,8 +3,8 @@ import { AuthPage } from "@/components/auth/AuthPage";
 import { safeRedirect } from "@/lib/auth-redirect";
 import { pageMeta, siteOrigin } from "@/lib/public-meta";
 
-const TITLE = "Sign in · Dialogue Society Volunteer Hub";
-const DESCRIPTION = "Sign in to the Dialogue Society Volunteer Hub.";
+const TITLE = "Sign in · Dialogue Society Platform";
+const DESCRIPTION = "Sign in to the Dialogue Society Platform.";
 
 /** Server-rendered sign-in page (the same page as /auth). ?redirect=/events/<id> returns there after signing in. */
 export const Route = createFileRoute("/sign-in")({

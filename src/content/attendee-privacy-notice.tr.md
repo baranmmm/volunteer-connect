@@ -2,7 +2,7 @@
 
 Sürüm 1.1 · 11 Aralık 2026
 
-Bu bildirim, herkese açık etkinliklerimizden birine hesap açmadan kaydolduğunuzda veya etkinliklerimizle ilgili e-posta almak için kaydolduğunuzda ("Etkinlik duyurularını al") Dialogue Society'nin kişisel bilgilerinizi nasıl kullandığını açıklar. Gönüllü Merkezi hesabınız varsa, hesabınız ve oturum açıkken kaydolduğunuz etkinlikler ana gizlilik bildirimimizin kapsamındadır. Bu metin İngilizce bildirimin çevirisidir; aralarında bir fark olursa İngilizce sürüm geçerlidir.
+Bu bildirim, herkese açık etkinliklerimizden birine hesap açmadan kaydolduğunuzda veya etkinliklerimizle ilgili e-posta almak için kaydolduğunuzda ("Etkinlik duyurularını al") Dialogue Society'nin kişisel bilgilerinizi nasıl kullandığını açıklar. Dialogue Society Platform hesabınız varsa, hesabınız ve oturum açıkken kaydolduğunuz etkinlikler ana gizlilik bildirimimizin kapsamındadır. Bu metin İngilizce bildirimin çevirisidir; aralarında bir fark olursa İngilizce sürüm geçerlidir.
 
 ## Biz kimiz
 

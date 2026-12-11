@@ -11,7 +11,7 @@ export const Route = createFileRoute("/e/notices")({
   head: () => {
     const head = pageHead(
       "Email notifications",
-      "Stop one kind of Dialogue Society Volunteer Hub email.",
+      "Stop one kind of Dialogue Society Platform email.",
     );
     return { meta: [...head.meta, noReferrer] };
   },

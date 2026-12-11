@@ -1,12 +1,12 @@
-# Gizlilik Bildirimi: Dialogue Society Gönüllü Merkezi
+# Gizlilik Bildirimi: Dialogue Society Platform
 
 Sürüm 1.8 · 3 Aralık 2026
 
-Bu bildirim, Dialogue Society Gönüllü Merkezi'nin (Volunteer Hub) hangi kişisel bilgileri topladığını, bunları neden kullandığımızı, kimlerin görebildiğini ve hangi haklara sahip olduğunuzu açıklar. Hesap oluşturmadan önce okumanız gerekir. Bu metin İngilizce bildirimin çevirisidir; aralarında bir fark olursa İngilizce sürüm geçerlidir.
+Bu bildirim, Dialogue Society Platform'un hangi kişisel bilgileri topladığını, bunları neden kullandığımızı, kimlerin görebildiğini ve hangi haklara sahip olduğunuzu açıklar. Hesap oluşturmadan önce okumanız gerekir. Bu metin İngilizce bildirimin çevirisidir; aralarında bir fark olursa İngilizce sürüm geçerlidir.
 
 ## Biz kimiz
 
-Gönüllü Merkezi'ni, İngiltere ve Galler'de kayıtlı bir hayır kurumu olan Dialogue Society (kurum numarası 1117039), 29 High Holborn, London WC1V 6AZ yönetir. Merkezdeki bilgilerin veri sorumlusu Dialogue Society'dir.
+Dialogue Society Platform'u, İngiltere ve Galler'de kayıtlı bir hayır kurumu olan Dialogue Society (kurum numarası 1117039), 29 High Holborn, London WC1V 6AZ yönetir. Platform'daki bilgilerin veri sorumlusu Dialogue Society'dir.
 
 ## Ne topluyoruz
 
@@ -19,7 +19,7 @@ Gönüllü Merkezi'ni, İngiltere ve Galler'de kayıtlı bir hayır kurumu olan 
 | Yüklediğiniz el ilanı veya davetiye dahil etkinlik istekleri | Bizden bir etkinlik eklememizi veya düzenlememizi istediğinizde |
 | Etkinliklere yüklediğiniz dosyalar | Bir etkinliğe görsel veya belge eklediğinizde |
 | Şubenizin Medya alanına eklediğiniz veya bir fotoğraf yükleme isteğiyle gönderdiğiniz fotoğraflar (seçtiğiniz albüm veya etkinlik, notunuz ve yöneticinin kararıyla birlikte) | Fotoğraf eklediğinizde veya böyle bir istek gönderdiğinizde |
-| Etkinliklerimizde ve faaliyetlerimizde çekilen, sizin de yer alabileceğiniz fotoğraflar | Düzenleyicilerimiz veya gönüllülerimiz bunları Merkezde paylaştığında |
+| Etkinliklerimizde ve faaliyetlerimizde çekilen, sizin de yer alabileceğiniz fotoğraflar | Düzenleyicilerimiz veya gönüllülerimiz bunları Platform'da paylaştığında |
 | Gizlilik bildirimi onayınız ve isteğe bağlı tercihleriniz | Kaydolduğunuzda veya profilinizde değiştirdiğinizde |
 | Takip ettiğiniz şubeler | Kaydolduğunuzda veya profilinizde değiştirdiğinizde |
 | Gönüllülük başvurusu (motivasyon, uygunluk, beceriler, verdiyseniz telefon) | Gönüllü olmak için başvurduğunuzda |
@@ -31,19 +31,19 @@ Gönüllü Merkezi'ni, İngiltere ve Galler'de kayıtlı bir hayır kurumu olan 
 | Anlık bildirimler (isteğe bağlı): Açarsanız, bildirim gönderebilmek için her cihazınızın teknik bir adresini saklarız. Bu adres, bildirimleri kapattığınızda, o cihazda oturumu kapattığınızda ya da hesabınızı sildiğinizde silinir. | Bir cihazda anlık bildirimleri açtığınızda |
 | Önemli değişikliklerin kaydı (örneğin rol değişiklikleri ve silmeler) | Bu değişiklikler olduğunda, güvenlik ve hesap verebilirlik için |
 
-Merkezde özel nitelikli veri (sağlık, din veya etnik köken gibi) toplamıyoruz. Lütfen serbest metin alanlarına bu tür bilgiler yazmayın.
+Platform'da özel nitelikli veri (sağlık, din veya etnik köken gibi) toplamıyoruz. Lütfen serbest metin alanlarına bu tür bilgiler yazmayın.
 
 ## Neden kullanıyoruz
 
-Bilgilerinizi gönüllülük faaliyetlerimizi yürütmek için kullanırız: etkinlikleri düzenlemek, kayıtları ve bekleme listelerini yönetmek, şube ve bölgeleri koordine etmek ve Merkezi güvende tutmak. Hukuki dayanağımız, hayır kurumumuzun gönüllü programını yürütmekteki meşru menfaatimizdir. Buna istediğiniz zaman itiraz edebilirsiniz (bkz. Haklarınız). Bir şubeyi takip ederseniz, bunu size o şubenin etkinliklerini göstermek için kullanırız.
+Bilgilerinizi gönüllülük faaliyetlerimizi yürütmek için kullanırız: etkinlikleri düzenlemek, kayıtları ve bekleme listelerini yönetmek, şube ve bölgeleri koordine etmek ve Platform'u güvende tutmak. Hukuki dayanağımız, hayır kurumumuzun gönüllü programını yürütmekteki meşru menfaatimizdir. Buna istediğiniz zaman itiraz edebilirsiniz (bkz. Haklarınız). Bir şubeyi takip ederseniz, bunu size o şubenin etkinliklerini göstermek için kullanırız.
 
-Görevleri, toplantıları ve bildirimleri şubenizde ve bölgenizdeki gönüllülüğü koordine etmek için kullanırız. Mesajlar bölümünü, bir şubenin üyeleri birbiriyle konuşabilsin ve yöneticiler İletişim üzerinden gelen soruları yanıtlayabilsin diye kullanırız. Bunun hukuki dayanağı da aynı meşru menfaatimizdir. Mesaj bildirimlerinde gönderenin adı görünür, mesajın metni asla görünmez. Size atanan bir görev için hatırlatmalar açıksa, size Merkezde ve profilinizde kapatmadığınız sürece e-postayla hatırlatırız.
+Görevleri, toplantıları ve bildirimleri şubenizde ve bölgenizdeki gönüllülüğü koordine etmek için kullanırız. Mesajlar bölümünü, bir şubenin üyeleri birbiriyle konuşabilsin ve yöneticiler İletişim üzerinden gelen soruları yanıtlayabilsin diye kullanırız. Bunun hukuki dayanağı da aynı meşru menfaatimizdir. Mesaj bildirimlerinde gönderenin adı görünür, mesajın metni asla görünmez. Size atanan bir görev için hatırlatmalar açıksa, size Platform'da ve profilinizde kapatmadığınız sürece e-postayla hatırlatırız.
 
 Bir şey isteğe bağlıdır ve yalnızca onayınızla kullanılır; onayınızı profilinizde istediğiniz zaman geri çekebilirsiniz: size ara sıra e-postayla haber gönderilmesi.
 
 ## Etkinliklerimizdeki fotoğraflar
 
-Dialogue Society etkinliklerinde ve faaliyetlerinde fotoğraf çekiyoruz. Bu fotoğraflar, o şubenin giriş yapmış üyelerinin ve takipçilerinin (şubeyi takip eden, Merkezde hesabı olan herkes) görebildiği Merkezin Medya alanında ve herkese açık etkinlik sayfalarında paylaşılabilir. Bunu, hayır kurumumuzun çalışmalarını kayıt altına alma ve gösterme konusundaki meşru menfaatimize dayanarak yaparız. Fotoğrafınızın çekilmesini kabul etmek, Merkeze üye olmanın bir koşulu değildir.
+Dialogue Society etkinliklerinde ve faaliyetlerinde fotoğraf çekiyoruz. Bu fotoğraflar, o şubenin giriş yapmış üyelerinin ve takipçilerinin (şubeyi takip eden, Platform'da hesabı olan herkes) görebildiği Platform'un Medya alanında ve herkese açık etkinlik sayfalarında paylaşılabilir. Bunu, hayır kurumumuzun çalışmalarını kayıt altına alma ve gösterme konusundaki meşru menfaatimize dayanarak yaparız. Fotoğrafınızın çekilmesini kabul etmek, Platform'a üye olmanın bir koşulu değildir.
 
 - Fotoğrafınızın çekilmesini istemiyorsanız, lütfen etkinlikte düzenleyiciye söyleyin.
 - Sizin yer aldığınız bir fotoğrafın kaldırılmasını isterseniz medway@dialoguesociety.org adresine e-posta gönderin; fotoğrafı kaldırırız.
@@ -57,23 +57,23 @@ Dialogue Society etkinliklerinde ve faaliyetlerinde fotoğraf çekiyoruz. Bu fot
 | Bölgenizin Bölge Direktörleri | Aynı bilgiler, bölgelerindeki tüm şubeler için |
 | Ulusal Koordinatörler | Gönüllüler ve mütevelliler için yalnızca sayılar; şube ve bölge yöneticilerinin bilgileri |
 | Şubenizin üyeleri | Kime atandıkları ve üzerlerindeki notlar dahil şube görevleri |
-| Şubenizin üyeleri, mütevellileri ve takipçileri (şubeyi takip eden, Merkezde hesabı olan herkes), Şube Yöneticileri ve bölgenizin Bölge Direktörleri | Şubenizin Medya alanındaki fotoğraflar. Bir yükleme isteğiyle gönderdiğiniz fotoğrafları, onaylanana kadar yalnızca siz ve isteği inceleyen yöneticiler görür. |
+| Şubenizin üyeleri, mütevellileri ve takipçileri (şubeyi takip eden, Platform'da hesabı olan herkes), Şube Yöneticileri ve bölgenizin Bölge Direktörleri | Şubenizin Medya alanındaki fotoğraflar. Bir yükleme isteğiyle gönderdiğiniz fotoğrafları, onaylanana kadar yalnızca siz ve isteği inceleyen yöneticiler görür. |
 | Şubenizin mütevellileri | Şubenizin faaliyetleri: etkinlikleri, şube görevleri (kime atandıkları ve üzerlerindeki notlar dahil), şubenin toplantıları ile bunların gündemi, kararları ve dosyaları ve burada görünen şube üyelerinin adları. Mütevelliler bunları görebilir ancak değiştiremez. |
 | Bir toplantıya davet edilenler, düzenleyeni ve şubesinin ya da bölgesinin yöneticileri | O toplantı (takvimde de), davetlileri, gündemi, kararları ve dosyaları. Başka kimse göremez. |
 | Ulusal Koordinatörler | Yalnızca ulusal görevler ve toplantılar; gönüllülerin adlarını asla görmezler |
 | Bir konuşmadaki kişiler | O konuşmanın mesajları. Bir konuşmayı yalnızca içindeki kişiler okuyabilir: yöneticiler başka üyelerin mesajlarını okuyamaz. |
 | Şubenize İletişim üzerinden gelen mesajları yanıtlayan yöneticiler | İletişim üzerinden gönderdiğiniz mesajlar ve e-posta adresiniz |
 | Şikâyetleri inceleyen yöneticiler (şubenizin Şube Yöneticileri; gerekirse Bölge Direktörünüz veya Ulusal Koordinatörler) | Yalnızca şikâyet edilen mesaj, onu kimin gönderdiği ve şikâyet eden kişinin notu. Konuşmanın geri kalanını okuyamazlar. |
-| Merkezde başka hiç kimse | E-posta adresiniz ve telefon numaranız |
+| Platform'da başka hiç kimse | E-posta adresiniz ve telefon numaranız |
 
 Herkese açık etkinlikler, giriş yapmadan da web sitemizde gösterilir. Orada üyeler, katılımcılar veya etkinlik iletişim kişileri hakkında hiçbir bilgi gösterilmez; çevrim içi toplantı bağlantılarını yalnızca giriş yapmış üyeler görebilir.
 
-Bilgilerinizi satmayız ve pazarlama için paylaşmayız. Merkezi yürütmek için, verilerinizi koruyan sözleşmeler kapsamında şu hizmet sağlayıcılarını kullanırız: Supabase (veritabanı, giriş ve dosya depolama, AB'de barındırılır), Lovable (web uygulamasının barındırılması), GitHub (kaynak kodu; üye verisi tutmaz) ve hesap e-postaları ile görev hatırlatmaları için e-posta hizmet sağlayıcımız.
+Bilgilerinizi satmayız ve pazarlama için paylaşmayız. Platform'u yürütmek için, verilerinizi koruyan sözleşmeler kapsamında şu hizmet sağlayıcılarını kullanırız: Supabase (veritabanı, giriş ve dosya depolama, AB'de barındırılır), Lovable (web uygulamasının barındırılması), GitHub (kaynak kodu; üye verisi tutmaz) ve hesap e-postaları ile görev hatırlatmaları için e-posta hizmet sağlayıcımız.
 
 ## Ne kadar süre saklıyoruz
 
 - Hesabınız bizimle gönüllülük yaptığınız sürece aktif kalır. Gönüllülüğü bırakırsanız hesabınızı Profilinizden silebilir veya bizden silmemizi isteyebilirsiniz.
-- Merkezde silinen her şey (etkinlikler, istekler, hesaplar) yanlışlıkla silinmişse geri yüklenebilmesi için 30 gün Geri Dönüşüm Kutusunda kalır, sonra kalıcı olarak kaldırılır.
+- Platform'da silinen her şey (etkinlikler, istekler, hesaplar) yanlışlıkla silinmişse geri yüklenebilmesi için 30 gün Geri Dönüşüm Kutusunda kalır, sonra kalıcı olarak kaldırılır.
 - Silinen görevler ve toplantılar 30 gün Geri Dönüşüm Kutusunda kalır, sonra notları ve dosyalarıyla birlikte kaldırılır.
 - Mesajlar: 24 ay boyunca yeni mesaj gelmeyen bir konuşma silinir. Sildiğiniz bir mesaj hemen kaldırılır ve "Mesaj silindi" olarak görünür. Bir konuşmayı silmek onu yalnızca sizin için gizler; içindeki herkes onu silince veya ayrılınca tamamen silinir. İletişim konuşmaları da, kimse silmemiş olsa bile, aynı 24 ay kuralına tabidir; bir şube ekibinin sildiği İletişim mesajları 30 gün Geri Dönüşüm Kutusunda kalır.
 - Şikâyet edilen bir mesaj, sonradan konuşmadan silinse bile şikâyetle birlikte 24 ay saklanır.
@@ -100,4 +100,4 @@ Bilgilerinizi işleme şeklimizden memnun değilseniz, Bilgi Komiserliği Ofisi'
 
 ## Bu bildirimdeki değişiklikler
 
-Bu bildirimi sizi etkileyecek şekilde değiştirirsek, Merkez bir sonraki girişinizde yeni sürümü okuyup onaylamanızı ister. Her sürüm numaralandırılır ve tarihlenir.
+Bu bildirimi sizi etkileyecek şekilde değiştirirsek, Platform bir sonraki girişinizde yeni sürümü okuyup onaylamanızı ister. Her sürüm numaralandırılır ve tarihlenir.
