@@ -6,7 +6,7 @@ Database: `supabase/migrations/20261128090000_notification_settings_self_reminde
 `20261125090100_notifications.sql`); in-app notices always immediate and the daily summary as an email:
 `20261208090000_notifications_inapp_immediate.sql`; notice emails, email switches and stop links:
 `20261208090100_notification_emails.sql`; mentions at once, sending order, Auth reserve and the 250 warning:
-`20261208090200_email_priorities_budget.sql`; push notifications: `20261212090000_web_push.sql` (`docs/push.md`). Texts: `src/lib/notification-text.ts` (i18n keys `notifications.kinds.*`,
+`20261208090200_email_priorities_budget.sql`; volunteers get no daily summary: `20261229090000_volunteer_no_digest.sql`; push notifications: `20261212090000_web_push.sql` (`docs/push.md`). Texts: `src/lib/notification-text.ts` (i18n keys `notifications.kinds.*`,
 `notifications.groups.*`), never stored sentences.
 
 ## Who gets what
@@ -91,6 +91,30 @@ the per-type RPCs below and nothing else (`src/components/app/NotificationSettin
 - **Note notices group per task**: while a person's "new note" notice for a task is unread, further notes update it
   ("3 new notes on: <task>", `payload.count`). Note and mention notices link to `/tasks?task=<id>&note=<note id>`;
   the panel scrolls to that note and highlights it (`task-note` with `data-highlighted="true"`).
+
+## Volunteers: no daily summary
+
+`20261229090000_volunteer_no_digest.sql`. A **volunteer** (the `volunteer` role; trustees, Branch Managers, Regional
+Directors and National Coordinators are unchanged, `gets_daily_summary()`) never gets the daily summary email. The
+timing is decided per person when the notice is created (`notification_email_mode_for(user, kind)`):
+
+| For a volunteer | Email |
+|---|---|
+| A task assigned to me (also a task group), an @mention, requests waiting for my review | at once (as for everyone) |
+| A reminder of my own task | its own email (as for everyone) |
+| A meeting I am invited to: invitation, change, cancellation | at once |
+| A decision on my own request (task, meeting, photos, downloads), my role or Core team change | at once |
+| Someone took or joined my task, status changes and notes on my tasks, new messages, the photo nudge | **no email** (in the app; push if that type's push is on) |
+
+- The per-type email switches still apply (Profile > Notifications). `get_notification_settings()` returns
+  `digest: false` and `email_timing: 'none'` for the types never emailed to them; the screen shows no email checkbox
+  for those (`profile-notification-email-none`), and the first Email choice reads "Everything about me, right away"
+  (`emailModes.allNow`) instead of mentioning a daily summary. The mode shown ignores the `none` types.
+- The emails at once for meeting changes, cancellations and decisions use the bell's sentence (`noticeSentence` in
+  `src/lib/email/templates.ts`).
+- The role is read again when the summary runs (notices marked for someone who is now a volunteer are settled
+  without an email) and when a queued summary is sent (`notice_email_context` → not applicable, skipped). Nothing
+  stored was rewritten.
 
 ## Daily summary email
 

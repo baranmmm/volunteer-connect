@@ -1787,6 +1787,7 @@
       "inAppAlways": "Bildirimler her zaman uygulamada (zil simgesinde) hemen görünür.",
       "emailModes": {
         "all": "Önemliler hemen, diğerleri günlük özette",
+        "allNow": "Benimle ilgili her şey, hemen",
         "important": "Yalnızca önemliler",
         "none": "E-posta yok",
         "custom": "Özel: Gelişmiş ayarlarda bildirim türüne göre seçildi."
@@ -1796,7 +1797,8 @@
         "type": "Bildirim",
         "inapp": "Uygulama",
         "email": "E-posta",
-        "push": "Anlık"
+        "push": "Anlık",
+        "noEmail": "Bu bildirim için e-posta yok"
       },
       "cell": "{{label}} — {{channel}}",
       "short": {

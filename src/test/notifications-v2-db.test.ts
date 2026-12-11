@@ -265,7 +265,7 @@ describe("immediate notice emails", () => {
       expect(await stored(ids.vol1, "task_assigned")).toHaveLength(2);
       expect(await listed(ids.vol1)).toEqual(expect.arrayContaining(["task_assigned"]));
       expect(await outbox(ids.vol1, "notice")).toHaveLength(2);
-      // Digest kinds never get an immediate email.
+      // Digest kinds never get an immediate email (and a volunteer has no daily summary, 20261229090000).
       await as(ids.vol1);
       const t = await createTask({
         scope: "branch",
@@ -275,7 +275,9 @@ describe("immediate notice emails", () => {
       });
       await as(ids.vol1b);
       await one("SELECT public.set_task_status($1,'done') v", [t]);
-      expect(await stored(ids.vol1, "task_status_changed")).toMatchObject([{ email_digest: true }]);
+      expect(await stored(ids.vol1, "task_status_changed")).toMatchObject([
+        { email_digest: false },
+      ]);
       expect(await outbox(ids.vol1, "notice")).toHaveLength(2);
     }));
 
