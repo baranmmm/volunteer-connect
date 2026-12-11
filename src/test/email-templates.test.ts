@@ -593,6 +593,36 @@ describe("email templates", () => {
       payload: { added: 1 },
     });
     expect(photos.text).toContain("Ayşe added 1 of your photos to “Iftar”");
+    // Volunteers' tasks (20261230090000): notes and take/join.
+    const notes = render("en", "task_note", {
+      kind: "task_note_added",
+      title: "Posters",
+      link: "/tasks?task=t1&note=n1",
+      payload: { count: 3 },
+    });
+    expect(notes.subject).toBe("New note: Posters");
+    expect(notes.text).toContain("3 new notes on: “Posters”");
+    expect(notes.text).toContain(`Open the task: ${ORIGIN}/tasks?task=t1&note=n1`);
+    const one = render("tr", "task_note", {
+      kind: "task_note_added",
+      title: "Afiş",
+      payload: { count: 1 },
+    });
+    expect(one.subject).toBe("Yeni not: Afiş");
+    const taken = render("en", "task_assigned", {
+      kind: "task_joined",
+      title: "Hall",
+      payload: { action: "take" },
+    });
+    expect(taken.subject).toBe("Task taken: Hall");
+    expect(taken.text).toContain("Ayşe took the task “Hall”");
+    const joined = render("en", "task_assigned", {
+      kind: "task_joined",
+      title: "Hall",
+      payload: {},
+    });
+    expect(joined.subject).toBe("Someone joined your task: Hall");
+    expect(joined.text).toContain("Ayşe joined your task “Hall”");
     // Kinds without a sentence here (summary-only ones) still refuse.
     expect(() => render("en", "task_status", { kind: "task_status_changed" })).toThrow();
   });

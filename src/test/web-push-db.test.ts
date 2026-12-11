@@ -255,7 +255,8 @@ describe("push settings and queueing", () => {
         task_assigned: true,
         mention: true,
         review: true,
-        task_status: false,
+        // A volunteer: status changes have no email for them, so they are pushed by default (20261230090000).
+        task_status: true,
         task_note: false,
         task_reminder: false,
         meeting: true,
@@ -300,12 +301,18 @@ describe("push settings and queueing", () => {
         "task_group_created",
         "task_group_created",
       ]);
-      // Off by default (task status, task notes): a notice and maybe an email, but no push.
+      // Off by default (task notes): a notice and maybe an email, but no push. Status changes: on for a volunteer.
       await system();
       await db.exec("DELETE FROM push_outbox");
-      expect(await notify(ids.bm, ids.vol, "task_status_changed")).not.toBeNull();
       expect(await notify(ids.bm, ids.vol, "task_note_added")).not.toBeNull();
       expect(await pending(ids.vol)).toEqual([]);
+      expect(await notify(ids.bm, ids.vol, "task_status_changed")).not.toBeNull();
+      expect((await pending(ids.vol)).map((r) => r.kind)).toEqual([
+        "task_status_changed",
+        "task_status_changed",
+      ]);
+      await system();
+      await db.exec("DELETE FROM push_outbox");
       // The actor is never notified.
       await notify(ids.vol, ids.vol, "task_assigned");
       expect(await pending(ids.vol)).toEqual([]);

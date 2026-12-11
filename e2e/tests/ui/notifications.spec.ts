@@ -223,7 +223,7 @@ test.describe("Notifications", () => {
     expect(later.data).toHaveLength(0);
   });
 
-  test("volunteers get no daily summary: no email switch for summary-only notices; a meeting change is emailed at once", async ({ freshUser, freshBranch, pageAs }) => {
+  test("volunteers get no daily summary: no email switch for status changes, media, messages; a meeting change is emailed at once", async ({ freshUser, freshBranch, pageAs }) => {
     const branch = await freshBranch("notif-vol-nodigest");
     const manager = await freshUser({ role: "branch_manager", branch });
     const volunteer = await freshUser({ role: "volunteer", branch });
@@ -231,15 +231,17 @@ test.describe("Notifications", () => {
     await page.goto("/profile");
     await expect(emailMode(page)).toHaveAttribute("data-mode", "all", { timeout: APP_LOAD_TIMEOUT });
     await openAdvanced(page);
-    for (const type of ["task_status", "task_note", "media", "message"]) {
+    for (const type of ["task_status", "media", "message"]) {
       await expect(typeRow(page, type)).toHaveAttribute("data-email-timing", "none");
       await expect(typeRow(page, type).getByTestId("profile-notification-email")).toHaveCount(0);
       await expect(typeRow(page, type).getByTestId("profile-notification-email-none")).toBeVisible();
     }
-    for (const type of ["meeting", "request_decided", "task_assigned"]) {
+    for (const type of ["meeting", "request_decided", "task_assigned", "task_note"]) {
       await expect(typeRow(page, type)).toHaveAttribute("data-email-timing", "immediate");
       await expect(typeRow(page, type).getByTestId("profile-notification-email")).toBeChecked();
     }
+    // Status changes on their tasks have no email, so they are pushed by default.
+    await expect(typeRow(page, "task_status")).toHaveAttribute("data-push", "true");
 
     // A change to a meeting they are invited to: one notice email at once, never a daily summary.
     const meeting = await createMeetingAs(manager, {

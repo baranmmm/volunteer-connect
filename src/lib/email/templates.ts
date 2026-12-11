@@ -1007,30 +1007,38 @@ function notice(ctx: RenderContext): RenderedEmail {
   if (sentence) {
     // Volunteers get these at once instead of in a daily summary (20261229090000): meeting changes and cancellations,
     // decisions on their requests, their role or Core team. The sentence is the one the app shows in the bell.
+    // Volunteers' tasks (20261230090000): someone took or joined it, new notes on it.
     const meeting = n.kind === "meeting_changed" || n.kind === "meeting_cancelled";
+    const task = n.kind === "task_joined" || n.kind === "task_note_added";
     const name = subjectTitle(title || (tr ? "Güncelleme" : "Update"));
     const subject =
-      n.kind === "meeting_changed"
-        ? `${tr ? "Toplantı değişti" : "Meeting changed"}: ${name}`
-        : n.kind === "meeting_cancelled"
-          ? `${tr ? "Toplantı iptal edildi" : "Meeting cancelled"}: ${name}`
-          : n.kind === "role_changed"
-            ? tr
-              ? "Rolünüz değişti"
-              : "Your role has changed"
-            : n.kind === "core_team_changed"
-              ? tr
-                ? "Çekirdek ekip üyeliğiniz"
-                : "Your Core team membership"
-              : n.kind.startsWith("volunteer_application_")
+      n.kind === "task_note_added"
+        ? `${tr ? "Yeni not" : "New note"}: ${name}`
+        : n.kind === "task_joined"
+          ? n.payload["action"] === "take"
+            ? `${tr ? "Görev alındı" : "Task taken"}: ${name}`
+            : `${tr ? "Görevinize katılan var" : "Someone joined your task"}: ${name}`
+          : n.kind === "meeting_changed"
+            ? `${tr ? "Toplantı değişti" : "Meeting changed"}: ${name}`
+            : n.kind === "meeting_cancelled"
+              ? `${tr ? "Toplantı iptal edildi" : "Meeting cancelled"}: ${name}`
+              : n.kind === "role_changed"
                 ? tr
-                  ? "Gönüllülük başvurunuz"
-                  : "Your volunteer application"
-                : title
-                  ? `${tr ? "İsteğinize karar verildi" : "Decision on your request"}: ${name}`
-                  : tr
-                    ? "İsteğinize karar verildi"
-                    : "Decision on your request";
+                  ? "Rolünüz değişti"
+                  : "Your role has changed"
+                : n.kind === "core_team_changed"
+                  ? tr
+                    ? "Çekirdek ekip üyeliğiniz"
+                    : "Your Core team membership"
+                  : n.kind.startsWith("volunteer_application_")
+                    ? tr
+                      ? "Gönüllülük başvurunuz"
+                      : "Your volunteer application"
+                    : title
+                      ? `${tr ? "İsteğinize karar verildi" : "Decision on your request"}: ${name}`
+                      : tr
+                        ? "İsteğinize karar verildi"
+                        : "Decision on your request";
     return memberBuild(ctx, lang, type, {
       subject,
       preheader: sentence,
@@ -1038,9 +1046,13 @@ function notice(ctx: RenderContext): RenderedEmail {
         ? tr
           ? "Toplantı güncellemesi"
           : "Meeting update"
-        : tr
-          ? "Size bir güncelleme"
-          : "An update for you",
+        : task
+          ? tr
+            ? "Görevinizde yenilik var"
+            : "News on your task"
+          : tr
+            ? "Size bir güncelleme"
+            : "An update for you",
       blocks: [
         hello,
         { kind: "p", text: sentence },
@@ -1050,9 +1062,13 @@ function notice(ctx: RenderContext): RenderedEmail {
             ? tr
               ? "Toplantıyı aç"
               : "Open the meeting"
-            : tr
-              ? "Uygulamada aç"
-              : "Open in the hub",
+            : task
+              ? tr
+                ? "Görevi aç"
+                : "Open the task"
+              : tr
+                ? "Uygulamada aç"
+                : "Open in the hub",
           url,
         },
       ],
@@ -1063,6 +1079,8 @@ function notice(ctx: RenderContext): RenderedEmail {
 
 /** Kinds a notice email renders from the app's own sentence (notifications.kinds.* in the locale files). */
 const SENTENCE_KINDS = new Set([
+  "task_joined",
+  "task_note_added",
   "meeting_changed",
   "meeting_cancelled",
   "task_request_accepted",
@@ -1098,6 +1116,8 @@ export function noticeSentence(n: EmailNotice, lang: Lang): string | null {
     (p["change"] === "link_added" || p["change"] === "location_added")
   )
     key = `meeting_changed_${p["change"]}`;
+  else if (n.kind === "task_joined" && p["action"] === "take") key = "task_joined_take";
+  else if (n.kind === "task_note_added" && count > 1) key = "task_note_added_many";
   else if (n.kind === "media_upload_approved" || n.kind === "media_download_approved")
     key = `${n.kind}_${count === 1 ? "one" : "other"}`;
   const text = kinds[key];
