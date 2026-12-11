@@ -30,6 +30,7 @@ const base: HubEvent = {
   online_url: null,
   capacity: null,
   registration_enabled: true,
+  reminders_enabled: true,
   is_external: false,
   location_tba: false,
   max_places: 1,

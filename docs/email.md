@@ -10,7 +10,7 @@ API. Everything stays on free tiers: Brevo's free plan allows **300 emails a day
 | `guest_confirm` | a guest registers for a public event | the guest | none (no seat yet) |
 | `registration_confirmed` | registered, waitlisted, promoted from the waitlist, or a guest registers again (resent) | member or confirmed guest | `METHOD:REQUEST` (not for the waitlist) |
 | `event_update` | a published public event's time or place changes (also "To be announced" → a real place) | registered and waitlisted | `METHOD:REQUEST`, same UID, new SEQUENCE (not for the waitlist) |
-| `event_reminder` | two London days before the start | registered (not waitlisted) | none |
+| `event_reminder` | two London days before the start (`when: two_days`), and on the morning of the event (`when: today`, for people registered before that day); not when the organiser turned reminders off on the attendees page (`events.reminders_enabled`) | registered (not waitlisted) | `METHOD:REQUEST`, same UID and SEQUENCE; plus a map link (in-person) and "Add to Google Calendar" |
 | `registration_cancelled` | the person cancels | member or guest | `METHOD:CANCEL`, SEQUENCE + 1 |
 | `event_cancelled` | the event is cancelled or removed | registered and waitlisted | `METHOD:CANCEL` (not for the waitlist) |
 | `subscriber_confirm` | "Get event updates" (double opt-in) | the subscriber | none |
@@ -28,7 +28,9 @@ and place. Event and guest templates are English only (`src/lib/email/templates.
 text with a heading, no images) and a plain-text part. Times are Europe/London.
 
 - **Guests** get signed links (`src/lib/email/links.server.ts`): `/e/confirm` (valid 48 hours) and `/e/cancel`
-  (shown until the event starts). **Members** get a link to `/events/<id>` in the app and cancel there.
+  (shown until the event starts). **Members** get a link to `/events/<id>` in the app and the same signed
+  "Can't make it?" `/e/cancel` link (no sign-in needed; cancelling needs a click on the page, never on load). A seat
+  freed by a cancel goes to the first on the waitlist, who gets a "you have a place" confirmation.
 - **Online events**: the joining link is never in an email or calendar file; the place reads "Online — the organisers
   will share the joining details".
 - **Calendar files** (`src/lib/email/ics.ts`): UID `<registration id>@dialoguesociety-hub` (one entry per attendee and
@@ -85,7 +87,7 @@ text with a heading, no images) and a plain-text part. Times are Europe/London.
     seconds. This replaces the GitHub workflow as the sender of priorities 3–5. Setup and checks: `docs/push.md`
     "Production setup / troubleshooting";
   - the queueing runs on pg_cron: `notification-digest` (daily summaries, from 08:00 London), `task-reminders` (from
-    09:00 London) and `event-reminders` (`enqueue_event_reminders()`, 2 days before, at :20 past 07, 08, 09, 13 and
+    09:00 London) and `event-reminders` (`enqueue_event_reminders()`, 2 days before and the morning reminders of the day (first run 07:20 UTC), at :20 past 07, 08, 09, 13 and
     18 UTC); all idempotent. Announcements over the daily limit continue the next day. Announcements also have their own cap of 150 a London day
   (`email_announcement_daily_limit()`); the Announce dialog shows how many days a send takes (docs/mailing-list.md).
   - by hand only, the "Task reminders" GitHub workflow (`/api/public/task-reminders`, manual fallback with

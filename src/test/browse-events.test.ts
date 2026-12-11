@@ -38,6 +38,7 @@ function row(over: Partial<HubEvent> = {}): HubEvent {
     end_at: "2026-12-10T20:00:00Z",
     capacity: null,
     registration_enabled: true,
+    reminders_enabled: true,
     is_external: false,
     location_tba: false,
     max_places: 1,

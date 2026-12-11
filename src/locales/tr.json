@@ -2396,7 +2396,13 @@
         "volunteer": "Gönüllü",
         "trustee": "Mütevelli"
       }
-    }
+    },
+    "emailsTitle": "Katılımcılara giden e-postalar",
+    "reminders": "Hatırlatma e-postaları",
+    "remindersHelp": "Etkinlikten 2 gün önce ve etkinlik sabahı; saat, adres, harita bağlantısı ve \"Takvime ekle\" ile gönderilir.",
+    "remindersOn": "Hatırlatma e-postaları açık",
+    "remindersOff": "Hatırlatma e-postaları kapalı",
+    "cancelledAt": "İptal: {{time}}"
   },
   "announce": {
     "button": "Abonelere duyur",

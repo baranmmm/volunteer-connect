@@ -140,11 +140,10 @@ async function prepare(
         typeof reg["waitlist_position"] === "number" ? reg["waitlist_position"] : null,
     };
     const links: RenderContext["links"] = {};
-    if (registration.guest) {
-      if (row.template === "guest_confirm")
-        links.guestConfirm = await emailLink("guest-confirm", registration.id, origin);
-      links.guestCancel = await emailLink("guest-cancel", registration.id, origin);
-    }
+    if (registration.guest && row.template === "guest_confirm")
+      links.guestConfirm = await emailLink("guest-confirm", registration.id, origin);
+    // "Can't make it?": the signed cancel link, for guests and members (no sign-in needed).
+    links.cancel = await emailLink("guest-cancel", registration.id, origin);
     // The online link: only in confirmations and reminders, only for someone who holds a place on a published
     // online event (the claim already skipped unconfirmed guests and inactive members).
     const onlineUrl =
