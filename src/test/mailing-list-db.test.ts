@@ -292,7 +292,7 @@ describe("subscribing", () => {
 
 describe("who sees the mailing list", () => {
   it(
-    "Branch Managers see their branch's contacts and events only; others are refused; counts per branch for RDs and NCs",
+    "Branch Managers see their branch's contacts with their whole history; others are refused; counts per branch for RDs and NCs",
     tx(async () => {
       const own = await event();
       const other = await event({ branch: ids.b2 });
@@ -304,13 +304,13 @@ describe("who sees the mailing list", () => {
       await db.query("UPDATE public.event_registrations SET status = 'attended'");
 
       const mine = await contacts("bm1");
-      expect(mine.contacts.map((c) => [c.email, c.attended])).toEqual([["both@example.test", 1]]);
+      expect(mine.contacts.map((c) => [c.email, c.attended])).toEqual([["both@example.test", 2]]);
       await as("bm1");
       const detail = await val<{ events: { event_id: string }[] }>(
         "SELECT public.get_mailing_contact($1)",
         [both],
       );
-      expect(detail.events.map((x) => x.event_id)).toEqual([own]);
+      expect(detail.events.map((x) => x.event_id).sort()).toEqual([own, other].sort());
       expect((await contacts("bm2")).total).toBe(2);
       for (const who of ["vol1", "rd", "member"] as const) {
         await as(who);
@@ -389,28 +389,11 @@ describe("who sees the mailing list", () => {
 
 describe("tags and segments", () => {
   it(
-    "blocks tag names about religion, ethnicity or nationality (EN/TR, any case); names are unique per branch",
+    "any tag name; names are unique per branch",
     tx(async () => {
-      await as(null);
-      const blocked = await val<boolean[]>(
-        `SELECT array_agg(public.mailing_tag_name_blocked(n) ORDER BY o) FROM unnest(ARRAY[
-          'Muslims', 'Christian students', 'İSLAM', 'Jewish', 'Halal food', 'Ethnic minority', 'Nationality: UK', 'Turkish',
-          'Kürtler', 'Müslüman', 'yahudi', 'Etnik', 'Uyruk', 'church group', 'BLACK', 'refugees']) WITH ORDINALITY u(n, o)`,
-      );
-      expect(blocked.every(Boolean)).toBe(true);
-      const allowed = await val<boolean[]>(
-        `SELECT array_agg(public.mailing_tag_name_blocked(n) ORDER BY o) FROM unnest(ARRAY[
-          'Volunteers', 'Dinner guests', 'Christmas lunch', 'Interfaith', 'Students', 'Gönüllüler', 'National events',
-          'Speakers', 'Kurtuluş']) WITH ORDINALITY u(n, o)`,
-      );
-      expect(allowed.some(Boolean)).toBe(false);
       await as("bm1");
-      await fails(
-        "SELECT public.create_mailing_tag('Muslim families')",
-        [],
-        "This tag name is not allowed",
-      );
       await fails("SELECT public.create_mailing_tag('  ')", [], "Invalid tag name");
+      for (const name of ["Muslim families", "Halal food", "Kürtler"]) await tag(name);
       await tag("Students");
       await fails(
         "SELECT public.create_mailing_tag('students')",
@@ -420,20 +403,15 @@ describe("tags and segments", () => {
       await tag("Students", "bm2"); // another branch
       const t = await tag("Speakers");
       await as("bm1");
-      await fails(
-        "SELECT public.rename_mailing_tag($1, 'Arab speakers')",
-        [t],
-        "This tag name is not allowed",
-      );
-      expect(await val("SELECT public.rename_mailing_tag($1, 'Guest speakers')", [t])).toEqual({
+      expect(await val("SELECT public.rename_mailing_tag($1, 'Arab speakers')", [t])).toEqual({
         id: t,
-        name: "Guest speakers",
+        name: "Arab speakers",
       });
     }),
   );
 
   it(
-    "segments filter by tags, source, join date and the branch's events; only valid filters are saved",
+    "segments filter by tags, source, join date and events; only valid filters are saved",
     tx(async () => {
       const e1 = await event();
       const e2 = await event();
@@ -466,16 +444,19 @@ describe("tags and segments", () => {
       expect((await contacts("bm1", null, "ADA@")).total).toBe(1);
 
       const other = await event({ branch: ids.b2 });
+      expect(await emails({ attended_events: [other] })).toEqual([]); // any public event may be used
       const t2 = await tag("Other", "bm2");
       await as("bm1");
       for (const bad of [
         { religion: ["x"] },
         { tags_any: [t2] },
-        { attended_events: [other] },
         { sources: ["imported"] },
         { min_attended: 0 },
         { joined_after: "2026-02-30" },
         { tags_any: "x" },
+        { branches_any: [id(99)] },
+        { answers: [{ question_id: id(99), value: "x" }] },
+        { answers: [{ value: "x" }] },
       ])
         await fails(
           "SELECT public.save_mailing_segment(NULL, 'Bad', $1::jsonb)",
@@ -499,6 +480,116 @@ describe("tags and segments", () => {
       ).toEqual({});
       await as("bm2");
       await fails("SELECT public.delete_mailing_segment($1)", [seg.id], "Segment not found");
+    }),
+  );
+
+  it(
+    "segments filter on answers to event questions (any event) and on other branches followed",
+    tx(async () => {
+      const e1 = await event();
+      const e2 = await event({ branch: ids.b2 });
+      await as("bm1");
+      const [diet] = await val<{ id: string }[]>(
+        "SELECT public.set_event_questions($1, $2::jsonb)",
+        [
+          e1,
+          json([
+            {
+              type: "single_choice",
+              label: "Diet",
+              required: false,
+              options: ["Vegetarian", "Halal"],
+              allow_other: true,
+            },
+          ]),
+        ],
+      );
+      await as("bm2");
+      const [org] = await val<{ id: string }[]>(
+        "SELECT public.set_event_questions($1, $2::jsonb)",
+        [e2, json([{ type: "short_text", label: "Organisation", required: false }])],
+      );
+      await subscriber("ada@example.test", [ids.b1, ids.b2]);
+      await subscriber("bo@example.test");
+      await subscriber("cy@example.test");
+      const reg = async (e: string, email: string, answers: Row) => {
+        await service();
+        const r = await val<{ registration_id: string }>(
+          "SELECT public.guest_register($1, 'G', $2, NULL, 1, false, $3::jsonb)",
+          [e, email, json(answers)],
+        );
+        await db.query("SELECT public.guest_confirm($1)", [r.registration_id]);
+      };
+      await reg(e1, "ada@example.test", { [diet!.id]: "Halal" });
+      await reg(e1, "bo@example.test", { [diet!.id]: { other: "Kosher" } });
+      await reg(e2, "ada@example.test", { [org!.id]: "Leeds Interfaith Forum" });
+
+      const emails = async (filter: Row) =>
+        (await contacts("bm1", filter)).contacts.map((c) => c.email).sort();
+      expect(await emails({ answers: [{ question_id: diet!.id, value: "Halal" }] })).toEqual([
+        "ada@example.test",
+      ]);
+      expect(await emails({ answers: [{ question_id: diet!.id, value: "__other__" }] })).toEqual([
+        "bo@example.test",
+      ]);
+      expect(await emails({ answers: [{ question_id: diet!.id, contains: "kosh" }] })).toEqual([
+        "bo@example.test",
+      ]);
+      expect(await emails({ answers: [{ question_id: diet!.id }] })).toEqual([
+        "ada@example.test",
+        "bo@example.test",
+      ]);
+      expect(
+        await emails({
+          answers: [
+            { question_id: diet!.id, value: "Halal" },
+            { question_id: org!.id, contains: "interfaith" },
+          ],
+        }),
+      ).toEqual(["ada@example.test"]);
+      expect(await emails({ branches_any: [ids.b2] })).toEqual(["ada@example.test"]);
+      await as("bm1");
+      const ada = await val<string>(
+        "SELECT (public.get_mailing_contacts('ada@'))->'contacts'->0->>'id'",
+      );
+      const detail = await val<{ events: { answers: { label: string; value: unknown }[] }[] }>(
+        "SELECT public.get_mailing_contact($1)",
+        [ada],
+      );
+      expect(
+        detail.events
+          .flatMap((e) => e.answers)
+          .map((a) => [a.label, a.value])
+          .sort(),
+      ).toEqual([
+        ["Diet", "Halal"],
+        ["Organisation", "Leeds Interfaith Forum"],
+      ]);
+    }),
+  );
+
+  it(
+    "Branch Managers edit a contact's name and remove a contact from their list",
+    tx(async () => {
+      const ada = await subscriber("ada@example.test", [ids.b1, ids.b2]);
+      const t = await tag("Speakers");
+      await as("bm1");
+      await db.query("SELECT public.set_mailing_contact_tag($1, $2, true)", [ada, t]);
+      expect(
+        await val("SELECT public.update_mailing_contact($1, '  Ada  Lovelace ')", [ada]),
+      ).toMatchObject({
+        full_name: "Ada Lovelace",
+      });
+      await db.query("SELECT public.remove_mailing_contact($1)", [ada]);
+      expect((await contacts("bm1")).total).toBe(0);
+      expect(await branchesOf("ada@example.test")).toEqual([ids.b2]);
+      expect(
+        await rows("SELECT 1 FROM public.subscriber_tags WHERE subscriber_id = $1", [ada]),
+      ).toEqual([]);
+      await as("bm1");
+      await fails("SELECT public.update_mailing_contact($1, 'X')", [ada], "Contact not found");
+      await as("vol1");
+      await fails("SELECT public.remove_mailing_contact($1)", [ada], "Not allowed");
     }),
   );
 });
