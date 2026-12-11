@@ -10,6 +10,20 @@ export class CalendarPage {
   readonly monthView = () => this.page.getByTestId("calendar-month-view");
   readonly legend = () => this.page.getByTestId("calendar-legend");
   readonly legendItem = (status: string) => this.legend().locator(`[data-testid="calendar-legend-item"][data-status="${status}"]`);
+  readonly legendType = (type: string) => this.legend().locator(`[data-testid="calendar-legend-type"][data-item-type="${type}"]`);
+
+  /** The key is collapsed on phones (< 640px): opens it when its toggle is shown and closed. */
+  async openLegend() {
+    await expect(this.legend()).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    const toggle = this.page.getByTestId("calendar-legend-toggle");
+    if ((await toggle.count()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+    await expect(this.legend().locator('[data-testid="calendar-legend-item"]').first()).toBeVisible();
+  }
+
+  /** An entry's item type chip (`data-item-type`: public-event, members-event, meeting, ...). */
+  typeChip(view: CalendarView, eventId: string): Locator {
+    return this.card(view, eventId).getByTestId("item-type-chip");
+  }
 
   /** `?view=` makes the view independent of the device's default. */
   async goto(view: CalendarView) {

@@ -20,29 +20,27 @@ export const STATUS_BADGE: Record<StoredStatus, string> = {
   cancelled: "border-status-cancelled bg-status-cancelled-bg text-status-cancelled",
 };
 
-/** Card surfaces in the list view (and the dashboard rows). */
+/**
+ * Card surfaces in the list view (and the dashboard rows). The left stripe and the background come from the item
+ * type (`item-accent`, src/lib/item-types.ts); drafts add a dashed outline. The status itself is the badge.
+ */
 export const STATUS_CARD: Record<EventDisplayStatus, string> = {
-  draft: "border-dashed border-status-draft-border bg-status-draft-bg",
-  published: "border-l-4 border-l-status-published bg-card",
-  live: "border-l-4 border-l-status-published bg-card",
-  cancelled: "border-l-4 border-l-status-cancelled bg-card",
+  draft: "border-dashed border-status-draft-border",
+  published: "",
+  live: "",
+  cancelled: "",
 };
 
-/** Compact entries in the month grid. */
+/** Compact entries in the month grid (stripe and background from `item-pill`). */
 export const STATUS_CELL: Record<EventDisplayStatus, string> = {
-  draft: "border border-dashed border-status-draft-border bg-status-draft-bg",
-  published: "border-l-2 border-status-published bg-status-published-bg",
-  live: "border-l-2 border-status-published bg-status-published-bg",
-  cancelled: "border-l-2 border-status-cancelled bg-status-cancelled-bg",
+  draft: "border border-dashed border-status-draft-border",
+  published: "",
+  live: "",
+  cancelled: "",
 };
 
-/** Legend samples: a full outline in the status colour (the live sample uses the Happening now colours). */
-export const LEGEND_SWATCH: Record<EventDisplayStatus, string> = {
-  draft: "border-2 border-dashed border-status-draft-border bg-status-draft-bg",
-  published: "border-2 border-status-published bg-status-published-bg",
-  live: "border-2 border-status-live bg-status-live-bg",
-  cancelled: "border-2 border-status-cancelled bg-status-cancelled-bg",
-};
+/** Legend sample of a draft's dashed outline (the other statuses are shown by their icon only). */
+export const DRAFT_SWATCH = "border-2 border-dashed border-status-draft-border bg-status-draft-bg";
 
 /** Cancelled titles are struck through everywhere. */
 export const cancelledTitle = (status: string) =>

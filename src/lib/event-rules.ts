@@ -75,6 +75,8 @@ export type EventMedia = MediaRow & { url: string | null };
 export type HubEvent = EventRow & {
   media: EventMedia[];
   my_registration?: "registered" | "waitlisted" | "cancelled" | "attended" | "no_show" | null;
+  /** A meeting's calendar entry whose meeting is Core team only (listEvents only): the Core team type. */
+  meeting_core_only?: boolean;
 };
 export type EventInput = {
   title: string;

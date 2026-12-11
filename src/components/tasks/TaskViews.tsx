@@ -55,6 +55,7 @@ import {
 } from "./task-status-colors";
 import { createdDay, formatDay, scopeText, sectionLabel } from "./task-display";
 import { AssigneeNames } from "./AssigneeNames";
+import { ItemTypeChip } from "@/components/app/ItemType";
 import { TaskGroupMembers, TaskGroupProgress } from "./TaskGroupParts";
 import { DecisionInfoButton } from "./TaskDecisionInfo";
 
@@ -1219,16 +1220,21 @@ export function CalendarView({ tasks, today, onOpen, showScope }: ViewProps) {
           data-group-id={task.group?.id}
           data-overdue={overdue}
           data-mine={task.mine}
+          data-item-type="task"
           onClick={() => onOpen(task.id)}
           title={showScope ? `${task.title} · ${scopeText(t, task)}` : task.title}
           className={cn(
-            "group flex w-full min-w-0 items-center gap-1 rounded-md border px-1.5 py-1 text-left text-xs hover:bg-muted",
+            "group flex w-full min-w-0 items-center gap-1 rounded-md border px-1.5 py-1 text-left text-xs",
             phone && "min-h-11 px-3 text-sm",
-            overdue ? "border-destructive/40 bg-destructive/10 text-destructive" : "bg-card",
+            // The Task type (grey stripe and tint, src/lib/item-types.ts); overdue keeps its red tint.
+            overdue
+              ? "item-stripe border-destructive/40 bg-destructive/10 text-destructive"
+              : "item-pill",
             task.mine ? cn(TASK_MINE, "font-bold") : !overdue && TASK_OTHER_TEXT,
             task.status === "done" && "line-through",
           )}
         >
+          <ItemTypeChip type="task" compact />
           {task.mine && <MineBadge testId="tasks-calendar-item-mine" iconOnly />}
           {task.group && <Users className="size-3 shrink-0" aria-hidden />}
           <span className="min-w-0 flex-1 truncate">{task.title}</span>

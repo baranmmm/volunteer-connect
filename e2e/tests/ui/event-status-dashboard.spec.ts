@@ -29,7 +29,7 @@ test.describe("Event status and dashboard cards", () => {
     await calendar.goto("list");
     await expect(calendar.card("list", published.id)).toBeVisible();
     await expect(calendar.card("list", draft.id)).toHaveCount(0);
-    await expect(calendar.legend()).toBeVisible();
+    await calendar.openLegend();
     await expect(calendar.legendItem("draft")).toHaveCount(0);
 
     await calendar.goto("month");
@@ -126,6 +126,7 @@ test.describe("Event status and dashboard cards", () => {
       await expect(calendar.happeningNowBadge(view, published.id)).toHaveCount(0);
       await expect(calendar.happeningNowBadge(view, cancelled.id)).toHaveCount(0);
     }
+    await calendar.openLegend();
     for (const status of ["published", "live", "cancelled", "draft"]) await expect(calendar.legendItem(status)).toBeVisible();
   });
 });

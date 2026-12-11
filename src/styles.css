@@ -147,6 +147,142 @@
    */
   --media-amber: #e9a43c;
   --media-amber-text: #8f5206;
+  /*
+   * Item types (src/lib/item-types.ts): <type> is the stripe and icon colour, -tint the card/row background, -pill
+   * the month-grid entry and chip background, -fg the chip text. Every type also shows its icon and written label.
+   * WCAG checked by src/test/item-types.test.ts: text (theme foreground, muted-foreground, -fg) >= 4.5:1 on -tint and
+   * -pill; stripe/icon >= 3:1 on cards, the page, -tint and -pill. Members-only events use the event colours with a
+   * dashed stripe.
+   */
+  --type-event: oklch(0.55 0.1 185); /* teal #008479 */
+  --type-event-tint: oklch(0.975 0.015 185); /* #ECFAF8 */
+  --type-event-pill: oklch(0.93 0.04 185); /* #CBF1EB */
+  --type-event-fg: oklch(0.42 0.08 185); /* #005B53 */
+  --type-meeting: oklch(0.55 0.17 300); /* purple #8254C4 */
+  --type-meeting-tint: oklch(0.975 0.015 300); /* #F8F5FF */
+  --type-meeting-pill: oklch(0.93 0.04 300); /* #ECE2FF */
+  --type-meeting-fg: oklch(0.45 0.17 300); /* #6635A3 */
+  --type-core: oklch(0.4 0.16 300); /* dark purple #57288F */
+  --type-core-tint: oklch(0.955 0.025 300); /* #F2EDFF */
+  --type-core-pill: oklch(0.89 0.06 300); /* #E0D2FD */
+  --type-core-fg: oklch(0.36 0.15 300); /* #4B1F7E */
+  --type-training: oklch(0.62 0.14 70); /* amber #BB7400 */
+  --type-training-tint: oklch(0.98 0.02 80); /* #FFF7EA */
+  --type-training-pill: oklch(0.94 0.06 80); /* #FFE8BE */
+  --type-training-fg: oklch(0.47 0.1 60); /* #834B14 */
+  --type-past: oklch(0.55 0.15 350); /* rose #AF467E */
+  --type-past-tint: oklch(0.975 0.012 350); /* #FEF4F8 */
+  --type-past-pill: oklch(0.93 0.035 350); /* #FBDFEB */
+  --type-past-fg: oklch(0.45 0.14 350); /* #8A2B60 */
+  --type-task: oklch(0.56 0.01 255); /* grey #71757A */
+  --type-task-tint: oklch(0.975 0.003 255); /* #F5F7F9 */
+  --type-task-pill: oklch(0.93 0.006 255); /* #E5E8EC */
+  --type-task-fg: oklch(0.42 0.012 255); /* #494D54 */
+}
+
+/* Item type colours in dark mode (checked against the dark surfaces #20252D / #171B21 and text #F0F0F0 / #B4BAC4). */
+.dark {
+  --type-event: oklch(0.72 0.11 185); /* #3DBBAE */
+  --type-event-tint: oklch(0.29 0.03 185); /* #19302D */
+  --type-event-pill: oklch(0.34 0.05 185); /* #12403B */
+  --type-event-fg: oklch(0.88 0.07 185); /* #A3E7DD */
+  --type-meeting: oklch(0.72 0.14 300); /* #B28FEF */
+  --type-meeting-tint: oklch(0.29 0.04 300); /* #2E273C */
+  --type-meeting-pill: oklch(0.34 0.06 300); /* #3D3052 */
+  --type-meeting-fg: oklch(0.88 0.07 300); /* #DECEFF */
+  --type-core: oklch(0.65 0.16 300); /* #9F75E1 */
+  --type-core-tint: oklch(0.25 0.06 300); /* #261A3A */
+  --type-core-pill: oklch(0.28 0.1 300); /* #311852 */
+  --type-core-fg: oklch(0.85 0.09 300); /* #D6C1FF */
+  --type-training: oklch(0.78 0.14 75); /* #EBA941 */
+  --type-training-tint: oklch(0.29 0.03 75); /* #34291A */
+  --type-training-pill: oklch(0.34 0.05 75); /* #473418 */
+  --type-training-fg: oklch(0.88 0.09 80); /* #F7D293 */
+  --type-past: oklch(0.72 0.13 350); /* #E181B0 */
+  --type-past-tint: oklch(0.29 0.03 350); /* #37252D */
+  --type-past-pill: oklch(0.34 0.05 350); /* #4C2D3C */
+  --type-past-fg: oklch(0.88 0.06 350); /* #F7C8DD */
+  --type-task: oklch(0.7 0.01 255); /* #9A9FA5 */
+  --type-task-tint: oklch(0.29 0.006 255); /* #292B2E */
+  --type-task-pill: oklch(0.34 0.008 255); /* #35383C */
+  --type-task-fg: oklch(0.88 0.006 255); /* #D5D8DB */
+}
+
+/*
+ * Item type surfaces, keyed by data-item-type (src/lib/item-types.ts). Unlayered on purpose: they win over the
+ * Tailwind background/border utilities of the cards they sit on (bg-card, status tints), so every surface shows
+ * its type the same way. Status keeps its own badge (icon and label), dashed outline for drafts and struck titles.
+ */
+[data-item-type="public-event"],
+[data-item-type="members-event"] {
+  --item: var(--type-event);
+  --item-tint: var(--type-event-tint);
+  --item-pill: var(--type-event-pill);
+  --item-fg: var(--type-event-fg);
+}
+[data-item-type="meeting"] {
+  --item: var(--type-meeting);
+  --item-tint: var(--type-meeting-tint);
+  --item-pill: var(--type-meeting-pill);
+  --item-fg: var(--type-meeting-fg);
+}
+[data-item-type="core-team-meeting"] {
+  --item: var(--type-core);
+  --item-tint: var(--type-core-tint);
+  --item-pill: var(--type-core-pill);
+  --item-fg: var(--type-core-fg);
+}
+[data-item-type="training"] {
+  --item: var(--type-training);
+  --item-tint: var(--type-training-tint);
+  --item-pill: var(--type-training-pill);
+  --item-fg: var(--type-training-fg);
+}
+[data-item-type="past-record"] {
+  --item: var(--type-past);
+  --item-tint: var(--type-past-tint);
+  --item-pill: var(--type-past-pill);
+  --item-fg: var(--type-past-fg);
+}
+[data-item-type="task"] {
+  --item: var(--type-task);
+  --item-tint: var(--type-task-tint);
+  --item-pill: var(--type-task-pill);
+  --item-fg: var(--type-task-fg);
+}
+/* Cards and rows: 4px stripe and a very light tint. */
+.item-accent {
+  border-left: 4px solid var(--item);
+  background-color: var(--item-tint);
+}
+/* Month-grid entries (and legend samples): the stripe on the stronger pill tint; hover lightens to the card tint. */
+.item-pill {
+  border-left: 4px solid var(--item);
+  background-color: var(--item-pill);
+}
+a.item-pill:hover,
+button.item-pill:hover {
+  background-color: var(--item-tint);
+}
+/* Only the stripe (rows whose background shows another state, e.g. overdue tasks). */
+.item-stripe {
+  border-left: 4px solid var(--item);
+}
+.item-accent[data-item-type="members-event"],
+.item-pill[data-item-type="members-event"],
+.item-stripe[data-item-type="members-event"] {
+  border-left-style: dashed;
+}
+.item-chip {
+  border: 1px solid var(--item);
+  background-color: var(--item-pill);
+  color: var(--item-fg);
+}
+.item-chip[data-item-type="members-event"] {
+  border-style: dashed;
+}
+.item-icon {
+  color: var(--item);
 }
 
 @layer base {

@@ -12,16 +12,16 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { dateLocale, formatDate } from "@/lib/i18n";
-import { eventOccursOn, isMeetingEvent, londonInput, type HubEvent } from "@/lib/event-rules";
+import { eventOccursOn, londonInput, type HubEvent } from "@/lib/event-rules";
+import { eventItemType } from "@/lib/item-types";
 import { eventDisplayStatus } from "@/lib/event-status";
 import { cn } from "@/lib/utils";
 import { HappeningNowBadge } from "./HappeningNowBadge";
 import { EventStatusBadge } from "./EventStatus";
 import { ExternalBadge } from "./ExternalBadge";
-import { PublicBadge } from "./PublicBadge";
 import { STATUS_CELL, cancelledTitle } from "./event-status-styles";
 import { RegistrationBadge } from "./RegistrationBadge";
-import { MeetingBadge } from "./MeetingBadge";
+import { EventTypeChip } from "./MeetingBadge";
 
 export function MonthEvents({
   events,
@@ -109,13 +109,15 @@ export function MonthEvents({
                       data-all-day={e.all_day ? "true" : undefined}
                       data-status={e.status}
                       data-category={e.category}
+                      data-item-type={eventItemType(e)}
                       className={cn(
-                        "@container block break-words rounded-md p-1 text-xs hover:bg-accent",
+                        "item-pill @container block break-words rounded-md p-1 text-xs",
                         STATUS_CELL[eventDisplayStatus(e, now)],
                       )}
                     >
                       <span className="flex flex-wrap items-center justify-between gap-1 font-medium">
-                        <span>
+                        <span className="inline-flex items-center gap-1">
+                          <EventTypeChip event={e} compact />
                           {e.all_day
                             ? t("events.allDay")
                             : e.start_at
@@ -133,9 +135,7 @@ export function MonthEvents({
                               <span className="sr-only">{t("events.recurring.label")}</span>
                             </span>
                           )}
-                          {isMeetingEvent(e) && <MeetingBadge compact />}
                           <RegistrationBadge status={e.my_registration} compact />
-                          {e.audience === "public" && <PublicBadge compact />}
                           {e.is_external && <ExternalBadge compact />}
                           <EventStatusBadge status={e.status} compact />
                         </span>

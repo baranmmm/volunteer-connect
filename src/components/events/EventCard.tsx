@@ -24,7 +24,8 @@ import { PublicBadge } from "./PublicBadge";
 import { STATUS_CARD, cancelledTitle } from "./event-status-styles";
 import { eventDateText } from "./event-display";
 import { RegistrationBadge } from "./RegistrationBadge";
-import { MeetingBadge } from "./MeetingBadge";
+import { EventTypeChip } from "./MeetingBadge";
+import { eventItemType } from "@/lib/item-types";
 
 export function CategoryIcon({ category, className }: { category: string; className?: string }) {
   const Icon =
@@ -61,8 +62,9 @@ export function EventCard({
       data-start={eventStart(event)}
       data-status={event.status}
       data-category={event.category}
+      data-item-type={eventItemType(event)}
       className={cn(
-        "group flex min-w-0 flex-col overflow-hidden rounded-lg border transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring sm:flex-row",
+        "item-accent group flex min-w-0 flex-col overflow-hidden rounded-lg border transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring sm:flex-row",
         STATUS_CARD[eventDisplayStatus(event, now)],
       )}
     >
@@ -105,7 +107,7 @@ export function EventCard({
           {event.title}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-          {isMeetingEvent(event) && <MeetingBadge />}
+          <EventTypeChip event={event} />
           <EventStatusBadge status={event.status} />
           <HappeningNowBadge event={event} now={now} />
           <RegistrationBadge status={event.my_registration} />

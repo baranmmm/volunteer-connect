@@ -39,6 +39,8 @@ import { CategoryIcon } from "@/components/events/EventCard";
 import { HappeningNowBadge } from "@/components/events/HappeningNowBadge";
 import { ExternalBadge } from "@/components/events/ExternalBadge";
 import { PublicBadge } from "@/components/events/PublicBadge";
+import { EventTypeChip } from "@/components/events/MeetingBadge";
+import { eventItemType } from "@/lib/item-types";
 import { EventLinkedTasks } from "@/components/tasks/EventLinkedTasks";
 import { RecurringScopeDialog, type SeriesMode } from "@/components/events/RecurringScopeDialog";
 import { EventStatusBadge } from "@/components/events/EventStatus";
@@ -137,6 +139,8 @@ export function MemberEventDetail() {
   const when = eventWhen(event, dateLocale());
   // A past-event record: photos and videos only (no registration, sharing or cancelling).
   const pastRecord = !!event.past_record;
+  const typed = { ...event, meeting_core_only: !!query.data.meetingCoreOnly };
+  const itemType = eventItemType(typed);
   const publicEvent = event.audience === "public" && !meetingEntry;
   const startValue = eventStart(event);
   const upcoming =
@@ -230,8 +234,15 @@ export function MemberEventDetail() {
         <ArrowLeft className="size-4" />
         {t(back.label)}
       </Link>
-      <header className="space-y-3">
+      <header data-item-type={itemType} className="item-accent space-y-3 rounded-lg p-4">
         <div className="flex flex-wrap items-center gap-2">
+          {pastRecord ? (
+            <span data-testid="event-past-record-badge" className="inline-flex shrink-0">
+              <EventTypeChip event={typed} />
+            </span>
+          ) : (
+            <EventTypeChip event={typed} />
+          )}
           <Badge
             data-testid="event-detail-category"
             variant="secondary"
@@ -243,11 +254,6 @@ export function MemberEventDetail() {
           <EventStatusBadge status={event.status} />
           <HappeningNowBadge event={event} now={now} />
           {event.audience === "public" && <PublicBadge />}
-          {pastRecord && (
-            <Badge data-testid="event-past-record-badge" variant="outline">
-              {t("pastEvents.badge")}
-            </Badge>
-          )}
           {event.is_external && <ExternalBadge />}
           {event.series_id && (
             <span

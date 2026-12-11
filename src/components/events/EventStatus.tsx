@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ItemTypeLegendList } from "@/components/app/ItemType";
+import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { cn } from "@/lib/utils";
 import type { EventDisplayStatus } from "@/lib/event-status";
+import type { ItemType } from "@/lib/item-types";
 import {
-  LEGEND_SWATCH,
+  DRAFT_SWATCH,
   STATUS_BADGE,
   STATUS_ICON,
   STATUS_TEXT,
@@ -59,9 +64,15 @@ export function EventStatusBadge({
   );
 }
 
-/** Shown under the calendar. Volunteers never see drafts, so the draft entry is for managers only. */
-export function CalendarLegend({ showDraft }: { showDraft: boolean }) {
+/**
+ * The Calendar's key: item types (colour, icon and label) and statuses. Volunteers never see drafts, so the draft
+ * entry is for managers only. Phones (< 640px) show it collapsed behind `calendar-legend-toggle`.
+ */
+export function CalendarLegend({ showDraft, types }: { showDraft: boolean; types: ItemType[] }) {
   const { t } = useTranslation();
+  const narrow = useNarrowScreen();
+  const [open, setOpen] = useState(false);
+  const shown = !narrow || open;
   const items: { status: EventDisplayStatus; label: string }[] = [
     { status: "published", label: t("events.published") },
     { status: "live", label: t("events.happeningNow") },
@@ -71,30 +82,68 @@ export function CalendarLegend({ showDraft }: { showDraft: boolean }) {
   return (
     <section
       data-testid="calendar-legend"
-      aria-label={t("events.legend")}
-      className="border-t pt-4"
+      aria-label={t("itemTypes.legend")}
+      className={narrow ? "rounded-lg border bg-card px-3" : "border-t pt-4"}
     >
-      <h2 className="mb-2 text-sm font-semibold">{t("events.legend")}</h2>
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        {items.map(({ status, label }) => {
-          const Icon = STATUS_ICON[status];
-          return (
-            <li
-              key={status}
-              data-testid="calendar-legend-item"
-              data-status={status}
-              className="flex items-center gap-2"
-            >
-              <span
-                aria-hidden
-                className={cn("inline-block h-4 w-6 rounded-sm", LEGEND_SWATCH[status])}
-              />
-              <Icon aria-hidden className={cn("size-4", STATUS_TEXT[status])} />
-              <span>{label}</span>
-            </li>
-          );
-        })}
-      </ul>
+      {narrow ? (
+        <h2 className="text-sm font-semibold">
+          <button
+            type="button"
+            data-testid="calendar-legend-toggle"
+            aria-expanded={open}
+            aria-controls="calendar-legend-content"
+            onClick={() => setOpen((v) => !v)}
+            className="flex min-h-11 w-full items-center justify-between gap-2 text-left"
+          >
+            {t("itemTypes.legend")}
+            <ChevronDown
+              aria-hidden
+              className={cn("size-4 transition-transform", open && "rotate-180")}
+            />
+          </button>
+        </h2>
+      ) : (
+        <h2 className="mb-2 text-sm font-semibold">{t("itemTypes.legend")}</h2>
+      )}
+      <div
+        id="calendar-legend-content"
+        hidden={!shown}
+        className={cn("space-y-3", narrow && "pb-3")}
+      >
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">{t("itemTypes.legendTypes")}</h3>
+          <ItemTypeLegendList types={types} />
+        </div>
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">{t("events.legend")}</h3>
+          <StatusLegendList items={items} />
+        </div>
+      </div>
     </section>
+  );
+}
+
+function StatusLegendList({ items }: { items: { status: EventDisplayStatus; label: string }[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+      {items.map(({ status, label }) => {
+        const Icon = STATUS_ICON[status];
+        return (
+          <li
+            key={status}
+            data-testid="calendar-legend-item"
+            data-status={status}
+            className="flex items-center gap-2"
+          >
+            {/* Entries show their status as this icon (drafts also get a dashed outline). */}
+            {status === "draft" && (
+              <span aria-hidden className={cn("inline-block h-4 w-6 rounded-sm", DRAFT_SWATCH)} />
+            )}
+            <Icon aria-hidden className={cn("size-4", STATUS_TEXT[status])} />
+            <span>{label}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
