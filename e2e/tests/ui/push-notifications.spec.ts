@@ -193,14 +193,15 @@ test.describe("Push notifications", () => {
     expect((await fake(page)).requestedWithGesture).toBe(true);
     await expect.poll(async () => (await devicesOf(volunteer.id)).length).toBe(1);
 
-    // Defaults: push on for assignments, mentions, requests waiting and meetings; off for the rest.
+    // Defaults: push on for assignments, mentions, requests waiting and meetings, and for a volunteer status changes
+    // (they have no email for them); off for the rest.
     await openAdvanced(page);
     for (const [type, on] of [
       ["task_assigned", "true"],
       ["mention", "true"],
       ["review", "true"],
       ["meeting", "true"],
-      ["task_status", "false"],
+      ["task_status", "true"],
       ["task_note", "false"],
       ["task_reminder", "false"],
       ["request_decided", "false"],

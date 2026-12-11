@@ -101,14 +101,16 @@ timing is decided per person when the notice is created (`notification_email_mod
 | For a volunteer | Email |
 |---|---|
 | A task assigned to me (also a task group), an @mention, requests waiting for my review | at once (as for everyone) |
+| Someone took or joined my task; a note on my task (also further notes while the "new notes" notice is unread: one email still waiting covers them, rendered with the current count) | at once (`20261230090000_volunteer_task_emails.sql`) |
 | A reminder of my own task | its own email (as for everyone) |
 | A meeting I am invited to: invitation, change, cancellation | at once |
 | A decision on my own request (task, meeting, photos, downloads), my role or Core team change | at once |
-| Someone took or joined my task, status changes and notes on my tasks, new messages, the photo nudge | **no email** (in the app; push if that type's push is on) |
+| Status changes on tasks I created | **no email**; push **on by default** for volunteers (a saved choice is kept) |
+| New messages, the photo nudge | **no email** (in the app; push if that type's push is on) |
 
 - The per-type email switches still apply (Profile > Notifications). `get_notification_settings()` returns
-  `digest: false` and `email_timing: 'none'` for the types never emailed to them; the screen shows no email checkbox
-  for those (`profile-notification-email-none`), and the first Email choice reads "Everything about me, right away"
+  `digest: false` and `email_timing: 'none'` for the types never emailed to them (`task_status`, `media`, `message`); the screen shows no
+  email checkbox for those (`profile-notification-email-none`), and the first Email choice reads "Everything about me, right away"
   (`emailModes.allNow`) instead of mentioning a daily summary. The mode shown ignores the `none` types.
 - The emails at once for meeting changes, cancellations and decisions use the bell's sentence (`noticeSentence` in
   `src/lib/email/templates.ts`).
