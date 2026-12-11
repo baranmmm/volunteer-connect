@@ -77,6 +77,9 @@ const VOLUNTEER_AT_ONCE = [
   "task_assigned",
   "task_group_created",
   "task_note_mention",
+  // 20261230090000: someone took or joined their task; a note on their task.
+  "task_joined",
+  "task_note_added",
   "meeting_invited",
   "meeting_changed",
   "meeting_cancelled",
@@ -90,13 +93,7 @@ const VOLUNTEER_AT_ONCE = [
   "core_team_changed",
 ];
 // What used to wait for the daily summary and now has no email for a volunteer.
-const VOLUNTEER_NO_EMAIL = [
-  "task_joined",
-  "task_status_changed",
-  "task_note_added",
-  "media_photo_nudge",
-  "message_received",
-];
+const VOLUNTEER_NO_EMAIL = ["task_status_changed", "media_photo_nudge", "message_received"];
 
 beforeAll(async () => {
   await initializeRecycleDatabase(db);
@@ -227,7 +224,7 @@ describe("volunteers: no daily summary", () => {
         mention: "immediate",
         review: "immediate",
         task_status: "none",
-        task_note: "none",
+        task_note: "immediate",
         task_reminder: "immediate",
         meeting: "immediate",
         request_decided: "immediate",
@@ -249,5 +246,78 @@ describe("volunteers: no daily summary", () => {
         "permission denied",
       );
       await db.exec("ROLLBACK TO SAVEPOINT sp");
+    }));
+
+  it("every note on a volunteer's task is emailed at once, also while the notes notice is unread; one waiting email covers several", () =>
+    tx(async () => {
+      await as(ids.bm1);
+      const t = await one<string>("SELECT public.create_task($1::jsonb) v", [
+        JSON.stringify({
+          scope: "branch",
+          branch_id: ids.b1,
+          title: "Posters",
+          assignee_ids: [ids.vol1],
+        }),
+      ]);
+      const note = (body: string) => one("SELECT public.add_task_note($1, $2) v", [t, body]);
+      const noteEmails = async () => {
+        await as(null);
+        return q<{ id: string; status: string }>(
+          "SELECT o.id, o.status FROM email_outbox o JOIN notifications n ON n.id = o.notification_id WHERE o.user_id=$1 AND n.kind='task_note_added' ORDER BY o.created_at, o.id",
+          [ids.vol1],
+        );
+      };
+      await as(ids.bm1);
+      await note("First");
+      expect(await noteEmails()).toHaveLength(1);
+      // A second note while that email is still waiting: the same email (sent with the current count).
+      await as(ids.bm1);
+      await note("Second");
+      expect(await noteEmails()).toHaveLength(1);
+      // Once it is sent, the next note (the notice still unread) queues another one.
+      await db.query("UPDATE email_outbox SET status='sent' WHERE user_id=$1", [ids.vol1]);
+      await as(ids.bm1);
+      await note("Third");
+      expect((await noteEmails()).map((m) => m.status).sort()).toEqual(["pending", "sent"]);
+      expect(
+        await one(
+          "SELECT (payload->>'count')::int v FROM notifications WHERE user_id=$1 AND kind='task_note_added'",
+          [ids.vol1],
+        ),
+      ).toBe(3);
+      // Turned off: no more note emails.
+      await as(ids.vol1);
+      await one("SELECT public.set_notification_email('task_note', false) v");
+      await as(null);
+      await db.query("UPDATE email_outbox SET status='sent' WHERE user_id=$1", [ids.vol1]);
+      await as(ids.bm1);
+      await note("Fourth");
+      expect(await noteEmails()).toHaveLength(2);
+      // A manager still gets notes only in the daily summary.
+      await as(ids.vol1);
+      await note("For the manager");
+      await as(null);
+      expect(
+        await one(
+          "SELECT count(*)::int v FROM email_outbox WHERE user_id=$1 AND template='notice'",
+          [ids.bm1],
+        ),
+      ).toBe(0);
+    }));
+
+  it("status changes: pushed by default to volunteers (a saved choice is kept); managers unchanged", () =>
+    tx(async () => {
+      type S = { types: { type: string; push: boolean }[] };
+      const push = async (u: string) => {
+        await as(u);
+        const s = await one<S>("SELECT public.get_notification_settings() v");
+        return s.types.find((x) => x.type === "task_status")!.push;
+      };
+      expect(await push(ids.vol1)).toBe(true);
+      expect(await push(ids.bm1)).toBe(false);
+      expect(await push(ids.tr1)).toBe(false);
+      await as(ids.vol1);
+      await one("SELECT public.set_notification_push('task_status', false) v");
+      expect(await push(ids.vol1)).toBe(false);
     }));
 });
