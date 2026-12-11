@@ -129,6 +129,7 @@ export function MemberEventDetail() {
   const meetingId = query.data.meetingId ?? null;
   // Event management (form, registrations, files) never applies to a meeting's entry.
   const canManage = query.data.canManage && !meetingEntry;
+  const organiser = query.data.organiser && !meetingEntry;
   const series: SeriesInfo | null = query.data.series ?? null;
   const canDelete = deletion.canDelete;
   const images = event.media.filter((m) => m.kind === "image" && m.url),
@@ -515,11 +516,12 @@ export function MemberEventDetail() {
         </div>
       )}
       {!meetingEntry && !pastRecord && <RegistrationPanel event={event} now={now} />}
-      {/* Public events: members and guests together (scope managers; National Coordinators see counts only). */}
-      {canManage && !pastRecord && publicEvent && !nc && event.status !== "draft" && (
+      {/* Registrations are for the event's organisers (a branch event's Branch Managers, a region event's Regional
+          Directors, National Coordinators for national events); other managers see the counts above. */}
+      {organiser && !pastRecord && publicEvent && event.status !== "draft" && (
         <AttendeeList event={event} now={now} />
       )}
-      {canManage && !publicEvent && <ManagerRegistrations event={event} now={now} />}
+      {organiser && !publicEvent && <ManagerRegistrations event={event} now={now} />}
       <EventLinkedTasks
         event={{
           id: event.id,

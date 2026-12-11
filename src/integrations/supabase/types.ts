@@ -3032,6 +3032,8 @@ export type Database = {
         Returns: boolean;
       };
       can_set_task_status: { Args: { _task: string }; Returns: boolean };
+      can_share_attendees: { Args: { _event: string }; Returns: boolean };
+      can_view_attendees: { Args: { _event: string }; Returns: boolean };
       can_view_event: { Args: { _event: string }; Returns: boolean };
       can_view_event_media: { Args: { _event: string }; Returns: boolean };
       can_view_meeting: { Args: { _meeting: string }; Returns: boolean };
@@ -3416,6 +3418,7 @@ export type Database = {
           target: string;
         }[];
       };
+      get_event_attendee_list: { Args: { p_event: string }; Returns: Json };
       get_event_attendees: {
         Args: { p_event_id: string };
         Returns: {
@@ -3435,6 +3438,7 @@ export type Database = {
         }[];
       };
       get_event_deletion_state: { Args: { _event: string }; Returns: Json };
+      get_event_questions: { Args: { p_event: string }; Returns: Json };
       get_event_registration_summary: {
         Args: { p_event_id: string };
         Returns: Json;
@@ -3505,6 +3509,7 @@ export type Database = {
         Args: { p_id: string };
         Returns: Json;
       };
+      get_my_registration_answers: { Args: { p_event: string }; Returns: Json };
       get_my_registrations: {
         Args: never;
         Returns: {
@@ -3586,6 +3591,7 @@ export type Database = {
       };
       guest_register: {
         Args: {
+          p_answers?: Json;
           p_email: string;
           p_event: string;
           p_keep_informed: boolean;
@@ -3629,6 +3635,7 @@ export type Database = {
         Args: { _branch: string; _uid: string };
         Returns: boolean;
       };
+      is_event_organiser: { Args: { _event: string }; Returns: boolean };
       is_follower: { Args: { _uid: string }; Returns: boolean };
       is_member: { Args: { _uid: string }; Returns: boolean };
       is_nc: { Args: never; Returns: boolean };
@@ -3637,6 +3644,12 @@ export type Database = {
         Returns: boolean;
       };
       json_uuid_array: { Args: { p: Json }; Returns: string[] };
+      list_attendee_share_candidates: {
+        Args: { p_event: string; p_search?: string };
+        Returns: Json;
+      };
+      list_attendee_share_history: { Args: { p_event: string }; Returns: Json };
+      list_attendee_shares: { Args: { p_event: string }; Returns: Json };
       list_contact_messages_to_review: { Args: { p_filter?: string }; Returns: Json };
       list_deleted_events: {
         Args: { _offset?: number };
@@ -3715,6 +3728,7 @@ export type Database = {
       list_my_task_requests: { Args: never; Returns: Json };
       list_my_volunteer_applications: { Args: never; Returns: Json };
       list_my_work_scopes: { Args: never; Returns: Json };
+      list_question_source_events: { Args: { p_limit?: number }; Returns: Json };
       list_recycle_bin: {
         Args: { _offset?: number; _search?: string; _type?: string };
         Returns: {
@@ -3755,6 +3769,10 @@ export type Database = {
       set_contact_message_status: {
         Args: { p_id: string; p_status: string };
         Returns: undefined;
+      };
+      set_event_questions: {
+        Args: { p_event: string; p_questions: Json };
+        Returns: Json;
       };
       set_meeting_audience: {
         Args: { p_audience: string; p_id: string; p_remove_others?: boolean };
@@ -4041,6 +4059,11 @@ export type Database = {
         Returns: number;
       };
       purge_guest_data: { Args: Record<PropertyKey, never>; Returns: Json };
+      set_my_registration_answers: {
+        Args: { p_event: string; p_answers: Json };
+        Returns: Json;
+      };
+      share_attendee_list: { Args: { p_event: string; p_user: string }; Returns: Json };
       submit_contact_message: { Args: { p: Json }; Returns: string };
       list_conversations: { Args: { p_search?: string }; Returns: Json };
       get_conversation: { Args: { p_id: string }; Returns: Json };
@@ -4106,7 +4129,7 @@ export type Database = {
         Returns: Json;
       };
       register_for_event: {
-        Args: { p_event_id: string; p_show_name?: boolean };
+        Args: { p_answers?: Json; p_event_id: string; p_show_name?: boolean };
         Returns: Json;
       };
       registrant_names_visible: { Args: { _event: string }; Returns: boolean };
@@ -4610,6 +4633,7 @@ export type Database = {
         Args: { p_endpoint?: string; p_id?: string };
         Returns: boolean;
       };
+      unshare_attendee_list: { Args: { p_event: string; p_user: string }; Returns: Json };
       update_agenda_item: {
         Args: { p_id: string; p_notes?: string; p_title: string };
         Returns: undefined;
