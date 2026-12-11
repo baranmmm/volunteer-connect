@@ -742,3 +742,71 @@ describe("sending", () => {
     }),
   );
 });
+
+describe("members' email updates switch (20270102090000_mailing_list_members.sql)", () => {
+  const consent = async (who: Who, updates: boolean) => {
+    await as(who);
+    await db.query("SELECT public.set_consent_preferences(false, $1)", [updates]);
+  };
+  const updates = async (who: Who) => {
+    await as(who);
+    return val<{ subscribed: boolean; branches: string[] }>("SELECT public.get_my_event_updates()");
+  };
+
+  it(
+    "the profile switch subscribes and unsubscribes; following a branch adds it; the unsubscribe link turns it off",
+    tx(async () => {
+      await consent("member", true);
+      expect(await updates("member")).toEqual({ subscribed: true, branches: [ids.b1] });
+      await service();
+      expect(
+        await val(
+          "SELECT source FROM public.subscribers WHERE email = 'member@example.test' AND confirmed_at IS NOT NULL",
+        ),
+      ).toBe("member_registration");
+      await db.query(
+        "INSERT INTO public.user_followed_branches(user_id, branch_id) VALUES ($1, $2)",
+        [ids.member, ids.b2],
+      );
+      expect((await updates("member")).branches).toEqual([ids.b1, ids.b2]);
+      await consent("member", false);
+      expect(await updates("member")).toEqual({ subscribed: false, branches: [] });
+      expect(await branchesOf("member@example.test")).toEqual([]);
+
+      await consent("member", true);
+      await service();
+      const sub = await val<string>(
+        "SELECT id FROM public.subscribers WHERE email = 'member@example.test'",
+      );
+      await db.query("SELECT public.subscriber_unsubscribe($1)", [sub]);
+      expect(
+        await val(
+          "SELECT updates_email_consent FROM public.consent_preferences WHERE user_id = $1",
+          [ids.member],
+        ),
+      ).toBe(false);
+    }),
+  );
+
+  it(
+    '"Keep me informed" at a registration turns the switch on without changing the event\'s branches',
+    tx(async () => {
+      const e = await event({ branch: ids.b2 });
+      await as("member");
+      await db.query("SELECT public.keep_me_informed($1)", [e]);
+      await service();
+      expect(
+        await val(
+          "SELECT updates_email_consent FROM public.consent_preferences WHERE user_id = $1",
+          [ids.member],
+        ),
+      ).toBe(true);
+      expect(await branchesOf("member@example.test")).toEqual([ids.b2]);
+    }),
+  );
+
+  it("the privacy notice is now 1.9", async () => {
+    await service();
+    expect(await val("SELECT public.privacy_notice_version()")).toBe("1.9");
+  });
+});

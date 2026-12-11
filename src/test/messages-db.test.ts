@@ -991,8 +991,10 @@ describe("grants", () => {
     }
   });
 
-  it("the privacy notice is now 1.8", async () => {
+  it("the privacy notice is at least 1.8", async () => {
     await as(null);
-    expect(await one("SELECT public.privacy_notice_version() v")).toBe("1.8");
+    expect(Number(await one("SELECT public.privacy_notice_version() v"))).toBeGreaterThanOrEqual(
+      1.8,
+    );
   });
 });
