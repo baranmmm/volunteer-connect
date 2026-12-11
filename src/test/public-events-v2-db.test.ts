@@ -420,7 +420,7 @@ describe("guest registrations", () => {
   );
 
   it(
-    "guests appear in the attendee list for scope managers (members and guests together); NCs get counts only",
+    "guests appear in the attendee list for the branch's managers (members and guests together); RDs and NCs get counts only",
     tx(async () => {
       const e = await publicEvent();
       const a = await guest(e, "list@example.test", 1);
@@ -437,8 +437,9 @@ describe("guest registrations", () => {
         { kind: "guest", email: "list@example.test", status: "registered" },
         { kind: "member", email: "vol1@example.test", status: "registered" },
       ]);
+      // A branch event's list is for its Branch Managers only (20261231090000): the RD gets counts.
       await as("rd");
-      expect(await rows("SELECT * FROM public.get_event_attendees($1)", [e])).toHaveLength(2);
+      await fails("SELECT * FROM public.get_event_attendees($1)", [e], "Not allowed");
       await as("bm3");
       await fails("SELECT * FROM public.get_event_attendees($1)", [e], "Not allowed");
       await as("nc", "aal2");
