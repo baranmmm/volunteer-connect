@@ -91,6 +91,23 @@ function toEmailEvent(raw: Record<string, unknown>, branch: unknown, region: unk
   };
 }
 
+/** An announced event with its branch name, or null when it no longer exists. */
+async function announcementEvent(admin: Admin, id: string): Promise<EmailEvent | null> {
+  const { data: event, error } = await admin
+    .from("events")
+    .select(EVENT_FIELDS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("context_unavailable");
+  if (!event) return null;
+  let branch: string | null = null;
+  if (event.branch_id) {
+    const b = await admin.from("branches").select("name").eq("id", event.branch_id).maybeSingle();
+    branch = b.data?.name ?? null;
+  }
+  return toEmailEvent(event as unknown as Record<string, unknown>, branch, null);
+}
+
 async function prepare(
   admin: Admin,
   row: ClaimedRow,
@@ -156,6 +173,17 @@ async function prepare(
       },
     };
   }
+  if (row.template === "event_announcement_test") {
+    // The manager's test send: the announcement as subscribers get it, to the manager only. Its "Unsubscribe" link
+    // goes to their profile (they are not a subscriber of this send).
+    if (!row.user_id || !row.event_id) return { ok: false, skip: "no_context" };
+    const event = await announcementEvent(admin, row.event_id);
+    if (!event) return { ok: false, skip: "event_closed" };
+    return {
+      ok: true,
+      ctx: { ...base, event, links: { unsubscribe: `${origin}/profile` } },
+    };
+  }
   if (row.subscriber_id) {
     const links: RenderContext["links"] = {};
     if (row.template === "subscriber_confirm") {
@@ -164,18 +192,8 @@ async function prepare(
     }
     if (row.template !== "event_announcement" || !row.event_id)
       return { ok: false, skip: "unknown_template" };
-    const { data: event, error } = await admin
-      .from("events")
-      .select(EVENT_FIELDS)
-      .eq("id", row.event_id)
-      .maybeSingle();
-    if (error) throw new Error("context_unavailable");
+    const event = await announcementEvent(admin, row.event_id);
     if (!event) return { ok: false, skip: "event_closed" };
-    let branch: string | null = null;
-    if (event.branch_id) {
-      const b = await admin.from("branches").select("name").eq("id", event.branch_id).maybeSingle();
-      branch = b.data?.name ?? null;
-    }
     links.unsubscribe = await emailLink("subscriber-unsubscribe", row.subscriber_id, origin);
     links.unsubscribeOneClick = links.unsubscribe.replace(
       `${origin}/updates/unsubscribe?`,
@@ -185,7 +203,7 @@ async function prepare(
       ok: true,
       ctx: {
         ...base,
-        event: toEmailEvent(event as unknown as Record<string, unknown>, branch, null),
+        event,
         links,
       },
     };

@@ -2,9 +2,11 @@ import { useId, useState, type FormEvent } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { MailCheck } from "lucide-react";
 import { registerGuest } from "@/lib/public-guest.functions";
+import { getPublicStructure } from "@/lib/public-events.functions";
 import { translateError } from "@/lib/i18n";
 import type { PublicEvent } from "@/lib/public-events";
 import { answerErrors, answersPayload, type AnswerDrafts } from "@/lib/event-questions";
@@ -41,6 +43,8 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
     [phone, setPhone] = useState(""),
     [places, setPlaces] = useState(1),
     [keepInformed, setKeepInformed] = useState(false),
+    [keepBranch, setKeepBranch] = useState(""),
+    [branchError, setBranchError] = useState(""),
     [answers, setAnswers] = useState<AnswerDrafts>({}),
     [answerProblems, setAnswerProblems] = useState<Record<string, string>>({}),
     [honeypot, setHoneypot] = useState(""),
@@ -50,8 +54,18 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
     [formError, setFormError] = useState(""),
     [busy, setBusy] = useState(false),
     [sentTo, setSentTo] = useState<string | null>(null);
+  // A national event has no branch of its own: "Keep me informed" then asks which branch's events they want.
+  const national = event.scope === "national";
+  const fetchStructure = useServerFn(getPublicStructure);
+  const structure = useQuery({
+    queryKey: ["public-structure"],
+    queryFn: () => fetchStructure(),
+    enabled: national && keepInformed,
+    staleTime: 600_000,
+  });
   const siteKey = config.data?.turnstileSiteKey ?? null;
   const ids = {
+    keepBranch: `${uid}-keep-branch`,
     name: `${uid}-name`,
     email: `${uid}-email`,
     phone: `${uid}-phone`,
@@ -95,6 +109,8 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
     const next: FieldErrors = {};
     if (!name.trim()) next.name = t("guest.errors.nameRequired");
     if (!EMAIL_PATTERN.test(email.trim())) next.email = t("guest.errors.emailInvalid");
+    const missingBranch = national && keepInformed && !keepBranch;
+    setBranchError(missingBranch ? t("subscribe.branchRequired") : "");
     setErrors(next);
     const problems = answerErrors(questions, answers);
     setAnswerProblems(problems);
@@ -102,6 +118,7 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
       if (!Object.keys(next).length) setFormError(t("eventQuestions.answerErrors.fix"));
       return;
     }
+    if (missingBranch) return;
     if (!config.data) {
       setFormError(t("guest.errors.unavailable"));
       return;
@@ -121,6 +138,7 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
           ...(phone.trim() ? { phone: phone.trim() } : {}),
           places: maxPlaces > 1 ? places : 1,
           keepInformed,
+          ...(national && keepInformed && keepBranch ? { keepInformedBranchId: keepBranch } : {}),
           ...(questions.length ? { answers: answersPayload(questions, answers) } : {}),
           honeypot,
           startedAt: config.data.formStamp,
@@ -261,6 +279,43 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
             {t("guest.keepInformed")}
           </Label>
         </div>
+        {national && keepInformed && (
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.keepBranch}>{t("guest.keepInformedBranch")}</Label>
+            <select
+              id={ids.keepBranch}
+              data-testid="guest-form-keep-informed-branch"
+              value={keepBranch}
+              required
+              disabled={busy}
+              onChange={(e) => {
+                setKeepBranch(e.target.value);
+                if (e.target.value) setBranchError("");
+              }}
+              aria-invalid={!!branchError}
+              aria-describedby={branchError ? `${ids.keepBranch}-error` : undefined}
+              className="block h-11 w-full max-w-sm rounded-xl border border-input bg-background px-3 text-sm"
+            >
+              <option value="" disabled>
+                {t("subscribe.chooseBranch")}
+              </option>
+              {(structure.data?.branches ?? []).map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            {branchError && (
+              <p
+                id={`${ids.keepBranch}-error`}
+                data-testid="guest-form-keep-informed-branch-error"
+                className="text-sm text-destructive"
+              >
+                {branchError}
+              </p>
+            )}
+          </div>
+        )}
         <Honeypot
           id={`${uid}-website`}
           testId="guest-form-honeypot"

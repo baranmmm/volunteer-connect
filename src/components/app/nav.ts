@@ -13,6 +13,7 @@ import {
   Network,
   HeartHandshake,
   MessageSquare,
+  Mail,
   type LucideIcon,
 } from "lucide-react";
 import type { AppRole } from "@/lib/auth";
@@ -112,6 +113,14 @@ export const NAV_ITEMS: NavItem[] = [
     testId: "nav-users",
     labelKey: "navigation.users",
     icon: Users,
+    roles: [...MANAGERS, "national_coordinator"],
+  },
+  // Mailing list (docs/mailing-list.md): Branch Managers their branch's list; RDs and NCs the counts per branch.
+  {
+    to: "/mailing-list",
+    testId: "nav-mailing-list",
+    labelKey: "navigation.mailingList",
+    icon: Mail,
     roles: [...MANAGERS, "national_coordinator"],
   },
   {

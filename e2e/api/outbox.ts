@@ -14,6 +14,7 @@ export type EmailTemplate =
   | "event_cancelled"
   | "subscriber_confirm"
   | "event_announcement"
+  | "event_announcement_test"
   | "task_reminder"
   | "daily_digest"
   | "notice";

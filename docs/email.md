@@ -15,6 +15,7 @@ API. Everything stays on free tiers: Brevo's free plan allows **300 emails a day
 | `event_cancelled` | the event is cancelled or removed | registered and waitlisted | `METHOD:CANCEL` (not for the waitlist) |
 | `subscriber_confirm` | "Get event updates" (double opt-in) | the subscriber | none |
 | `event_announcement` | a manager announces an upcoming public event | confirmed subscribers in the target | none |
+| `event_announcement_test` | "Send me a test" in the Announce dialog (at most 5 an hour) | the manager only; subject and heading start "[Test]" | none |
 | `task_reminder` | task reminders (`docs/tasks.md`) | the assignee | none |
 | `notice` | at once: a task assigned to me, a mention, a meeting invitation, requests waiting for my review; for volunteers also meeting changes and cancellations, decisions on their requests, role and Core team changes (`docs/notifications.md`) | the member | none |
 | `daily_digest` | 08:00 London, when the member has new unread notices of daily-summary types (`docs/notifications.md`); never for volunteers | the member (not volunteers) | none |
@@ -85,7 +86,8 @@ text with a heading, no images) and a plain-text part. Times are Europe/London.
     "Production setup / troubleshooting";
   - the queueing runs on pg_cron: `notification-digest` (daily summaries, from 08:00 London), `task-reminders` (from
     09:00 London) and `event-reminders` (`enqueue_event_reminders()`, 2 days before, at :20 past 07, 08, 09, 13 and
-    18 UTC); all idempotent. Announcements over the daily limit continue the next day.
+    18 UTC); all idempotent. Announcements over the daily limit continue the next day. Announcements also have their own cap of 150 a London day
+  (`email_announcement_daily_limit()`); the Announce dialog shows how many days a send takes (docs/mailing-list.md).
   - by hand only, the "Task reminders" GitHub workflow (`/api/public/task-reminders`, manual fallback with
     `SCHEDULED_JOBS_SECRET`): it queues the same summaries and reminders, then sends up to 300 of every priority and
     the waiting push notifications.

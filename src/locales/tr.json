@@ -64,7 +64,8 @@
     "myRequests": "Taleplerim",
     "regions": "Bölgeler ve şubeler",
     "donate": "Bağış yap",
-    "contact": "Bize ulaşın"
+    "contact": "Bize ulaşın",
+    "mailingList": "E-posta listesi"
   },
   "auth": {
     "heroTitle": "Toplulukları her sohbetle biraz daha yakınlaştırıyoruz.",
@@ -864,7 +865,8 @@
       "invalidAttendance": "Bu kayıt işaretlenemez."
     },
     "hideName": "Adımı diğer gönüllülere gösterme",
-    "hideNameHint": "Adınız bu etkinliği görebilen diğer üyelere gösterilir. E-posta adresiniz asla gösterilmez."
+    "hideNameHint": "Adınız bu etkinliği görebilen diğer üyelere gösterilir. E-posta adresiniz asla gösterilmez.",
+    "keepInformed": "Gelecek etkinliklerden beni e-postayla haberdar et"
   },
   "requests": {
     "title": "Etkinlik talepleri",
@@ -1045,7 +1047,7 @@
     "noticeLink": "Gizlilik Bildirimi",
     "signupRequired": "Lütfen Gizlilik Bildirimi'ni okuduğunuzu onaylayın.",
     "optionalIntro": "İsteğe bağlı. Bunu profilinizde istediğiniz zaman değiştirebilirsiniz.",
-    "updatesConsent": "Bana ara sıra e-postayla güncellemeler gönderin",
+    "updatesConsent": "Yaklaşan etkinlikler hakkında bana e-posta gönderin (şube e-posta listesi)",
     "profileTitle": "Gizlilik",
     "readNotice": "Gizlilik Bildirimi'ni oku",
     "confirmedOn": "{{version}} sürümünü {{date}} tarihinde onayladınız.",
@@ -2266,13 +2268,13 @@
       "link": "Bu bağlantı artık geçerli değil.",
       "verification": "Lütfen güvenlik kontrolünü tamamlayıp yeniden deneyin.",
       "unavailable": "Bu form şu anda kullanılamıyor. Lütfen daha sonra yeniden deneyin."
-    }
+    },
+    "keepInformedBranch": "Hangi şubenin etkinliklerinden haberdar olmak istersiniz?"
   },
   "subscribe": {
     "email": "E-posta adresi",
     "name": "Ad (isteğe bağlı)",
-    "branch": "İlgilendiğiniz şube (isteğe bağlı)",
-    "allBranches": "Tüm şubeler",
+    "branch": "İlgilendiğiniz şube",
     "consent": "Size yaklaşan Dialogue Society etkinlikleri hakkında e-posta göndereceğiz. Önce bir onay bağlantısı göndeririz; istediğiniz zaman abonelikten çıkabilirsiniz.",
     "submit": "Etkinlik duyurularını al",
     "sentTitle": "Onaylamak için e-postanızı kontrol edin",
@@ -2291,7 +2293,9 @@
     },
     "errors": {
       "details": "E-posta adresini kontrol edip yeniden deneyin."
-    }
+    },
+    "chooseBranch": "Bir şube seçin",
+    "branchRequired": "Lütfen bir şube seçin."
   },
   "attendeePrivacy": {
     "link": "Etkinlik katılımcıları gizlilik bildirimi"
@@ -2413,7 +2417,19 @@
     "history": "Gönderilen duyurular",
     "historyItem": "{{date}} · {{target}} · {{count}}",
     "noHistory": "Henüz duyurulmadı.",
-    "onlyUpcoming": "Yalnızca yaklaşan herkese açık etkinlikler duyurulabilir."
+    "onlyUpcoming": "Yalnızca yaklaşan herkese açık etkinlikler duyurulabilir.",
+    "wholeList": "Tüm e-posta listesi",
+    "wholeListOf": "{{branch}} e-posta listesi",
+    "segmentTarget": "Segment: {{name}}",
+    "already_one": "{{count}} kişi bu etkinliğin duyurusunu zaten aldı ve tekrar almayacak.",
+    "already_other": "{{count}} kişi bu etkinliğin duyurusunu zaten aldı ve tekrar almayacak.",
+    "days_one": "Gönderim 1 gün sürer (bugün, {{date}}).",
+    "days_other": "Gönderim {{count}} gün sürer, {{date}} tarihine kadar.",
+    "lateWarning": "Son e-postalar etkinlik günü veya sonrasında gider. Daha küçük bir segment seçin ya da daha erken gönderin.",
+    "test": "Bana deneme gönder",
+    "testSent": "Deneme e-postası size gönderildi",
+    "tooManyTests": "Çok fazla deneme e-postası. Daha sonra yeniden deneyin.",
+    "progress": "Gönderilen {{sent}} · bekleyen {{waiting}} · atlanan {{skipped}} · başarısız {{failed}}"
   },
   "welcome": {
     "title": "Dialogue Society Platform'a hoş geldin",
@@ -3160,5 +3176,119 @@
       "typeLocked": "Yanıtı olan bir sorunun yanıt türü değiştirilemez. Bunun yerine yeni bir soru ekleyin.",
       "sharingEnded": "Bu etkinlik için paylaşım sona erdi."
     }
+  },
+  "mailing": {
+    "intro": "Etkinlik duyuruları için şubenizi takip edenler: arayın, filtreleyin, etiketleyin, segment kaydedin ve listeyi dışa aktarın. Duyurular etkinliğin sayfasından gönderilir.",
+    "countsIntro": "Her şubeden kaç kişinin etkinlik duyurusu aldığı. Şube listelerini Şube Yöneticileri yönetir.",
+    "tabs": {
+      "contacts": "Kişiler",
+      "segments": "Segmentler",
+      "tags": "Etiketler"
+    },
+    "yes": "Evet",
+    "no": "Hayır",
+    "search": "Ad veya e-postayla ara",
+    "export": "CSV olarak dışa aktar",
+    "exporting": "Dışa aktarılıyor…",
+    "empty": "Eşleşen kişi yok.",
+    "total": "Toplam",
+    "contactsCount_one": "{{count}} kişi",
+    "contactsCount_other": "{{count}} kişi",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "confirmDelete": "Silmeyi onayla",
+    "columns": {
+      "contact": "Kişi",
+      "tags": "Etiketler",
+      "registered": "Kayıt",
+      "attended": "Katılım",
+      "joined": "Katılma tarihi",
+      "source": "Nereden katıldı",
+      "branches": "Şubeler",
+      "branch": "Şube",
+      "contacts": "Kişiler"
+    },
+    "sources": {
+      "landing": "Web sitesi kaydı",
+      "event_registration": "Etkinlik kaydı",
+      "member_registration": "Üye hesabı"
+    },
+    "filter": {
+      "title": "Filtre",
+      "tagsAny": "Bu etiketlerden herhangi biri olan",
+      "tagsNone": "Bu etiketlerden hiçbiri olmayan",
+      "sources": "Nereden katıldı",
+      "joinedAfter": "Bu tarihte veya sonra katılan",
+      "joinedBefore": "Bu tarihte veya önce katılan",
+      "attendedSince": "Bu tarihten beri bir etkinliğe katılan",
+      "minAttended": "En az şu kadar etkinliğe katılan",
+      "registered_events": "Bu etkinliklerden birine kaydolan",
+      "attended_events": "Bu etkinliklerden birine katılan",
+      "addEvent": "Etkinlik ekle…",
+      "branchesAny": "Bu şubelerden birini takip eden",
+      "addBranch": "Şube ekle…",
+      "remove": "{{name}} kaldır",
+      "answers": "Etkinlik sorularına verilen cevaplar",
+      "answerEvent": "Bir etkinlik seçin…",
+      "question": "Bir soru seçin…",
+      "noQuestions": "Bu etkinlikte soru sorulmadı",
+      "answerValue": "Bir cevap seçin…",
+      "answerContainsInput": "Cevap şunu içerir…",
+      "addCondition": "Koşul ekle",
+      "answerContains": "{{label}} “{{text}}” içerir",
+      "answerIs": "{{label}}: {{value}}",
+      "clear": "Filtreyi temizle",
+      "saveSegment": "Segment olarak kaydet"
+    },
+    "tags": {
+      "none": "Henüz etiket yok.",
+      "name": "Etiket adı",
+      "create": "Etiket ekle",
+      "rename": "Etiketi yeniden adlandır",
+      "created": "Etiket eklendi",
+      "renamed": "Etiket yeniden adlandırıldı",
+      "deleted": "Etiket silindi"
+    },
+    "segments": {
+      "intro": "Segment, kaydedilmiş bir filtredir. Kişiler katıldıkça, kaydoldukça ve etiketlendikçe güncellenir.",
+      "new": "Yeni segment",
+      "newTitle": "Yeni segment",
+      "editTitle": "Segmenti düzenle",
+      "hint": "Kişiler her koşula uymalıdır. Bir alanı yok saymak için boş bırakın.",
+      "name": "Segment adı",
+      "save": "Segmenti kaydet",
+      "saved": "Segment kaydedildi",
+      "deleted": "Segment silindi",
+      "empty": "Henüz segment yok.",
+      "show": "Kişileri göster",
+      "load": "Kayıtlı bir segment kullan…",
+      "conditions_one": "{{count}} koşul",
+      "conditions_other": "{{count}} koşul",
+      "updated": "{{date}} tarihinde {{name}} güncelledi"
+    },
+    "contact": {
+      "name": "Ad",
+      "saved": "Kişi kaydedildi",
+      "history": "Etkinlikler",
+      "noHistory": "Henüz etkinlik kaydı yok.",
+      "attended": "Katıldı",
+      "registered": "Kaydoldu",
+      "tagAdded": "{{tag}}: {{date}} tarihinde {{name}} ekledi",
+      "remove": "Listeden çıkar",
+      "removeConfirm": "Bu kişi şubenizin e-posta listesinden çıkarılsın mı? Takip ettiği diğer şubeler kalır.",
+      "removed": "Kişi listeden çıkarıldı"
+    },
+    "errors": {
+      "invalidSegment": "Segmentin koşullarını kontrol edip yeniden deneyin.",
+      "segmentNotFound": "Bu segment artık yok.",
+      "segmentExists": "Bu adla bir segment zaten var.",
+      "tooManySegments": "Şubeniz izin verilen en fazla segment sayısına (50) ulaştı. Önce birini silin.",
+      "invalidTag": "Etiket adları 1 ile 40 karakter arasındadır.",
+      "tagExists": "Bu adla bir etiket zaten var.",
+      "tooManyTags": "Şubeniz izin verilen en fazla etiket sayısına (100) ulaştı. Önce birini silin.",
+      "tagNotFound": "Bu etiket artık yok.",
+      "contactNotFound": "Bu kişi artık şubenizin listesinde değil."
+    },
+    "close": "Kapat"
   }
 }

@@ -22,7 +22,7 @@ import {
 type Branch = { id: string; name: string };
 
 /**
- * "Get event updates" (double opt-in): email, optional name and branch interest. The answer is always "check your
+ * "Get event updates" (double opt-in): email, optional name and the branch (required). The answer is always "check your
  * email"; nothing is sent until the confirmation link is opened and confirmed.
  * `branches` may be passed by the page (already loaded); otherwise they are fetched here.
  */
@@ -55,6 +55,7 @@ export function SubscribeForm({
     [token, setToken] = useState<string | null>(null),
     [resetSignal, setResetSignal] = useState(0),
     [emailError, setEmailError] = useState(""),
+    [branchError, setBranchError] = useState(""),
     [formError, setFormError] = useState(""),
     [busy, setBusy] = useState(false),
     [sentTo, setSentTo] = useState<string | null>(null);
@@ -84,7 +85,8 @@ export function SubscribeForm({
     setFormError("");
     const valid = EMAIL_PATTERN.test(email.trim());
     setEmailError(valid ? "" : t("guest.errors.emailInvalid"));
-    if (!valid) return;
+    setBranchError(branchId ? "" : t("subscribe.branchRequired"));
+    if (!valid || !branchId) return;
     if (!config.data) {
       setFormError(t("guest.errors.unavailable"));
       return;
@@ -100,7 +102,7 @@ export function SubscribeForm({
         data: {
           email: email.trim(),
           ...(name.trim() ? { name: name.trim() } : {}),
-          ...(branchId ? { branchId } : {}),
+          branchId,
           source,
           honeypot,
           startedAt: config.data.formStamp,
@@ -171,16 +173,33 @@ export function SubscribeForm({
           id={ids.branch}
           data-testid="subscribe-form-branch"
           value={branchId}
-          onChange={(e) => setBranchId(e.target.value)}
+          required
+          onChange={(e) => {
+            setBranchId(e.target.value);
+            if (e.target.value) setBranchError("");
+          }}
+          aria-invalid={!!branchError}
+          aria-describedby={branchError ? `${ids.branch}-error` : undefined}
           className="block h-11 w-full max-w-sm rounded-xl border border-input bg-background px-3 text-sm"
         >
-          <option value="">{t("subscribe.allBranches")}</option>
+          <option value="" disabled>
+            {t("subscribe.chooseBranch")}
+          </option>
           {branchList.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
             </option>
           ))}
         </select>
+        {branchError && (
+          <p
+            id={`${ids.branch}-error`}
+            data-testid="subscribe-form-branch-error"
+            className="text-sm text-destructive"
+          >
+            {branchError}
+          </p>
+        )}
       </div>
       <Honeypot
         id={`${uid}-website`}
