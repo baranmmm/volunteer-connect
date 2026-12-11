@@ -471,6 +471,109 @@ describe("ticket types", () => {
         "Invalid segment",
       );
     }));
+
+  it("segment chips: the mailing list's managers read the event and type names of public events", () =>
+    tx(async () => {
+      const e = await createEvent(ids.bm);
+      await makePublic(e);
+      const s = await settings(e, false, [{ name: "Adult" }, { name: "Child" }]);
+      const [adult] = s.types.map((t) => t.id) as [string, string];
+      const members = await createEvent(ids.bm);
+      const m = await settings(members, false, [{ name: "Staff" }]);
+      await as(ids.bm);
+      expect(
+        await one("SELECT public.get_ticket_type_labels($1::uuid[]) v", [[adult, m.types[0]!.id]]),
+      ).toEqual([{ id: adult, name: "Adult", event_id: e, event_title: "Iftar" }]);
+      // A type removed after it was booked keeps its label.
+      await book(ids.vol, e, { [adult]: 1 });
+      await settings(e, false, [{ id: s.types[1]!.id, name: "Child" }]);
+      await as(ids.bm);
+      expect(
+        await one<Row[]>("SELECT public.get_ticket_type_labels($1::uuid[]) v", [[adult]]),
+      ).toHaveLength(1);
+      await as(ids.vol);
+      await fails("SELECT public.get_ticket_type_labels($1::uuid[])", [[adult]], "Not allowed");
+    }));
+});
+
+describe("recurring series", () => {
+  const seriesData = (startAt: string) =>
+    json({
+      title: "Weekly",
+      description: "",
+      location: "Hall",
+      location_type: "in_person",
+      online_url: null,
+      organizer: "DS",
+      category: "dialogue",
+      all_day: false,
+      start_date: null,
+      end_date: null,
+      start_at: startAt,
+      end_at: startAt.replace(/ 18:00:00/, " 19:00:00"),
+      capacity: null,
+      scope: "branch",
+      branch_id: ids.b1,
+      status: "published",
+    });
+
+  it("the template holds ticket types (no sales window) and new occurrences get a copy", () =>
+    tx(async () => {
+      await as(ids.bm);
+      const startAt = await one<string>(
+        "SELECT (((now() AT TIME ZONE 'Europe/London')::date + 7 + time '18:00') AT TIME ZONE 'Europe/London')::text v",
+      );
+      const s = await one<{ series_id: string; event_id: string }>(
+        "SELECT public.create_series($1::jsonb, 'FREQ=WEEKLY;COUNT=3') v",
+        [seriesData(startAt)],
+      );
+      await as(null);
+      const template = await one<string>("SELECT media_event_id v FROM event_series WHERE id=$1", [
+        s.series_id,
+      ]);
+      await as(ids.bm);
+      await fails(
+        "SELECT public.set_event_ticket_settings($1, true, $2::jsonb)",
+        [
+          template,
+          json([{ name: "Early", sales_end: new Date(Date.now() + 86400000).toISOString() }]),
+        ],
+        "Invalid ticket types",
+      );
+      const t = await settings(template, true, [
+        { name: "Adult", price_pence: 500, capacity: 20 },
+        { name: "Old" },
+      ]);
+      expect(t.collect_names).toBe(true);
+      await settings(template, true, [
+        { id: t.types[0]!.id, name: "Adult", price_pence: 500, capacity: 20 },
+      ]);
+      await as(null);
+      await db.query(
+        "INSERT INTO event_questions (event_id, position, type, label, required, per_person) VALUES ($1, 0, 'short_text', 'Diet', false, true)",
+        [template],
+      );
+      // A new time regenerates the occurrences: they copy the live types, the setting and per-person questions.
+      await as(ids.bm);
+      await db.query("SELECT public.update_series_event($1,'all',$2::jsonb)", [
+        s.event_id,
+        seriesData(startAt)
+          .replace(/ 18:00:00/g, " 17:00:00")
+          .replace(/ 19:00:00/g, " 18:00:00"),
+      ]);
+      await as(null);
+      const rows = await q<{ collect: boolean; types: string[]; per: boolean[] }>(
+        `SELECT e.collect_names collect,
+           ARRAY(SELECT name || ':' || price_pence || ':' || capacity FROM event_ticket_types t WHERE t.event_id = e.id) types,
+           ARRAY(SELECT per_person FROM event_questions x WHERE x.event_id = e.id) per
+         FROM events e WHERE e.series_id=$1 AND e.deleted_at IS NULL AND NOT e.series_template`,
+        [s.series_id],
+      );
+      expect(rows).toHaveLength(3);
+      for (const r of rows) {
+        expect(r).toEqual({ collect: true, types: ["Adult:500:20"], per: [true] });
+      }
+    }));
 });
 
 beforeAll(async () => {
