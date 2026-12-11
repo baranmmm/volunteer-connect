@@ -1,6 +1,6 @@
 # Privacy Notice: Dialogue Society Platform
 
-Version 1.8 · 3 December 2026
+Version 1.9 · 11 December 2026
 
 This notice explains what personal information the Dialogue Society Platform collects, why we use it, who can see it and what rights you have. You need to read it before creating an account.
 
@@ -23,6 +23,8 @@ The Dialogue Society Platform is run by the Dialogue Society, a registered chari
 | Your privacy notice confirmation and optional preferences | When you sign up or change them in your profile |
 | Branches you follow | When you sign up or change them in your profile |
 | Volunteer application (motivation, availability, skills, phone if given) | When you apply to become a volunteer |
+| Your answers to an event's questions (for example dietary needs), if the event asks any | When you register for an event, or change your answers |
+| Event updates (optional): the branches you chose, when and how you joined, the public events you registered for or attended, and labels (tags) a Branch Manager of those branches adds | When you tick "Keep me informed about future events" or turn on email updates in your profile, and while you stay subscribed |
 | Tasks you create or are assigned to, their status and due dates, notes you write on them and the people you mention, and your reminder settings | When you or a manager create or update a task, or when you add a note |
 | Meetings you create or are invited to, agendas, decisions and files added to them | When you or a manager organise a meeting |
 | Requests you send for a task or a meeting, and the reply | When you send or answer such a request |
@@ -31,7 +33,7 @@ The Dialogue Society Platform is run by the Dialogue Society, a registered chari
 | Push notifications (optional): if you turn them on, we store a technical address for each of your devices so we can send notifications to it. It is deleted when you turn push off, sign out on that device, or delete your account. | When you turn on push notifications on a device |
 | A record of important changes (for example role changes and deletions) | When those changes happen, for security and accountability |
 
-We do not collect special category data (such as health, religion or ethnicity) in the Platform. Please do not include it in free text fields.
+Answers to an event's questions (for example dietary needs) are seen by the event's organisers and kept as long as the registration. Apart from that, we do not ask for special category data (such as health, religion or ethnicity). Please do not include it in free text fields.
 
 ## Why we use it
 
@@ -39,7 +41,7 @@ We use your information to run our volunteering activities: organising events, m
 
 We use tasks, meetings and notices to coordinate volunteering in your branch and region. We use Messages so members of a branch can talk to each other and so managers can answer questions sent through Contact us. Our lawful basis for this is also our legitimate interests. Message notifications show the sender's name but never the message text. If reminders are turned on for a task assigned to you, we remind you in the Platform and, unless you turn it off in your profile, by email.
 
-One thing is optional and is only used with your consent, which you can withdraw at any time in your profile: sending you occasional updates by email.
+Event updates by email are optional and only sent with your consent: when you tick "Keep me informed about future events" as you register for a public event, or turn on email updates in your profile. We email you about future events of the branches you chose. So that you get the updates most relevant to you, the Branch Managers of those branches can choose who gets an update by branch, how and when people joined, the public events they registered for or attended, their answers to those events' questions, and labels (tags) they add. You can withdraw your consent at any time with the unsubscribe link in every update email, or in your profile.
 
 ## Photos at our events
 
@@ -54,7 +56,10 @@ We take photos at Dialogue Society events and activities. These photos may be sh
 | --- | --- |
 | Other members who can see an event you registered for | Your name in the attendee list. You can hide it for each event by ticking "Don't show my name to other volunteers". |
 | Branch Managers of your branch | Your profile details, registrations and requests for their branch, and your volunteer application |
-| Regional Directors of your region | The same, for all branches in their region |
+| Regional Directors of your region | The same, for all branches in their region, except event registrations: for branch events they see only numbers; they see the registrations of their region's regional events |
+| The organisers of an event you register for: the Branch Managers of its branch; for a regional event, the Regional Directors of its region; for a national event, the National Coordinators | Your registration and your answers to the event's questions, to run the event and check people in |
+| Volunteers or trustees of the event's branch with whom a Branch Manager shares the attendee list of that event | Your registration and your answers for that event, to help run it and check people in. Their access ends 7 days after the event |
+| Branch Managers of the branches you chose for event updates | Your email address, name, when and how you joined, the public events you registered for or attended, your answers to those events' questions, and the tags they added. They can view, edit, filter and export their branch's list. Regional Directors and National Coordinators see only how many people get each branch's updates |
 | National Coordinators | Numbers only for volunteers and trustees; details of branch and regional managers |
 | Members of your branch | Branch tasks, including who they are assigned to and the notes on them |
 | Members, trustees and followers of your branch (anyone with a Platform account who follows it), its Branch Managers and the Regional Directors of your region | The photos in your branch's Media area. Photos you send in an upload request are seen only by you and the managers who review it, until they are approved. |
@@ -68,7 +73,7 @@ We take photos at Dialogue Society events and activities. These photos may be sh
 
 Public events are also shown on our website without signing in. No information about members, attendees or event contacts is shown there, and online meeting links are only visible to signed-in members.
 
-We do not sell your information or share it for marketing. We use these service providers to run the Platform, under contracts that protect your data: Supabase (database, login and file storage, hosted in the EU), Lovable (hosting of the web app), GitHub (source code; it holds no member data) and our email service provider for account emails and task reminders.
+We do not sell your information or share it for marketing. We use these service providers to run the Platform, under contracts that protect your data: Supabase (database, login and file storage, hosted in the EU), Lovable (hosting of the web app), GitHub (source code; it holds no member data) and our email service provider for account emails, task reminders and event updates.
 
 ## How long we keep it
 
@@ -82,6 +87,8 @@ We do not sell your information or share it for marketing. We use these service 
 - Photos in the Media area stay until a manager deletes them or someone asks us to remove a photo of them. Photos in an upload request that are not approved are deleted straight away.
 - If you ask us to erase your account, it is scheduled for erasure and cannot be restored. Your name and contact details are removed; event numbers stay as anonymous counts.
 - Past event records are kept only as long as needed for reporting, then anonymised.
+- Answers to an event's questions are kept as long as the registration.
+- Event updates: until you unsubscribe. Then we delete your name, branches, tags and the list of events you registered for or attended, and keep only your email address with the date, so that we never email you updates again.
 
 ## Your rights
 
@@ -91,7 +98,7 @@ You have the right to:
 - Correct information that is wrong (you can edit most of it in your Profile)
 - Ask us to erase your information (use "Delete my account" in your Profile)
 - Object to how we use your information or ask us to restrict it
-- Withdraw your consent to the optional email updates at any time
+- Withdraw your consent to the optional email updates at any time (with the unsubscribe link in any update email, or in your profile)
 - Ask us to remove a photo of you (see Photos at our events)
 
 To use any of these rights, email info@dialoguesociety.org. We will reply within one month.
