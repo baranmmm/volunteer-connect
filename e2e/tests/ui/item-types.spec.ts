@@ -63,7 +63,7 @@ test.describe("Item types", () => {
     const toggle = page.getByTestId("calendar-legend-toggle");
     if ((page.viewportSize()?.width ?? 1280) < 640) {
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await expect(calendar.legendType("meeting")).toHaveCount(0);
+      await expect(calendar.legendType("meeting")).toBeHidden();
     } else await expect(toggle).toHaveCount(0);
     await calendar.openLegend();
     for (const type of ["public-event", "members-event", "meeting", "core-team-meeting", "training", "past-record"])

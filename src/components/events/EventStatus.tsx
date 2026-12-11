@@ -105,18 +105,20 @@ export function CalendarLegend({ showDraft, types }: { showDraft: boolean; types
       ) : (
         <h2 className="mb-2 text-sm font-semibold">{t("itemTypes.legend")}</h2>
       )}
-      {shown && (
-        <div id="calendar-legend-content" className={cn("space-y-3", narrow && "pb-3")}>
-          <div>
-            <h3 className="mb-2 text-sm font-semibold">{t("itemTypes.legendTypes")}</h3>
-            <ItemTypeLegendList types={types} />
-          </div>
-          <div>
-            <h3 className="mb-2 text-sm font-semibold">{t("events.legend")}</h3>
-            <StatusLegendList items={items} />
-          </div>
+      <div
+        id="calendar-legend-content"
+        hidden={!shown}
+        className={cn("space-y-3", narrow && "pb-3")}
+      >
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">{t("itemTypes.legendTypes")}</h3>
+          <ItemTypeLegendList types={types} />
         </div>
-      )}
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">{t("events.legend")}</h3>
+          <StatusLegendList items={items} />
+        </div>
+      </div>
     </section>
   );
 }
