@@ -2,24 +2,16 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, Download, UserCheck, UserX, Users } from "lucide-react";
+import { AlertTriangle, Check, Users } from "lucide-react";
 import {
   cancelRegistration,
   getRegistrationSummary,
-  listRegistrations,
-  markAttendance,
   registerForEvent,
   setRegistrationShowName,
 } from "@/lib/registrations.functions";
-import {
-  registrationAction,
-  registrationCountText,
-  registrationsCsv,
-  type ManagerRegistration,
-  type RegistrationStatus,
-} from "@/lib/registrations";
-import { eventStart, eventTimeState, londonToIso, type HubEvent } from "@/lib/event-rules";
-import { formatDate, translateError } from "@/lib/i18n";
+import { registrationAction, registrationCountText } from "@/lib/registrations";
+import { eventTimeState, type HubEvent } from "@/lib/event-rules";
+import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -280,191 +272,31 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
   );
 }
 
-const FILTERS = ["registered", "waitlisted", "cancelled"] as const;
-type Filter = (typeof FILTERS)[number];
-const inFilter = (status: RegistrationStatus, filter: Filter) =>
-  filter === "registered"
-    ? ["registered", "attended", "no_show"].includes(status)
-    : status === filter;
-
-/** Manager view (BM own branch / RD own region): full list, attendance after start, CSV, capacity warning. */
-export function ManagerRegistrations({ event, now }: { event: HubEvent; now: Date }) {
+/**
+ * For the event's organisers (with the link to the attendee list): more people hold a place than the capacity allows
+ * (the capacity was lowered after people registered).
+ */
+export function CapacityWarning({ event }: { event: HubEvent }) {
   const { t } = useTranslation();
-  const fetch = useServerFn(listRegistrations),
-    summaryFn = useServerFn(getRegistrationSummary),
-    mark = useServerFn(markAttendance);
-  const list = useQuery({
-    queryKey: listKey(event.id),
-    queryFn: () => fetch({ data: { eventId: event.id } }),
-    staleTime: 30000,
-  });
+  const summaryFn = useServerFn(getRegistrationSummary);
   const summary = useQuery({
     queryKey: summaryKey(event.id),
     queryFn: () => summaryFn({ data: { eventId: event.id } }),
     enabled: event.status !== "draft",
     staleTime: 30000,
   });
-  const invalidate = useInvalidate(event.id);
-  const [filter, setFilter] = useState<Filter>("registered"),
-    [busy, setBusy] = useState<string | null>(null),
-    [error, setError] = useState("");
-  const start = eventStart(event);
-  const started =
-    !!start &&
-    (event.all_day ? Date.parse(londonToIso(`${start}T00:00`)) : Date.parse(start)) <=
-      now.getTime();
-  const rows = (list.data ?? []).filter((r) => inFilter(r.status, filter));
-  async function setAttendance(r: ManagerRegistration, status: "attended" | "no_show") {
-    setBusy(r.id);
-    setError("");
-    try {
-      await mark({ data: { registrationId: r.id, status } });
-      await invalidate();
-    } catch (e) {
-      setError(translateError(e));
-    } finally {
-      setBusy(null);
-    }
-  }
-  function exportCsv() {
-    const blob = new Blob([registrationsCsv(list.data ?? [])], { type: "text/csv;charset=utf-8" });
-    const href = URL.createObjectURL(blob),
-      a = document.createElement("a");
-    a.href = href;
-    a.download = `registrations-${event.id}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
-  }
+  if (!summary.data?.over_capacity || event.status === "cancelled") return null;
   return (
-    <section
-      data-testid="event-manager-registrations"
-      aria-labelledby="event-manager-registrations-title"
-      className="space-y-4 rounded-lg border bg-card p-4"
+    <p
+      data-testid="event-capacity-warning"
+      role="status"
+      className="flex items-start gap-2 rounded-md border border-status-cancelled/40 bg-status-cancelled/10 p-3 text-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="event-manager-registrations-title" className="text-lg font-semibold">
-          {t("registrations.managerTitle")}
-        </h2>
-        <Button
-          data-testid="event-registrations-export-csv"
-          variant="outline"
-          size="sm"
-          disabled={!list.data?.length}
-          onClick={exportCsv}
-        >
-          <Download />
-          {t("registrations.exportCsv")}
-        </Button>
-      </div>
-      {summary.data?.over_capacity && event.status !== "cancelled" && (
-        <p
-          data-testid="event-capacity-warning"
-          role="status"
-          className="flex items-start gap-2 rounded-md border border-status-cancelled/40 bg-status-cancelled/10 p-3 text-sm"
-        >
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {t("registrations.overCapacity", {
-            count: summary.data.registered_count,
-            capacity: summary.data.capacity ?? 0,
-          })}
-        </p>
-      )}
-      <div role="group" aria-label={t("registrations.filter")} className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <Button
-            key={f}
-            data-testid={`event-registrations-filter-${f}`}
-            size="sm"
-            variant={filter === f ? "default" : "outline"}
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-          >
-            {t(`registrations.filters.${f}`)} (
-            {(list.data ?? []).filter((r) => inFilter(r.status, f)).length})
-          </Button>
-        ))}
-      </div>
-      {list.isLoading ? (
-        <p className="text-muted-foreground">{t("common.loading")}</p>
-      ) : list.isError ? (
-        <p role="alert" className="text-destructive">
-          {t("registrations.loadError")}
-        </p>
-      ) : rows.length === 0 ? (
-        <p data-testid="event-registrations-empty" className="text-sm text-muted-foreground">
-          {t("registrations.empty")}
-        </p>
-      ) : (
-        <ul className="divide-y">
-          {rows.map((r) => (
-            <li
-              key={r.id}
-              data-testid={`event-registration-row-${r.id}`}
-              data-registration-id={r.id}
-              data-status={r.status}
-              className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <p className="break-words font-medium">
-                  {r.full_name || t("registrations.anonymised")}
-                  {r.waitlist_position ? (
-                    <span className="ml-2 text-sm text-muted-foreground">
-                      #{r.waitlist_position}
-                    </span>
-                  ) : null}
-                </p>
-                {r.email && <p className="break-all text-sm text-muted-foreground">{r.email}</p>}
-                <p className="text-xs text-muted-foreground">
-                  {t("registrations.registeredAt", {
-                    date: formatDate(r.registered_at, { dateStyle: "medium", timeStyle: "short" }),
-                  })}
-                  {r.cancelled_at
-                    ? ` · ${t("registrations.cancelledAt", { date: formatDate(r.cancelled_at, { dateStyle: "medium", timeStyle: "short" }) })}`
-                    : ""}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" data-testid={`event-registration-status-${r.id}`}>
-                  {t(`registrations.status.${r.status}`)}
-                </Badge>
-                {started && ["registered", "attended", "no_show"].includes(r.status) && (
-                  <>
-                    <Button
-                      data-testid={`event-attendance-${r.id}-attended`}
-                      size="sm"
-                      variant={r.status === "attended" ? "default" : "outline"}
-                      aria-pressed={r.status === "attended"}
-                      disabled={busy === r.id}
-                      onClick={() => void setAttendance(r, "attended")}
-                    >
-                      <UserCheck />
-                      {t("registrations.attended")}
-                    </Button>
-                    <Button
-                      data-testid={`event-attendance-${r.id}-no_show`}
-                      size="sm"
-                      variant={r.status === "no_show" ? "default" : "outline"}
-                      aria-pressed={r.status === "no_show"}
-                      disabled={busy === r.id}
-                      onClick={() => void setAttendance(r, "no_show")}
-                    >
-                      <UserX />
-                      {t("registrations.noShow")}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </section>
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+      {t("registrations.overCapacity", {
+        count: summary.data.registered_count,
+        capacity: summary.data.capacity ?? 0,
+      })}
+    </p>
   );
 }

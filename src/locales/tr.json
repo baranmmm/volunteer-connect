@@ -1725,7 +1725,8 @@
       "meeting_changed_location_added": "{{actor}}, “{{title}}” toplantısına yeri ekledi",
       "message_received_one": "{{actor}} size yeni bir mesaj gönderdi",
       "message_received_other": "{{actor}}: {{count}} yeni mesaj",
-      "message_reported": "{{actor}}, {{branch}} şubesinde bir mesajı şikâyet etti"
+      "message_reported": "{{actor}}, {{branch}} şubesinde bir mesajı şikâyet etti",
+      "attendee_list_shared": "{{actor}}, “{{title}}” etkinliğinin katılımcı listesini sizinle paylaştı"
     },
     "taskStatus": {
       "todo": "Yapılacak",
@@ -2346,7 +2347,52 @@
       "guest": "Misafir"
     },
     "checkIn": "Giriş yaptı: {{name}}",
-    "checkInAfterStart": "Başladıktan sonra"
+    "checkInAfterStart": "Başladıktan sonra",
+    "pageTitle": "Katılımcı listesi",
+    "countsFull": "{{seats}} yer dolu · {{checkedIn}} kişi giriş yaptı · bekleme listesinde {{waitlisted}} kişi",
+    "sharedBanner": "Bir Şube Yöneticisi, etkinliği yürütmeye yardım etmeniz için bu listeyi sizinle paylaştı. Listeyi {{date}} tarihine kadar görebilir ve katılımcıların girişini işaretleyebilirsiniz.",
+    "sharedBannerUndated": "Bir Şube Yöneticisi, etkinliği yürütmeye yardım etmeniz için bu listeyi sizinle paylaştı. Listeyi görebilir ve katılımcıların girişini işaretleyebilirsiniz.",
+    "summaryTitle": "Yanıtlara genel bakış",
+    "removedQuestion": "(kaldırılan soru)",
+    "answeredCount_one": "{{count}} kişi yanıtladı",
+    "answeredCount_other": "{{count}} kişi yanıtladı",
+    "search": "Ad, e-posta veya telefonla ara",
+    "answerFilter": "Yanıta göre filtrele",
+    "anyAnswer": "Tüm yanıtlar",
+    "placesLabel": "Yer:",
+    "checkInShort": "Giriş",
+    "checkedIn": "Giriş yaptı",
+    "undoCheckIn": "{{name}} için girişi geri al",
+    "noShow": "Gelmedi: {{name}}",
+    "noShowShort": "Gelmedi",
+    "checkedInBy": "{{time}} saatinde {{name}} tarafından giriş yapıldı",
+    "backToEvent": "Etkinliğe dön",
+    "cardText": "Adlar, iletişim bilgileri, yanıtlar ve etkinlik günü giriş.",
+    "open": "Katılımcı listesini aç",
+    "sharing": {
+      "title": "Katılımcı listesini paylaş",
+      "intro": "Buraya eklediğiniz şube gönüllüleri veya mütevellileri bu listeyi ve yanıtları görebilir, etkinlikten 7 gün sonrasına kadar katılımcıların girişini işaretleyebilir. Dışa aktarma ve paylaşma Şube Yöneticilerinde kalır. Uygulamada bildirim alırlar.",
+      "withAccess": "Erişimi olanlar",
+      "none": "Başka kimsenin erişimi yok.",
+      "until": "{{date}} tarihine kadar",
+      "remove": "Kaldır",
+      "removeFor": "{{name}} için erişimi kaldır",
+      "removed": "Erişim kaldırıldı.",
+      "addPerson": "Gönüllü veya mütevelli ekle",
+      "searchPlaceholder": "Ada göre ara",
+      "noCandidates": "Eklenecek kimse yok.",
+      "share": "Paylaş",
+      "shareWith": "{{name}} ile paylaş",
+      "shared": "Liste paylaşıldı.",
+      "history": "Paylaşım geçmişi",
+      "historyEmpty": "Liste henüz paylaşılmadı.",
+      "historyShared": "{{name}}: {{date}} tarihinde {{by}} paylaştı.",
+      "historyRemoved": "{{date}} tarihinde {{by}} kaldırdı.",
+      "roles": {
+        "volunteer": "Gönüllü",
+        "trustee": "Mütevelli"
+      }
+    }
   },
   "announce": {
     "button": "Abonelere duyur",

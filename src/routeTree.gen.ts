@@ -51,6 +51,7 @@ import { Route as ApiPublicNoticeUnsubscribeRouteImport } from './routes/api/pub
 import { Route as ApiPublicOutboxFlushRouteImport } from './routes/api/public/outbox-flush'
 import { Route as ApiPublicTaskRemindersRouteImport } from './routes/api/public/task-reminders'
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
+import { Route as AppEventsIdAttendeesRouteImport } from './routes/_app/events_.$id_.attendees'
 import { Route as AppMediaDownloadIdRouteImport } from './routes/_app/media_.download.$id'
 import { Route as ApiPublicEventImageIdRouteImport } from './routes/api/public/event-image.$id'
 
@@ -265,6 +266,11 @@ const ApiPublicUnsubscribeRoute = ApiPublicUnsubscribeRouteImport.update({
   path: '/api/public/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppEventsIdAttendeesRoute = AppEventsIdAttendeesRouteImport.update({
+  id: '/events_/$id_/attendees',
+  path: '/events/$id/attendees',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppMediaDownloadIdRoute = AppMediaDownloadIdRouteImport.update({
   id: '/media_/download/$id',
   path: '/media/download/$id',
@@ -318,6 +324,7 @@ export interface FileRoutesByFullPath {
   '/api/public/outbox-flush': typeof ApiPublicOutboxFlushRoute
   '/api/public/task-reminders': typeof ApiPublicTaskRemindersRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
+  '/events/$id/attendees': typeof AppEventsIdAttendeesRoute
   '/media/download/$id': typeof AppMediaDownloadIdRoute
   '/api/public/event-image/$id': typeof ApiPublicEventImageIdRoute
 }
@@ -363,6 +370,7 @@ export interface FileRoutesByTo {
   '/api/public/outbox-flush': typeof ApiPublicOutboxFlushRoute
   '/api/public/task-reminders': typeof ApiPublicTaskRemindersRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
+  '/events/$id/attendees': typeof AppEventsIdAttendeesRoute
   '/media/download/$id': typeof AppMediaDownloadIdRoute
   '/api/public/event-image/$id': typeof ApiPublicEventImageIdRoute
 }
@@ -410,6 +418,7 @@ export interface FileRoutesById {
   '/api/public/outbox-flush': typeof ApiPublicOutboxFlushRoute
   '/api/public/task-reminders': typeof ApiPublicTaskRemindersRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
+  '/_app/events_/$id_/attendees': typeof AppEventsIdAttendeesRoute
   '/_app/media_/download/$id': typeof AppMediaDownloadIdRoute
   '/api/public/event-image/$id': typeof ApiPublicEventImageIdRoute
 }
@@ -457,6 +466,7 @@ export interface FileRouteTypes {
     | '/api/public/outbox-flush'
     | '/api/public/task-reminders'
     | '/api/public/unsubscribe'
+    | '/events/$id/attendees'
     | '/media/download/$id'
     | '/api/public/event-image/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -502,6 +512,7 @@ export interface FileRouteTypes {
     | '/api/public/outbox-flush'
     | '/api/public/task-reminders'
     | '/api/public/unsubscribe'
+    | '/events/$id/attendees'
     | '/media/download/$id'
     | '/api/public/event-image/$id'
   id:
@@ -548,6 +559,7 @@ export interface FileRouteTypes {
     | '/api/public/outbox-flush'
     | '/api/public/task-reminders'
     | '/api/public/unsubscribe'
+    | '/_app/events_/$id_/attendees'
     | '/_app/media_/download/$id'
     | '/api/public/event-image/$id'
   fileRoutesById: FileRoutesById
@@ -873,6 +885,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicUnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/events_/$id_/attendees': {
+      id: '/_app/events_/$id_/attendees'
+      path: '/events/$id/attendees'
+      fullPath: '/events/$id/attendees'
+      preLoaderRoute: typeof AppEventsIdAttendeesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/media_/download/$id': {
       id: '/_app/media_/download/$id'
       path: '/media/download/$id'
@@ -912,6 +931,7 @@ interface AppRouteRouteChildren {
   AppMeetingsIdRoute: typeof AppMeetingsIdRoute
   AppMessagesIdRoute: typeof AppMessagesIdRoute
   AppUsersIdRoute: typeof AppUsersIdRoute
+  AppEventsIdAttendeesRoute: typeof AppEventsIdAttendeesRoute
   AppMediaDownloadIdRoute: typeof AppMediaDownloadIdRoute
 }
 
@@ -937,6 +957,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppMeetingsIdRoute: AppMeetingsIdRoute,
   AppMessagesIdRoute: AppMessagesIdRoute,
   AppUsersIdRoute: AppUsersIdRoute,
+  AppEventsIdAttendeesRoute: AppEventsIdAttendeesRoute,
   AppMediaDownloadIdRoute: AppMediaDownloadIdRoute,
 }
 

@@ -4,6 +4,7 @@ import { adminClient } from "../../api/SupabaseClient";
 import { cancelEventAs, EVENT_TITLE_PREFIX } from "../../api/events";
 import { cancelRegistrationAs, registerAs, registrationOf, registrationsOf } from "../../api/registrations";
 import { EventPage } from "../../pages/EventPage";
+import { AttendeesPage } from "../../pages/AttendeesPage";
 import { CalendarPage } from "../../pages/CalendarPage";
 import { DashboardPage } from "../../pages/DashboardPage";
 import { EventFormDialog } from "../../pages/components/EventFormDialog";
@@ -74,7 +75,7 @@ test.describe("Event registrations", () => {
     expect((await registrationOf(event.id, volunteer!.id))!.notice_seen_at).not.toBeNull();
   });
 
-  test("a manager sees the full list, marks attendance after the start and exports CSV", async ({ freshUser, freshEvent, pageAs }) => {
+  test("a manager opens the members event's attendee list, marks attendance after the start and exports CSV", async ({ freshUser, freshEvent, pageAs }) => {
     const manager = await freshUser({ role: "branch_manager" });
     const [a, b] = [await freshUser(), await freshUser()];
     const event = await freshEvent(manager, { label: "ui manager", status: "published", startInMinutes: -10, durationMinutes: 120 });
@@ -82,27 +83,24 @@ test.describe("Event registrations", () => {
     const rb = await registerAs(b!.email, event.id);
     const page = new EventPage(await pageAs(manager));
     await page.goto(event.id);
-    await expect(page.managerRegistrations()).toBeVisible();
-    await expect(page.registrationRow(ra.registration_id)).toContainText(a!.email);
-    await expect(page.registrationRow(rb.registration_id)).toContainText(b!.email);
-    await page.attendanceButton(ra.registration_id, "attended").click();
-    await expect(page.registrationRow(ra.registration_id)).toHaveAttribute("data-status", "attended");
-    await page.attendanceButton(rb.registration_id, "no_show").click();
-    await expect(page.registrationRow(rb.registration_id)).toHaveAttribute("data-status", "no_show");
+    await page.attendeesLink().click();
+    const list = new AttendeesPage(page.page);
+    await expect(list.row(ra.registration_id)).toContainText(a!.email);
+    await expect(list.row(rb.registration_id)).toContainText(b!.email);
+    await list.checkIn(ra.registration_id).click();
+    await expect(list.row(ra.registration_id)).toHaveAttribute("data-status", "attended");
+    await list.noShow(rb.registration_id).click();
+    await expect(list.row(rb.registration_id)).toHaveAttribute("data-status", "no_show");
     expect((await registrationsOf(event.id)).map((r) => r.status).sort()).toEqual(["attended", "no_show"]);
 
-    const download = page.page.waitForEvent("download");
-    await page.exportCsvButton().click();
-    const file = await download;
-    expect(file.suggestedFilename()).toBe(`registrations-${event.id}.csv`);
-    const csv = await new Promise<string>((resolve, reject) => {
-      void file.createReadStream().then((stream) => { const chunks: Buffer[] = []; stream.on("data", (c: Buffer) => chunks.push(c)); stream.on("end", () => resolve(Buffer.concat(chunks).toString("utf8"))); stream.on("error", reject); });
-    });
-    const lines = csv.trim().split("\r\n");
-    expect(lines[0]).toBe("name,email,status,registered_at,attendance");
+    const csv = await list.downloadCsv();
+    expect(csv.name).toBe(`attendees-${event.id}.csv`);
+    expect(csv.text.startsWith("\uFEFF")).toBe(true);
+    const lines = csv.text.trim().split("\r\n");
+    expect(lines[0]).toBe(`"name","type","email","phone","places","status","checked_in","registered_at"`);
     expect(lines).toHaveLength(3);
-    expect(csv).toContain(`"${a!.email}","attended"`);
-    expect(csv).toContain(`"${b!.email}","no_show"`);
+    expect(csv.text).toContain(`"${a!.email}"`);
+    expect(csv.text).toContain(`"no_show"`);
   });
 
   test("the form sets capacity and closes registration; volunteers then see why they cannot register", async ({ freshUser, pageAs }) => {
@@ -151,18 +149,14 @@ test.describe("Event registrations", () => {
     const page = new EventPage(await pageAs(manager));
     await page.goto(event.id);
     await expect(page.registrationCount()).toHaveText("1 / 1 registered · 1 on waitlist");
-    await page.registrationsFilter("waitlisted").click();
-    await expect(page.registrationRow(waiting.id)).toHaveAttribute("data-status", "waitlisted");
 
-    // Same page, no reload: the saved capacity promotes the waitlist and both sections refresh.
+    // Same page, no reload: the saved capacity promotes the waitlist and the count refreshes.
     await page.editButton().click();
     const form = page.form();
     await form.openSection("registration");
     await form.capacity().fill("2");
     await form.publish();
     await expect(page.registrationCount()).toHaveText("2 / 2 registered");
-    await page.registrationsFilter("registered").click();
-    await expect(page.registrationRow(waiting.id)).toHaveAttribute("data-status", "registered");
     expect(await registrationOf(event.id, second!.id)).toMatchObject({ status: "registered", notice: "promoted" });
 
     // Over capacity shows the warning; a cancelled event keeps the count line but drops the warning.

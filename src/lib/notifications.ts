@@ -42,6 +42,8 @@ export const NOTIFICATION_KINDS = [
   // counted on the Messages icon, not the bell); a reported message for its reviewers.
   "message_received",
   "message_reported",
+  // Registration forms (20261231090000): a Branch Manager shared an event's attendee list with you (in the app only).
+  "attendee_list_shared",
 ] as const;
 
 export const notification = z.object({

@@ -41,20 +41,10 @@ export class EventPage {
   /** "Don't show my name" (names are opt-out); only while registered or waitlisted. */
   readonly hideNameCheckbox = () => this.page.getByTestId("event-hide-name-checkbox");
   readonly attendeeList = () => this.page.getByTestId("event-attendee-list");
-  // Manager section
-  readonly managerRegistrations = () => this.page.getByTestId("event-manager-registrations");
-  readonly registrationRow = (registrationId: string) => this.page.getByTestId(`event-registration-row-${registrationId}`);
-  readonly attendanceButton = (registrationId: string, status: "attended" | "no_show") => this.page.getByTestId(`event-attendance-${registrationId}-${status}`);
-  readonly registrationsFilter = (filter: "registered" | "waitlisted" | "cancelled") => this.page.getByTestId(`event-registrations-filter-${filter}`);
-  readonly exportCsvButton = () => this.page.getByTestId("event-registrations-export-csv");
+  // The attendee list lives on its own page (AttendeesPage); the event page links to it for organisers and shared people.
+  readonly attendeesCard = () => this.page.getByTestId("event-attendees-card");
+  readonly attendeesLink = () => this.page.getByTestId("event-attendees-link");
   readonly capacityWarning = () => this.page.getByTestId("event-capacity-warning");
-  // Public events: attendee list (members and guests), announcements, videos, past-event records
-  readonly attendees = () => this.page.getByTestId("attendees");
-  readonly attendeesTable = () => this.page.getByTestId("attendees-table");
-  readonly attendeeRow = (registrationId: string) =>
-    this.page.locator(`[data-testid="attendees-row"][data-registration-id="${registrationId}"]`);
-  readonly attendeeCheckIn = (registrationId: string) => this.attendeeRow(registrationId).getByTestId("attendees-row-check-in");
-  readonly attendeesExportCsv = () => this.page.getByTestId("attendees-export-csv");
   readonly announceButton = () => this.page.getByTestId("announce-open");
   readonly videos = () => this.page.getByTestId("event-video");
   readonly pastRecordBadge = () => this.page.getByTestId("event-past-record-badge");

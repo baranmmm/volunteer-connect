@@ -18,8 +18,12 @@ async function rpc<T>(email: string, fn: string, args: Record<string, unknown>):
   return data as T;
 }
 /** Without `showName` the database default applies (names shown). */
-export const registerAs = (email: string, eventId: string, showName?: boolean) =>
-  rpc<RegistrationResult>(email, "register_for_event", { p_event_id: eventId, ...(showName === undefined ? {} : { p_show_name: showName }) });
+export const registerAs = (email: string, eventId: string, showName?: boolean, answers?: Record<string, unknown>) =>
+  rpc<RegistrationResult>(email, "register_for_event", {
+    p_event_id: eventId,
+    ...(showName === undefined ? {} : { p_show_name: showName }),
+    ...(answers ? { p_answers: answers } : {}),
+  });
 export const cancelRegistrationAs = (email: string, eventId: string) => rpc<RegistrationResult>(email, "cancel_registration", { p_event_id: eventId });
 export const summaryAs = (email: string, eventId: string) => rpc<RegistrationSummary>(email, "get_event_registration_summary", { p_event_id: eventId });
 

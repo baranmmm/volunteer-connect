@@ -15,11 +15,14 @@ export const listAttendees = createServerFn({ method: "POST" })
     return (result.data ?? []) as Attendee[];
   });
 
-/** Check-in after the start: 'attended', or 'registered' to undo it. */
+/** Check-in after the start: 'attended' or 'no_show', or 'registered' to undo it. */
 export const setAttendeeCheckIn = createServerFn({ method: "POST" })
   .middleware([requireMember])
   .inputValidator(
-    z.object({ registrationId: z.string().uuid(), status: z.enum(["attended", "registered"]) }),
+    z.object({
+      registrationId: z.string().uuid(),
+      status: z.enum(["attended", "no_show", "registered"]),
+    }),
   )
   .handler(async ({ data, context }) => {
     const result = await context.supabase.rpc("mark_attendance", {
