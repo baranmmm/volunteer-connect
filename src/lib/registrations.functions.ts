@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { answersSchema } from "@/lib/event-questions";
+import { peopleInputSchema, ticketChoiceSchema } from "@/lib/tickets";
 import { requireMember } from "@/lib/require-member";
 import {
   registrationResult,
@@ -41,6 +42,9 @@ export const registerForEvent = createServerFn({ method: "POST" })
       showName: z.boolean().optional(),
       // Answers to the event's questions ({question id: value}); the database checks them.
       answers: answersSchema.optional(),
+      // Ticket types ({type id: quantity}) and named people, when the event has them; the database checks both.
+      tickets: ticketChoiceSchema.optional(),
+      people: peopleInputSchema.optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -49,6 +53,8 @@ export const registerForEvent = createServerFn({ method: "POST" })
       p_event_id: data.eventId,
       ...(data.showName === undefined ? {} : { p_show_name: data.showName }),
       ...(data.answers ? { p_answers: data.answers as never } : {}),
+      ...(data.tickets ? { p_tickets: data.tickets as never } : {}),
+      ...(data.people ? { p_people: data.people as never } : {}),
     });
     fail(result.error);
     await sendQueuedEmails();

@@ -10,6 +10,7 @@ const base: HubEvent = {
   location: "London",
   organizer: "Dialogue Society",
   category: "dialogue",
+  collect_names: false,
   start_at: "2026-11-22T18:00:00Z",
   end_at: "2026-11-22T20:00:00Z",
   capacity: null,

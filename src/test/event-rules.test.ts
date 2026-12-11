@@ -21,6 +21,7 @@ const event: HubEvent = {
   location: "London",
   organizer: "Dialogue Society",
   category: "dinner",
+  collect_names: false,
   start_at: "2027-06-01T17:00:00Z",
   end_at: null,
   capacity: null,

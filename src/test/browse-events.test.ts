@@ -34,6 +34,7 @@ function row(over: Partial<HubEvent> = {}): HubEvent {
     location: " Hall ",
     organizer: "Dialogue Society",
     category: "dinner",
+    collect_names: false,
     start_at: "2026-12-10T18:00:00Z",
     end_at: "2026-12-10T20:00:00Z",
     capacity: null,

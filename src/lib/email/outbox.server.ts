@@ -200,6 +200,21 @@ async function prepare(
       guest: reg["guest"] === true,
       waitlist_position:
         typeof reg["waitlist_position"] === "number" ? reg["waitlist_position"] : null,
+      tickets: Array.isArray(reg["tickets"])
+        ? reg["tickets"].flatMap((x) => {
+            const line = asRecord(x as Json);
+            return typeof line["name"] === "string" && typeof line["quantity"] === "number"
+              ? [
+                  {
+                    name: line["name"],
+                    quantity: line["quantity"],
+                    price_pence:
+                      typeof line["price_pence"] === "number" ? line["price_pence"] : null,
+                  },
+                ]
+              : [];
+          })
+        : [],
     };
     const links: RenderContext["links"] = {};
     if (registration.guest && row.template === "guest_confirm")

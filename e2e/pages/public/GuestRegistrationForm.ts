@@ -17,6 +17,13 @@ export class GuestRegistrationForm {
   readonly sent = () => this.page.getByTestId("guest-form-sent");
   readonly error = () => this.page.getByTestId("guest-form-error");
 
+  /** Ticket types: the quantity of one type, and the people named on the booking. */
+  readonly ticketQuantity = (typeId: string) =>
+    this.page.locator(`[data-testid="ticket-picker-type"][data-ticket-type-id="${typeId}"]`).getByTestId("ticket-picker-quantity");
+  readonly ticketError = () => this.page.getByTestId("ticket-picker-error");
+  readonly people = () => this.page.getByTestId("booking-person");
+  readonly person = (index: number) => this.people().nth(index);
+
   /** A registration question by id (data-question-id), and its parts. */
   readonly question = (id: string) => this.page.locator(`[data-testid="registration-question"][data-question-id="${id}"]`);
   readonly questionError = (id: string) => this.question(id).getByTestId("registration-question-error");

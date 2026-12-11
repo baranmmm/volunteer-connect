@@ -535,6 +535,7 @@ export type Database = {
       };
       event_registrations: {
         Row: {
+          arrived_places: number | null;
           attendance_marked_at: string | null;
           attendance_marked_by: string | null;
           cancelled_at: string | null;
@@ -553,6 +554,7 @@ export type Database = {
           user_id: string | null;
         };
         Insert: {
+          arrived_places?: number | null;
           attendance_marked_at?: string | null;
           attendance_marked_by?: string | null;
           cancelled_at?: string | null;
@@ -571,6 +573,7 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          arrived_places?: number | null;
           attendance_marked_at?: string | null;
           attendance_marked_by?: string | null;
           cancelled_at?: string | null;
@@ -1023,6 +1026,7 @@ export type Database = {
           branch_id: string | null;
           capacity: number | null;
           category: string;
+          collect_names: boolean;
           created_at: string;
           created_by: string | null;
           deleted_at: string | null;
@@ -1065,6 +1069,7 @@ export type Database = {
           branch_id?: string | null;
           capacity?: number | null;
           category: string;
+          collect_names?: boolean;
           created_at?: string;
           created_by?: string | null;
           deleted_at?: string | null;
@@ -1107,6 +1112,7 @@ export type Database = {
           branch_id?: string | null;
           capacity?: number | null;
           category?: string;
+          collect_names?: boolean;
           created_at?: string;
           created_by?: string | null;
           deleted_at?: string | null;
@@ -3643,11 +3649,14 @@ export type Database = {
           p_keep_informed: boolean;
           p_keep_informed_branch?: string;
           p_name: string;
+          p_people?: Json;
           p_phone: string;
           p_places: number;
+          p_tickets?: Json;
         };
         Returns: Json;
       };
+      guest_event_ticket_options: { Args: { p_event: string }; Returns: Json };
       guest_registration_view: {
         Args: { p_registration: string };
         Returns: Json;
@@ -3834,6 +3843,16 @@ export type Database = {
       manager_update_event_request: {
         Args: { p: Json; p_id: string };
         Returns: undefined;
+      };
+      get_event_ticket_options: { Args: { p_event: string }; Returns: Json };
+      get_event_ticket_settings: { Args: { p_event: string }; Returns: Json };
+      set_event_ticket_settings: {
+        Args: { p_collect_names: boolean; p_event: string; p_types: Json };
+        Returns: Json;
+      };
+      check_in_places: {
+        Args: { p_people?: string[]; p_places?: number; p_registration: string };
+        Returns: Json;
       };
       mark_attendance: {
         Args: { p_registration_id: string; p_status: string };
@@ -4176,7 +4195,13 @@ export type Database = {
         Returns: Json;
       };
       register_for_event: {
-        Args: { p_answers?: Json; p_event_id: string; p_show_name?: boolean };
+        Args: {
+          p_answers?: Json;
+          p_event_id: string;
+          p_people?: Json;
+          p_show_name?: boolean;
+          p_tickets?: Json;
+        };
         Returns: Json;
       };
       registrant_names_visible: { Args: { _event: string }; Returns: boolean };

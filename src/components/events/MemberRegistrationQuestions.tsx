@@ -15,12 +15,33 @@ import {
   type EventQuestion,
 } from "@/lib/event-questions";
 import { translateError } from "@/lib/i18n";
+import {
+  bookable,
+  bookingErrors,
+  bookingPayload,
+  bookingQuestions,
+  hasBookingErrors,
+  syncPeople,
+  type PersonDraft,
+  type TicketChoice,
+  type TicketOptions,
+} from "@/lib/tickets";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { EventDialog } from "./EventDialog";
 import { RegistrationQuestions } from "./RegistrationQuestions";
+import { PeopleFields, TicketPicker } from "./TicketPicker";
 
-/** The event's questions in a dialog: answering when registering, or changing one's answers. */
+/** The first choice: one ticket when there is a single type on sale. */
+function initialChoice(options: TicketOptions | null | undefined): TicketChoice {
+  const onSale = (options?.types ?? []).filter(bookable);
+  return onSale.length === 1 && options?.types.length === 1 ? { [onSale[0]!.id]: 1 } : {};
+}
+
+/**
+ * The event's questions in a dialog: answering when registering, or changing one's answers. With `booking` (an event
+ * with ticket types or "Collect each person's name") it also asks for the tickets and every person's name.
+ */
 export function AnswersDialog({
   open,
   onClose,
@@ -29,6 +50,7 @@ export function AnswersDialog({
   initial,
   submitLabel,
   onSubmit,
+  booking = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -36,24 +58,40 @@ export function AnswersDialog({
   questions: EventQuestion[];
   initial: AnswerDrafts;
   submitLabel: string;
-  onSubmit: (answers: ReturnType<typeof answersPayload>) => Promise<void>;
+  onSubmit: (
+    answers: ReturnType<typeof answersPayload>,
+    booking: ReturnType<typeof bookingPayload>,
+  ) => Promise<void>;
+  booking?: TicketOptions | null;
 }) {
   const { t } = useTranslation();
   const [drafts, setDrafts] = useState<AnswerDrafts>(initial),
     [errors, setErrors] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [choice, setChoice] = useState<TicketChoice>(() => initialChoice(booking));
+  const [people, setPeople] = useState<PersonDraft[]>(() =>
+    booking ? syncPeople([], booking.types, initialChoice(booking), 1) : [],
+  );
+  const [ticketProblems, setTicketProblems] = useState<ReturnType<typeof bookingErrors> | null>(
+    null,
+  );
+  const recheck = (c: TicketChoice, p: PersonDraft[]) => {
+    if (ticketProblems) setTicketProblems(bookingErrors(booking, c, p));
+  };
   async function submit() {
     const problems = answerErrors(questions, drafts);
+    const ticketCheck = bookingErrors(booking, choice, people);
     setErrors(problems);
-    if (Object.keys(problems).length) {
+    setTicketProblems(ticketCheck);
+    if (Object.keys(problems).length || hasBookingErrors(ticketCheck)) {
       setError(t("eventQuestions.answerErrors.fix"));
       return;
     }
     setBusy(true);
     setError("");
     try {
-      await onSubmit(answersPayload(questions, drafts));
+      await onSubmit(answersPayload(questions, drafts), bookingPayload(booking, choice, people));
       onClose();
     } catch (e) {
       setError(translateError(e));
@@ -71,7 +109,35 @@ export function AnswersDialog({
           void submit();
         }}
       >
-        <p className="text-sm text-muted-foreground">{t("eventQuestions.dialogIntro")}</p>
+        {questions.length > 0 && (
+          <p className="text-sm text-muted-foreground">{t("eventQuestions.dialogIntro")}</p>
+        )}
+        {booking && booking.types.length > 0 && (
+          <TicketPicker
+            options={booking}
+            value={choice}
+            onChange={(next) => {
+              const nextPeople = syncPeople(people, booking.types, next, 1);
+              setChoice(next);
+              setPeople(nextPeople);
+              recheck(next, nextPeople);
+            }}
+            error={ticketProblems?.tickets}
+            disabled={busy}
+          />
+        )}
+        {booking && (
+          <PeopleFields
+            options={booking}
+            value={people}
+            onChange={(next) => {
+              setPeople(next);
+              recheck(choice, next);
+            }}
+            errors={ticketProblems?.people ?? {}}
+            disabled={busy}
+          />
+        )}
         <RegistrationQuestions
           questions={questions}
           value={drafts}
@@ -128,7 +194,10 @@ export function MyAnswers({ eventId, started }: { eventId: string; started: bool
     queryFn: () => fetch({ data: { eventId } }),
     staleTime: 30000,
   });
-  const data = mine.data;
+  const data = mine.data && {
+    ...mine.data,
+    questions: bookingQuestions(mine.data.questions),
+  };
   if (!data || !data.questions.length) return null;
   const words = { yes: t("eventQuestions.yes"), no: t("eventQuestions.no") };
   return (

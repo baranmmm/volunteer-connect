@@ -1,0 +1,186 @@
+// Ticket types (PR A of ticket types): the organiser adds types and "Collect each person's name" in the event form,
+// guests and members choose quantities and name every person, the confirmation email lists the tickets, and a type's
+// capacity cannot go below the places booked. The database rules are covered by ticket-types-db.test.ts.
+import { randomUUID } from "node:crypto";
+import { test, expect, runId } from "../../fixtures/roles";
+import { adminClient } from "../../api/SupabaseClient";
+import { rpcAs } from "../../api/eventRequests";
+import { linkFrom, waitForEmail } from "../../api/outbox";
+import { emailDomain } from "../../setup/env";
+import { EventPage } from "../../pages/EventPage";
+import { GuestRegistrationForm } from "../../pages/public/GuestRegistrationForm";
+import { GuestLinkPage } from "../../pages/public/GuestLinkPage";
+import { useOwnClientIp } from "../../pages/public/clientIp";
+
+const IN_FOUR_DAYS = 4 * 24 * 60;
+type TicketType = { id: string; name: string; price_pence: number | null; capacity: number | null; counts_toward_capacity: boolean };
+type Settings = { collect_names: boolean; types: TicketType[] };
+
+async function setTickets(email: string, eventId: string, collectNames: boolean, types: Record<string, unknown>[]) {
+  const { data, error } = await rpcAs<Settings>(email, "set_event_ticket_settings", {
+    p_event: eventId,
+    p_collect_names: collectNames,
+    p_types: types,
+  });
+  expect(error).toBeNull();
+  return data!;
+}
+async function ticketTypesOf(eventId: string) {
+  const { data, error } = await adminClient()
+    .from("event_ticket_types")
+    .select("id, name, price_pence, capacity, counts_toward_capacity")
+    .eq("event_id", eventId)
+    .is("archived_at", null)
+    .order("position");
+  if (error) throw new Error(`read event_ticket_types: ${error.message}`);
+  return data as TicketType[];
+}
+
+test.describe("Ticket types", () => {
+  test("an organiser adds ticket types and per-person questions; a type's capacity cannot go below its bookings", async ({
+    freshUser,
+    freshEvent,
+    pageAs,
+  }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const member = await freshUser({ role: "volunteer" });
+    const event = await freshEvent(manager, { label: "tickets form", status: "published", startInMinutes: IN_FOUR_DAYS, maxPlaces: 4 });
+    const detail = new EventPage(await pageAs(manager));
+    await detail.goto(event.id);
+    await detail.editButton().click();
+    const form = detail.form();
+    await expect(form.root).toBeVisible();
+    await form.addTicketType({ name: "Adult", price: "10", capacity: 5 });
+    await form.addTicketType({ name: "Infant", countsTowardCapacity: false });
+    await form.collectNames().click();
+    await form.addQuestionOf({ label: "Dietary needs" });
+    await form.question(0).getByTestId("event-questions-per-person").click();
+    await form.publish();
+
+    const types = await ticketTypesOf(event.id);
+    expect(types.map((x) => [x.name, x.price_pence, x.capacity, x.counts_toward_capacity])).toEqual([
+      ["Adult", 1000, 5, true],
+      ["Infant", null, null, false],
+    ]);
+    const saved = await adminClient().from("events").select("collect_names").eq("id", event.id).single();
+    expect(saved.data?.collect_names).toBe(true);
+    const question = await adminClient().from("event_questions").select("per_person").eq("event_id", event.id).single();
+    expect(question.data?.per_person).toBe(true);
+
+    // Three adults booked: the capacity can no longer be lowered to two.
+    const { error } = await rpcAs(member.email, "register_for_event", {
+      p_event_id: event.id,
+      p_tickets: { [types[0]!.id]: 3 },
+      p_people: ["A", "B", "C"].map((name) => ({ name: `E2E ${name}`, ticket_type_id: types[0]!.id, answers: {} })),
+    });
+    expect(error).toBeNull();
+    await detail.page.reload();
+    await detail.editButton().click();
+    await form.openSection("tickets");
+    await expect(form.ticketType(0).getByTestId("ticket-types-booked")).toBeVisible();
+    await form.ticketType(0).getByTestId("ticket-types-capacity").fill("2");
+    await form.publishButton().click();
+    await expect(form.ticketType(0).getByTestId("ticket-types-error")).toBeVisible();
+    await expect(form.ticketsError()).toBeVisible();
+    expect((await ticketTypesOf(event.id))[0]!.capacity).toBe(5);
+  });
+
+  test("a guest chooses tickets and names every person; the confirmation lists the tickets", async ({ page, freshUser, freshEvent }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const event = await freshEvent(manager, {
+      label: "tickets guest",
+      status: "published",
+      startInMinutes: IN_FOUR_DAYS,
+      audience: "public",
+      maxPlaces: 4,
+    });
+    const settings = await setTickets(manager.email, event.id, true, [
+      { name: "Adult", price_pence: 1000 },
+      { name: "Child", counts_toward_capacity: false },
+      { name: "Volunteer helper", members_only: true },
+    ]);
+    const [adult, child] = settings.types;
+    const { data: questions, error } = await rpcAs<{ id: string }[]>(manager.email, "set_event_questions", {
+      p_event: event.id,
+      p_questions: [{ type: "short_text", label: "Dietary needs", required: true, per_person: true }],
+    });
+    expect(error).toBeNull();
+    const diet = questions![0]!;
+
+    await useOwnClientIp(page);
+    const email = `e2e-guest-${runId}-t-${randomUUID().slice(0, 8)}@${emailDomain()}`;
+    const form = new GuestRegistrationForm(page);
+    await form.goto(event.id);
+    // Members-only types never reach the guest form; without tickets the form asks for them.
+    await expect(page.getByTestId("ticket-picker-type")).toHaveCount(2);
+    await expect(form.places()).toHaveCount(0);
+    await form.fill({ name: "E2E Guest Tickets", email });
+    await form.submit().click();
+    await expect(form.ticketError()).toBeVisible();
+
+    await form.ticketQuantity(adult!.id).selectOption("2");
+    await form.ticketQuantity(child!.id).selectOption("1");
+    await expect(form.people()).toHaveCount(3);
+    await expect(form.person(2)).toHaveAttribute("data-ticket-type-id", child!.id);
+    const names = ["E2E Ada", "E2E Bo", "E2E Cy"];
+    for (const [i, name] of names.entries()) {
+      await form.person(i).getByTestId("booking-person-name").fill(name);
+      await form.person(i).getByTestId("registration-question-input").fill(i === 2 ? "Milk only" : "None");
+    }
+    await form.submit().click();
+    await expect(form.sent()).toBeVisible();
+
+    const confirmEmail = await waitForEmail({ template: "guest_confirm", to: email });
+    const link = new GuestLinkPage(page);
+    await link.open(linkFrom(confirmEmail, "/e/confirm"));
+    await link.confirmButton().click();
+    await link.expectState("registered");
+    const confirmed = await waitForEmail({ template: "registration_confirmed", to: email });
+    expect(confirmed.captured.text).toContain("Tickets: 2 × Adult (£10.00), 1 × Child (Free)");
+
+    const guest = await adminClient().from("event_guests").select("registration_id").eq("event_id", event.id).eq("email", email).single();
+    const registrationId = guest.data!.registration_id;
+    const reg = await adminClient().from("event_registrations").select("places, status").eq("id", registrationId).single();
+    expect(reg.data).toEqual({ places: 3, status: "registered" });
+    const people = await adminClient()
+      .from("registration_people")
+      .select("full_name, ticket_type_id, answers")
+      .eq("registration_id", registrationId)
+      .order("position");
+    expect(people.data).toEqual([
+      { full_name: "E2E Ada", ticket_type_id: adult!.id, answers: { [diet.id]: "None" } },
+      { full_name: "E2E Bo", ticket_type_id: adult!.id, answers: { [diet.id]: "None" } },
+      { full_name: "E2E Cy", ticket_type_id: child!.id, answers: { [diet.id]: "Milk only" } },
+    ]);
+    // The manage page (the cancel link) lists the tickets too.
+    await link.open(linkFrom(confirmed, "/e/cancel"));
+    await expect(link.tickets()).toContainText("2 × Adult (£10.00), 1 × Child (Free)");
+  });
+
+  test("a member books members-only tickets in the registration dialog and sees them on the event", async ({ freshUser, freshEvent, pageAs }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const member = await freshUser({ role: "volunteer" });
+    const event = await freshEvent(manager, { label: "tickets member", status: "published", startInMinutes: IN_FOUR_DAYS, maxPlaces: 3 });
+    const settings = await setTickets(manager.email, event.id, false, [
+      { name: "Standard", price_pence: 500 },
+      { name: "Member", members_only: true, max_per_booking: 2 },
+    ]);
+    const memberType = settings.types[1]!;
+    const detail = new EventPage(await pageAs(member));
+    await detail.goto(event.id);
+    await detail.registerButton().click();
+    await expect(detail.answersDialog()).toBeVisible();
+    await detail.answersSubmit().click();
+    await expect(detail.ticketError()).toBeVisible();
+    // Max per booking for this type: 0..2.
+    await expect(detail.ticketQuantity(memberType.id).locator("option")).toHaveCount(3);
+    await detail.ticketQuantity(memberType.id).selectOption("2");
+    await expect(detail.bookingPerson(0)).toHaveCount(0);
+    await detail.answersSubmit().click();
+    await expect(detail.answersDialog()).toBeHidden();
+    await expect(detail.registrationStatus()).toHaveAttribute("data-status", "registered");
+    await expect(detail.myTickets()).toContainText("2 × Member (Free)");
+    const reg = await adminClient().from("event_registrations").select("places").eq("event_id", event.id).eq("user_id", member.id).single();
+    expect(reg.data?.places).toBe(2);
+  });
+});

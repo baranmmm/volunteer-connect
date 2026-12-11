@@ -124,6 +124,15 @@ export function formatDate(
 }
 
 const ERROR_KEYS: Record<string, string> = {
+  // Ticket types (20270106090000_ticket_types.sql)
+  "Invalid tickets": "tickets.errors.invalid",
+  "Please choose your tickets": "tickets.errors.choose",
+  "Ticket sales are closed": "tickets.errors.salesClosedNow",
+  "Too many tickets of one type": "tickets.errors.tooManyOfType",
+  "Please name every person": "tickets.errors.people",
+  "Invalid people": "tickets.errors.invalidPeople",
+  "Invalid ticket types": "tickets.errors.invalidTypes",
+  "Ticket capacity is below the places booked": "tickets.errors.capacityBelowBookedServer",
   // Mailing list (20270101090000_mailing_list.sql, 20270101090100_mailing_list_full_control.sql)
   "Please choose a branch": "subscribe.branchRequired",
   "Invalid segment": "mailing.errors.invalidSegment",

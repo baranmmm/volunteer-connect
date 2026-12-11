@@ -677,6 +677,7 @@
     "sections": {
       "description": "Açıklama",
       "registration": "Kayıt ve kontenjan",
+      "tickets": "Biletler",
       "questions": "Kayıt soruları",
       "audience": "Görünürlük",
       "files": "Dosyalar",
@@ -3209,7 +3210,9 @@
     "serverErrors": {
       "typeLocked": "Yanıtı olan bir sorunun yanıt türü değiştirilemez. Bunun yerine yeni bir soru ekleyin.",
       "sharingEnded": "Bu etkinlik için paylaşım sona erdi."
-    }
+    },
+    "perPerson": "Her kişi için sor",
+    "perPersonHint": "Yalnızca etkinlik her kişinin adını istediğinde (Biletler) kayıttaki her kişi için sorulur. Aksi halde sorulmaz."
   },
   "mailing": {
     "intro": "Etkinlik duyuruları için şubenizi takip edenler: arayın, filtreleyin, etiketleyin, segment kaydedin ve listeyi dışa aktarın. Duyurular etkinliğin sayfasından gönderilir.",
@@ -3367,6 +3370,77 @@
       "other_event": "Bu kod bu etkinliğe ait değil.",
       "waitlisted": "Bu kişi bekleme listesinde, yeri yok.",
       "cancelled": "Bu kayıt iptal edilmiş."
+    }
+  },
+  "tickets": {
+    "free": "Ücretsiz",
+    "choose": "Biletler",
+    "onSaleFrom": "{{date}} tarihinden itibaren satışta",
+    "salesClosed": "Satışta değil",
+    "typeFull": "Dolu: seçerseniz kayıt bekleme listesine alınır",
+    "left_one": "{{count}} yer kaldı",
+    "left_other": "{{count}} yer kaldı",
+    "total_one": "{{count}} kişilik yer seçildi (bir kayıtta en çok {{max}})",
+    "total_other": "{{count}} kişilik yer seçildi (bir kayıtta en çok {{max}})",
+    "peopleTitle": "Kimler geliyor",
+    "person": "{{number}}. kişi",
+    "personWithType": "{{number}}. kişi ({{type}})",
+    "personName": "Ad soyad",
+    "yourTickets": "Biletler:",
+    "people": "Kişiler:",
+    "loading": "Bilet türleri hâlâ yükleniyor. Birazdan yeniden deneyin.",
+    "errors": {
+      "fix": "Bilet türlerini kontrol edin.",
+      "name": "Bilet türüne bir ad verin.",
+      "nameLong": "Ad çok uzun (en çok 80 karakter).",
+      "duplicate": "İki bilet türü aynı ada sahip.",
+      "descriptionLong": "Açıklama çok uzun (en çok 300 karakter).",
+      "price": "10 veya 12.50 gibi bir fiyat girin ya da ücretsiz için boş bırakın.",
+      "capacity": "Kapasite 1 ile 100.000 arasında bir tam sayı olmalı.",
+      "capacityBelowBooked_one": "Kapasite, ayrılmış {{count}} yerden az olamaz.",
+      "capacityBelowBooked_other": "Kapasite, ayrılmış {{count}} yerden az olamaz.",
+      "capacityBelowBookedServer": "Bir bilet türünün kapasitesi, o türde ayrılmış yerlerden az olamaz.",
+      "salesDate": "Bu tarih ve saat Londra'da yok (saat değişimi).",
+      "salesWindow": "Satışın bitişi başlangıcından sonra olmalı.",
+      "choose": "En az bir bilet seçin.",
+      "tooMany": "Bir kayıtta en çok {{max}} kişilik yer olabilir.",
+      "tooManyOfType": "Bir bilet türünden çok fazla seçildi.",
+      "salesClosedNow": "Bu bilet türlerinden birinin satışı kapandı.",
+      "invalid": "Bu biletler artık mevcut değil. Sayfayı yenileyip yeniden deneyin.",
+      "invalidTypes": "Bilet türleri kaydedilemedi. Kontrol edip yeniden deneyin.",
+      "personName": "Bu kişinin adını girin.",
+      "personNameLong": "Ad çok uzun (en çok 120 karakter).",
+      "people": "Kayıttaki herkesin adını girin.",
+      "invalidPeople": "Kayıttaki kişiler biletlerle uyuşmuyor. Kontrol edip yeniden deneyin."
+    },
+    "editor": {
+      "intro": "Yetişkin, Çocuk veya Üye gibi farklı biletler sunun. Fiyatlar yalnızca gösterilir: kimse çevrimiçi ödeme yapmaz.",
+      "collectNames": "Her kişinin adını iste",
+      "collectNamesHint": "Açıkken her kayıtta herkesin adı istenir ve \"Her kişi için sor\" işaretli sorular her biri için sorulur.",
+      "none": "Bilet türü yok: her kayıt tek bir bilet türüdür (\"Genel giriş\").",
+      "maxPlacesNote_one": "Bir kayıt toplam {{count}} kişilik yer alabilir (Kayıt ve kapasite).",
+      "maxPlacesNote_other": "Bir kayıt toplam {{count}} kişilik yer alabilir (Kayıt ve kapasite).",
+      "number": "{{number}}. bilet türü",
+      "booked_one": "{{count}} ayrıldı",
+      "booked_other": "{{count}} ayrıldı",
+      "moveUp": "{{number}}. bilet türünü yukarı taşı",
+      "moveDown": "{{number}}. bilet türünü aşağı taşı",
+      "remove": "{{number}}. bilet türünü kaldır",
+      "name": "Ad",
+      "price": "Fiyat (£)",
+      "priceHint": "Ücretsiz için boş bırakın.",
+      "description": "Açıklama (isteğe bağlı)",
+      "capacity": "Bu türün kapasitesi (isteğe bağlı)",
+      "capacityHint": "Kendi sınırı yoksa boş bırakın.",
+      "maxPerBooking": "Bir kayıtta en çok",
+      "salesStart": "Satış başlangıcı (isteğe bağlı)",
+      "salesEnd": "Satış bitişi (isteğe bağlı)",
+      "counts": "Etkinlik kapasitesine sayılır",
+      "countsHint": "Bebekler gibi yer gerektirmeyen biletler için kapatın. Yine de kendi kapasiteleri olur ve her sayımda görünürler.",
+      "membersOnly": "Yalnızca üyeler (misafirlere ve takipçilere sunulmaz)",
+      "full_one": "En çok {{count}} bilet türü ekleyebilirsiniz.",
+      "full_other": "En çok {{count}} bilet türü ekleyebilirsiniz.",
+      "add": "Bilet türü ekle"
     }
   }
 }

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   createMeeting: vi.fn(),
   navigate: vi.fn(),
   saveQuestions: vi.fn(),
+  saveTickets: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-query", () => ({
@@ -17,7 +18,9 @@ vi.mock("@tanstack/react-query", () => ({
     data:
       queryKey[0] === "event-branches"
         ? [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Branch" }]
-        : [],
+        : queryKey[0] === "event-ticket-settings"
+          ? { collect_names: false, max_places: 1, types: [] }
+          : [],
     isLoading: false,
     isSuccess: true,
   }),
@@ -50,6 +53,11 @@ vi.mock("@/lib/event-questions.functions", () => ({
   getEventQuestions: vi.fn(),
   saveEventQuestions: mocks.saveQuestions,
   listQuestionSources: vi.fn(),
+}));
+vi.mock("@/lib/tickets.functions", () => ({
+  getTicketSettings: vi.fn(),
+  saveTicketSettings: mocks.saveTickets,
+  getTicketOptions: vi.fn(),
 }));
 vi.mock("@/lib/work-scopes", () => ({ listMyWorkScopes: vi.fn() }));
 vi.mock("@/lib/event-location.functions", () => ({ saveEventPostcode: vi.fn() }));
@@ -244,6 +252,38 @@ describe("simpler event form", () => {
     fireEvent.click(screen.getByTestId("event-form-save-draft"));
     await waitFor(() => expect(section("registration").getAttribute("data-open")).toBe("true"));
     expect(screen.getByTestId("event-form-capacity").getAttribute("aria-invalid")).toBe("true");
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it("a ticket type with an invalid price opens Tickets; a valid one saves after the event", async () => {
+    mocks.saveTickets.mockResolvedValue({ collect_names: true, max_places: 1, types: [] });
+    render(<EventForm onClose={vi.fn()} onSaved={mocks.saved} />);
+    fireEvent.change(screen.getByTestId("event-form-title"), { target: { value: "Dinner" } });
+    fireEvent.click(screen.getByTestId("ticket-types-add"));
+    fireEvent.change(screen.getByTestId("ticket-types-name"), { target: { value: "Adult" } });
+    fireEvent.change(screen.getByTestId("ticket-types-price"), { target: { value: "ten" } });
+    fireEvent.click(screen.getByTestId("event-form-save-draft"));
+    await waitFor(() => expect(section("tickets").getAttribute("data-open")).toBe("true"));
+    expect(screen.getByTestId("ticket-types-error")).toBeTruthy();
+    expect(mocks.save).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("ticket-types-price"), { target: { value: "12.50" } });
+    fireEvent.click(screen.getByTestId("ticket-types-collect-names"));
+    fireEvent.click(screen.getByTestId("event-form-save-draft"));
+    await waitFor(() => expect(mocks.saved).toHaveBeenCalledWith("saved-draft"));
+    expect(mocks.saveTickets).toHaveBeenCalledWith({
+      data: {
+        eventId: "saved-draft",
+        collectNames: true,
+        types: [expect.objectContaining({ id: null, name: "Adult", price_pence: 1250 })],
+      },
+    });
+  });
+  it("a question without a label stops the save and opens Registration questions", async () => {
+    render(<EventForm onClose={vi.fn()} onSaved={mocks.saved} />);
+    fireEvent.change(screen.getByTestId("event-form-title"), { target: { value: "Dinner" } });
+    fireEvent.click(screen.getByTestId("event-questions-add"));
+    fireEvent.click(screen.getByTestId("event-form-save-draft"));
+    await waitFor(() => expect(section("questions").getAttribute("data-open")).toBe("true"));
+    expect(screen.getByTestId("event-questions-error")).toBeTruthy();
     expect(mocks.save).not.toHaveBeenCalled();
   });
   it("editing an event never offers the Meeting category", () => {

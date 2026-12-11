@@ -677,6 +677,7 @@
     "sections": {
       "description": "Description",
       "registration": "Registration & capacity",
+      "tickets": "Tickets",
       "questions": "Registration questions",
       "audience": "Audience",
       "files": "Files",
@@ -3209,7 +3210,9 @@
     "serverErrors": {
       "typeLocked": "A question that already has answers cannot change its answer type. Add a new question instead.",
       "sharingEnded": "Sharing has ended for this event."
-    }
+    },
+    "perPerson": "Ask for each person",
+    "perPersonHint": "Asked for every person on a booking, only when the event collects each person's name (Tickets). Otherwise it is not asked."
   },
   "mailing": {
     "intro": "People who follow your branch for event updates: search and filter them, tag them, save segments and export the list. Announcements are sent from an event's page.",
@@ -3367,6 +3370,77 @@
       "other_event": "This code is not for this event.",
       "waitlisted": "This person is on the waitlist and has no place.",
       "cancelled": "This registration was cancelled."
+    }
+  },
+  "tickets": {
+    "free": "Free",
+    "choose": "Tickets",
+    "onSaleFrom": "On sale from {{date}}",
+    "salesClosed": "Not on sale",
+    "typeFull": "Full: choosing it puts the booking on the waitlist",
+    "left_one": "{{count}} left",
+    "left_other": "{{count}} left",
+    "total_one": "{{count}} place chosen (up to {{max}} per booking)",
+    "total_other": "{{count}} places chosen (up to {{max}} per booking)",
+    "peopleTitle": "Who is coming",
+    "person": "Person {{number}}",
+    "personWithType": "Person {{number}} ({{type}})",
+    "personName": "Full name",
+    "yourTickets": "Tickets:",
+    "people": "People:",
+    "loading": "Ticket types are still loading. Try again in a moment.",
+    "errors": {
+      "fix": "Check the ticket types.",
+      "name": "Give the ticket type a name.",
+      "nameLong": "The name is too long (80 characters at most).",
+      "duplicate": "Two ticket types have this name.",
+      "descriptionLong": "The description is too long (300 characters at most).",
+      "price": "Enter a price such as 10 or 12.50, or leave it empty for free.",
+      "capacity": "The capacity must be a whole number from 1 to 100,000.",
+      "capacityBelowBooked_one": "The capacity cannot be lower than the {{count}} place already booked.",
+      "capacityBelowBooked_other": "The capacity cannot be lower than the {{count}} places already booked.",
+      "capacityBelowBookedServer": "A ticket type's capacity cannot be lower than the places already booked on it.",
+      "salesDate": "That date and time does not exist in London (the clocks change).",
+      "salesWindow": "Sales must end after they start.",
+      "choose": "Choose at least one ticket.",
+      "tooMany": "One booking can have {{max}} places at most.",
+      "tooManyOfType": "Too many tickets of one type.",
+      "salesClosedNow": "Sales for one of these ticket types have closed.",
+      "invalid": "These tickets are no longer available. Reload the page and try again.",
+      "invalidTypes": "The ticket types could not be saved. Check them and try again.",
+      "personName": "Enter this person's name.",
+      "personNameLong": "The name is too long (120 characters at most).",
+      "people": "Name every person on the booking.",
+      "invalidPeople": "The people on the booking do not match the tickets. Check them and try again."
+    },
+    "editor": {
+      "intro": "Offer different tickets, for example Adult, Child or Member. Prices are shown only: nobody pays online.",
+      "collectNames": "Collect each person's name",
+      "collectNamesHint": "When on, a booking names every person, and questions marked \"Ask for each person\" are asked for each of them.",
+      "none": "No ticket types: every booking is one ticket type (\"General admission\").",
+      "maxPlacesNote_one": "One booking can hold {{count}} place in total (Registration & capacity).",
+      "maxPlacesNote_other": "One booking can hold {{count}} places in total (Registration & capacity).",
+      "number": "Ticket type {{number}}",
+      "booked_one": "{{count}} booked",
+      "booked_other": "{{count}} booked",
+      "moveUp": "Move ticket type {{number}} up",
+      "moveDown": "Move ticket type {{number}} down",
+      "remove": "Remove ticket type {{number}}",
+      "name": "Name",
+      "price": "Price (£)",
+      "priceHint": "Empty for free.",
+      "description": "Description (optional)",
+      "capacity": "Capacity of this type (optional)",
+      "capacityHint": "Empty for no limit of its own.",
+      "maxPerBooking": "Most per booking",
+      "salesStart": "Sales start (optional)",
+      "salesEnd": "Sales end (optional)",
+      "counts": "Counts toward event capacity",
+      "countsHint": "Turn off for tickets that need no seat, such as infants. They still have their own capacity and show in every count.",
+      "membersOnly": "Members only (not offered to guests or followers)",
+      "full_one": "You can add up to {{count}} ticket type.",
+      "full_other": "You can add up to {{count}} ticket types.",
+      "add": "Add ticket type"
     }
   }
 }

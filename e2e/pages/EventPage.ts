@@ -34,6 +34,13 @@ export class EventPage {
   readonly answersError = () => this.answersDialog().getByTestId("registration-answers-error");
   readonly dialogQuestion = (id: string) =>
     this.answersDialog().locator(`[data-testid="registration-question"][data-question-id="${id}"]`);
+  // Ticket types and named people in the booking dialog, and the member's booking.
+  readonly ticketQuantity = (typeId: string) =>
+    this.answersDialog().locator(`[data-testid="ticket-picker-type"][data-ticket-type-id="${typeId}"]`).getByTestId("ticket-picker-quantity");
+  readonly ticketError = () => this.answersDialog().getByTestId("ticket-picker-error");
+  readonly bookingPerson = (index: number) => this.answersDialog().getByTestId("booking-person").nth(index);
+  readonly myTickets = () => this.page.getByTestId("event-my-tickets");
+  readonly myPeople = () => this.page.getByTestId("event-my-people");
   readonly myAnswers = () => this.page.getByTestId("registration-my-answers");
   readonly myAnswer = (id: string) => this.page.locator(`[data-testid="registration-my-answer"][data-question-id="${id}"]`);
   readonly changeAnswers = () => this.page.getByTestId("registration-change-answers");

@@ -2,6 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { answersSchema } from "@/lib/event-questions";
 import { publicEventSchema, type PublicEvent } from "@/lib/public-events";
+import {
+  peopleInputSchema,
+  ticketChoiceSchema,
+  ticketLineSchema,
+  ticketOptionsSchema,
+  type TicketLine,
+  type TicketOptions,
+} from "@/lib/tickets";
 
 // Signed-out forms and email links: no auth middleware on purpose. Every database call is a service-role-only RPC
 // (guest_*, subscriber_*), reached only after the form guard (Turnstile / honeypot / fill time / rate limits) or with
@@ -50,6 +58,9 @@ export const registerGuest = createServerFn({ method: "POST" })
       // National events: the branch whose event updates they want (required with keepInformed; the database checks).
       keepInformedBranchId: z.string().uuid().optional(),
       answers: answersSchema.optional(),
+      // Ticket types ({type id: quantity}) and the named people, when the event has them; the database checks both.
+      tickets: ticketChoiceSchema.optional(),
+      people: peopleInputSchema.optional(),
       language,
       ...guard,
     }),
@@ -70,6 +81,8 @@ export const registerGuest = createServerFn({ method: "POST" })
         ? { p_keep_informed_branch: data.keepInformedBranchId }
         : {}),
       ...(data.answers ? { p_answers: data.answers as never } : {}),
+      ...(data.tickets ? { p_tickets: data.tickets as never } : {}),
+      ...(data.people ? { p_people: data.people as never } : {}),
     });
     if (error) throw new Error(error.message);
     const registrationId = (result as { registration_id?: string | null } | null)?.registration_id;
@@ -80,6 +93,22 @@ export const registerGuest = createServerFn({ method: "POST" })
         .eq("registration_id", registrationId);
     await flush(origin);
     return { ok: true as const };
+  });
+
+/**
+ * The guest form's ticket types (public types of a public, published event; never members-only ones) and whether
+ * it names every person. Read only, public fields only: the same as the event page shows.
+ */
+export const getGuestTicketOptions = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ eventId: z.string().uuid() }))
+  .handler(async ({ data }): Promise<TicketOptions | null> => {
+    const db = await admin();
+    const { data: result, error } = await db.rpc("guest_event_ticket_options", {
+      p_event: data.eventId,
+    });
+    if (error) throw new Error("Public forms unavailable");
+    const parsed = ticketOptionsSchema.nullable().safeParse(result ?? null);
+    return parsed.success ? parsed.data : null;
   });
 
 export type GuestState =
@@ -96,6 +125,8 @@ export type GuestView = {
   state: GuestState;
   position: number | null;
   places: number;
+  /** The booking's ticket lines (events with ticket types). */
+  tickets?: TicketLine[];
   event: PublicEvent | null;
   /** The online joining link: only on the manage (cancel-link) page, only while the guest holds a place. */
   onlineUrl?: string | null;
@@ -107,6 +138,7 @@ const viewSchema = z.object({
   status: z.enum(["pending", "registered", "waitlisted", "cancelled", "attended", "no_show"]),
   places: z.number().int(),
   waitlist_position: z.number().int().nullable().optional(),
+  tickets: z.array(ticketLineSchema).optional(),
   event: z.unknown().nullable(),
   online_url: z.string().url().startsWith("https://").nullable().optional(),
 });
@@ -128,6 +160,7 @@ async function loadView(
     state: state ?? parsed.data.status,
     position: parsed.data.waitlist_position ?? null,
     places: parsed.data.places,
+    tickets: parsed.data.tickets ?? [],
     event: event.success ? event.data : null,
     ...(withOnlineLink ? { onlineUrl: parsed.data.online_url ?? null } : {}),
   };
