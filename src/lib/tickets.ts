@@ -236,6 +236,26 @@ export const ticketTypeInputSchema = z.object({
   sales_end: z.string().datetime({ offset: true }).nullable(),
 });
 
+/**
+ * Recurring series: every event has its own ticket type ids, so a type edited on one event is found on another by the
+ * name it had on the event it was loaded from; a new type is new everywhere, and types left out are removed (archived
+ * where booked).
+ */
+export function mapTicketTypeIds<T extends { id: string | null }>(
+  source: { id: string; name: string }[],
+  target: { id: string; name: string }[],
+  next: T[],
+): T[] {
+  const used = new Set<string>();
+  const key = (name: string) => name.trim().toLowerCase();
+  return next.map((item) => {
+    const was = item.id ? source.find((s) => s.id === item.id) : undefined;
+    const match = was && target.find((x) => !used.has(x.id) && key(x.name) === key(was.name));
+    if (match) used.add(match.id);
+    return { ...item, id: match ? match.id : null };
+  });
+}
+
 export function toTicketTypeInput(d: TicketTypeDraft): TicketTypeInput {
   return {
     id: d.id,

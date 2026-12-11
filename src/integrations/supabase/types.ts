@@ -3846,6 +3846,7 @@ export type Database = {
       };
       get_event_ticket_options: { Args: { p_event: string }; Returns: Json };
       get_event_ticket_settings: { Args: { p_event: string }; Returns: Json };
+      get_ticket_type_labels: { Args: { p_ids: string[] }; Returns: Json };
       set_event_ticket_settings: {
         Args: { p_collect_names: boolean; p_event: string; p_types: Json };
         Returns: Json;

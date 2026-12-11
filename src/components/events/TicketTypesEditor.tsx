@@ -28,6 +28,7 @@ export function TicketTypesEditor({
   errors,
   disabled,
   maxPlaces,
+  series = false,
 }: {
   value: TicketTypeDraft[];
   onChange: (next: TicketTypeDraft[]) => void;
@@ -37,6 +38,8 @@ export function TicketTypesEditor({
   disabled: boolean;
   /** The event's max places per booking (the total of one booking's tickets). */
   maxPlaces: number;
+  /** A recurring series: the types go to every upcoming date, without sales windows (dates do not repeat). */
+  series?: boolean;
 }) {
   const { t } = useTranslation();
   const full = value.length >= MAX_TICKET_TYPES;
@@ -51,6 +54,11 @@ export function TicketTypesEditor({
   return (
     <div data-testid="ticket-types" className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("tickets.editor.intro")}</p>
+      {series && (
+        <p data-testid="ticket-types-series-note" className="text-xs text-muted-foreground">
+          {t("tickets.editor.seriesNote")}
+        </p>
+      )}
       <div className="space-y-1">
         <div className="flex min-h-11 items-center gap-3">
           <Switch
@@ -221,32 +229,34 @@ export function TicketTypesEditor({
                   </select>
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${id}-sales-start`}>{t("tickets.editor.salesStart")}</Label>
-                  <Input
-                    id={`${id}-sales-start`}
-                    data-testid="ticket-types-sales-start"
-                    type="datetime-local"
-                    value={d.sales_start}
-                    disabled={disabled}
-                    onChange={(e) => update(d.key, { sales_start: e.target.value })}
-                    className="h-11"
-                  />
+              {!series && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${id}-sales-start`}>{t("tickets.editor.salesStart")}</Label>
+                    <Input
+                      id={`${id}-sales-start`}
+                      data-testid="ticket-types-sales-start"
+                      type="datetime-local"
+                      value={d.sales_start}
+                      disabled={disabled}
+                      onChange={(e) => update(d.key, { sales_start: e.target.value })}
+                      className="h-11"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${id}-sales-end`}>{t("tickets.editor.salesEnd")}</Label>
+                    <Input
+                      id={`${id}-sales-end`}
+                      data-testid="ticket-types-sales-end"
+                      type="datetime-local"
+                      value={d.sales_end}
+                      disabled={disabled}
+                      onChange={(e) => update(d.key, { sales_end: e.target.value })}
+                      className="h-11"
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${id}-sales-end`}>{t("tickets.editor.salesEnd")}</Label>
-                  <Input
-                    id={`${id}-sales-end`}
-                    data-testid="ticket-types-sales-end"
-                    type="datetime-local"
-                    value={d.sales_end}
-                    disabled={disabled}
-                    onChange={(e) => update(d.key, { sales_end: e.target.value })}
-                    className="h-11"
-                  />
-                </div>
-              </div>
+              )}
               <div className="space-y-1">
                 <div className="flex min-h-11 items-center gap-3">
                   <Switch

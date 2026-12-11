@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getEventQuestions } from "@/lib/event-questions.functions";
 import { CHOICE_TYPES, type EventQuestion } from "@/lib/event-questions";
-import { getTicketOptions } from "@/lib/tickets.functions";
+import { getTicketOptions, getTicketTypeLabels } from "@/lib/tickets.functions";
 import { listMailingFilterOptions, listMailingTags } from "@/lib/mailing-list.functions";
 import {
   MAILING_SOURCES,
@@ -286,6 +286,21 @@ function TicketTypeConditions(props: {
   });
   const list = types.data?.types ?? [];
   const title = props.events.find((e) => e.id === eventId)?.title ?? "";
+  // A saved segment's types: their event and type names come from the database (not picked in this session).
+  const labelsFn = useServerFn(getTicketTypeLabels);
+  const unknown = props.value.filter((id) => !labels[id]).sort();
+  const saved = useQuery({
+    queryKey: ["ticket-type-labels", unknown],
+    queryFn: () => labelsFn({ data: { ids: unknown } }),
+    enabled: unknown.length > 0,
+    staleTime: Infinity,
+  });
+  const labelOf = (id: string) => {
+    const found = saved.data?.find((x) => x.id === id);
+    return (
+      labels[id] ?? (found ? `${found.event_title}: ${found.name}` : t("mailing.filter.ticketType"))
+    );
+  };
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{t("mailing.filter.ticketTypes")}</legend>
@@ -333,7 +348,7 @@ function TicketTypeConditions(props: {
         {props.value.map((id) => (
           <Chip
             key={id}
-            label={labels[id] ?? t("mailing.filter.ticketType")}
+            label={labelOf(id)}
             testId={`${props.testId}-chip`}
             onRemove={() => props.onChange(props.value.filter((x) => x !== id))}
           />
