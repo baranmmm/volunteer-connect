@@ -14,6 +14,8 @@ const guard = {
 };
 const token = z.object({ token: z.string().min(1).max(100) });
 const email = z.string().trim().max(254).email();
+/** The site's language when the form was sent: their emails follow it. */
+const language = z.enum(["en", "tr"]).optional();
 
 /** Turnstile site key (only when the secret is configured too) and a stamp for the minimum fill time. */
 export const getPublicFormConfig = createServerFn({ method: "POST" }).handler(async () => {
@@ -48,6 +50,7 @@ export const registerGuest = createServerFn({ method: "POST" })
       // National events: the branch whose event updates they want (required with keepInformed; the database checks).
       keepInformedBranchId: z.string().uuid().optional(),
       answers: answersSchema.optional(),
+      language,
       ...guard,
     }),
   )
@@ -56,7 +59,7 @@ export const registerGuest = createServerFn({ method: "POST" })
     const { verdict, origin } = await guardPublicForm("register", data);
     if (verdict === "drop") return { ok: true as const };
     const db = await admin();
-    const { error } = await db.rpc("guest_register", {
+    const { data: result, error } = await db.rpc("guest_register", {
       p_event: data.eventId,
       p_name: data.name,
       p_email: data.email,
@@ -69,6 +72,12 @@ export const registerGuest = createServerFn({ method: "POST" })
       ...(data.answers ? { p_answers: data.answers as never } : {}),
     });
     if (error) throw new Error(error.message);
+    const registrationId = (result as { registration_id?: string | null } | null)?.registration_id;
+    if (registrationId && data.language)
+      await db
+        .from("event_guests")
+        .update({ language: data.language })
+        .eq("registration_id", registrationId);
     await flush(origin);
     return { ok: true as const };
   });
@@ -182,6 +191,7 @@ export const subscribe = createServerFn({ method: "POST" })
       name: z.string().trim().max(120).optional(),
       branchId: z.string().uuid(),
       source: z.enum(["landing", "event_registration"]),
+      language,
       ...guard,
     }),
   )
@@ -190,7 +200,7 @@ export const subscribe = createServerFn({ method: "POST" })
     const { verdict, origin } = await guardPublicForm("subscribe", data);
     if (verdict === "drop") return { ok: true as const };
     const db = await admin();
-    const { error } = await db.rpc("subscriber_signup", {
+    const { data: result, error } = await db.rpc("subscriber_signup", {
       p_email: data.email,
       p_name: data.name ?? "",
       // Subscribers follow a branch (there is no "any branch").
@@ -198,6 +208,9 @@ export const subscribe = createServerFn({ method: "POST" })
       p_source: data.source,
     });
     if (error) throw new Error(error.message);
+    const subscriberId = (result as { subscriber_id?: string | null } | null)?.subscriber_id;
+    if (subscriberId && data.language)
+      await db.from("subscribers").update({ language: data.language }).eq("id", subscriberId);
     await flush(origin);
     return { ok: true as const };
   });

@@ -22,9 +22,11 @@ API. Everything stays on free tiers: Brevo's free plan allows **300 emails a day
 
 Event emails go only to public events (not meetings, not past-event records). The database queues them with
 triggers; the sender renders them **at send time** from the current data, so an email always shows the latest time
-and place. Event and guest templates are English only (`src/lib/email/templates.ts`); member notice emails (`notice`,
-`task_reminder`, `daily_digest`) follow the member's `preferred_language` (English or Turkish, read at send time with
-`notice_email_context`; type names come from the app's locale files). Each has a branded HTML part (inline CSS, real
+and place. Every email is in English or Turkish (`src/lib/email/templates.ts`), read at send time: members get their
+`preferred_language` (notice emails through `notice_email_context`; type names come from the app's locale files);
+guests the language of the site when they registered (`event_guests.language`); subscribers the language they
+subscribed in (`subscribers.language`), else a member's with the same address, else their latest guest registration's.
+Unknown means English. Calendar files stay in English. Each has a branded HTML part (inline CSS, real
 text with a heading, no images) and a plain-text part. Times are Europe/London.
 
 - **Guests** get signed links (`src/lib/email/links.server.ts`): `/e/confirm` (valid 48 hours) and `/e/cancel`

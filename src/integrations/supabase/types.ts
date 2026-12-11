@@ -421,6 +421,7 @@ export type Database = {
           event_id: string;
           full_name: string;
           keep_informed: boolean;
+          language: string | null;
           phone: string | null;
           registration_id: string;
           updated_at: string;
@@ -432,6 +433,7 @@ export type Database = {
           event_id: string;
           full_name: string;
           keep_informed?: boolean;
+          language?: string | null;
           phone?: string | null;
           registration_id: string;
           updated_at?: string;
@@ -443,6 +445,7 @@ export type Database = {
           event_id?: string;
           full_name?: string;
           keep_informed?: boolean;
+          language?: string | null;
           phone?: string | null;
           registration_id?: string;
           updated_at?: string;
@@ -2076,6 +2079,7 @@ export type Database = {
           email: string;
           full_name: string | null;
           id: string;
+          language: string | null;
           source: string;
           unsubscribed_at: string | null;
           updated_at: string;
@@ -2089,6 +2093,7 @@ export type Database = {
           email: string;
           full_name?: string | null;
           id?: string;
+          language?: string | null;
           source: string;
           unsubscribed_at?: string | null;
           updated_at?: string;
@@ -2102,6 +2107,7 @@ export type Database = {
           email?: string;
           full_name?: string | null;
           id?: string;
+          language?: string | null;
           source?: string;
           unsubscribed_at?: string | null;
           updated_at?: string;

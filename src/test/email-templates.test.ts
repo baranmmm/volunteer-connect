@@ -261,6 +261,63 @@ describe("email templates", () => {
     expect(ev.text).not.toContain("/e/cancel");
   });
 
+  it("event, guest and subscriber emails in Turkish: every template, Turkish labels and dates, no English left", () => {
+    const tr = (over: Partial<RenderContext> = {}) => guestCtx({ language: "tr", ...over });
+    const member = {
+      id: REG,
+      status: "registered",
+      places: 1,
+      guest: false,
+      waitlist_position: null,
+    };
+    const cases: [Parameters<typeof renderEmail>[0], RenderContext, string][] = [
+      [
+        "guest_confirm",
+        tr({ registration: { ...member, guest: true, status: "pending" } }),
+        "Kaydınızı onaylayın",
+      ],
+      ["registration_confirmed", tr(), "Kaydınız tamam"],
+      [
+        "registration_confirmed",
+        tr({ registration: { ...member, status: "waitlisted", waitlist_position: 2 } }),
+        "Bekleme listesinde 2. sıradasınız",
+      ],
+      ["registration_confirmed", tr({ payload: { promoted: true } }), "Sizin için bir yer açıldı"],
+      ["event_update", tr(), "Etkinlik güncellemesi"],
+      ["event_reminder", tr({ payload: { when: "today" } }), "Bugün:"],
+      ["event_reminder", tr({ payload: { when: "two_days" } }), "iki gün sonra"],
+      ["registration_cancelled", tr({ registration: member }), "Kayıt iptal edildi"],
+      ["event_cancelled", tr(), "Etkinlik iptal edildi"],
+      [
+        "subscriber_confirm",
+        tr({ links: { subscriberConfirm: `${ORIGIN}/updates/confirm?t=x` } }),
+        "Aboneliğinizi onaylayın",
+      ],
+      ["event_announcement", tr({ links: { unsubscribe: `${ORIGIN}/u` } }), "Yeni etkinlik"],
+      ["event_announcement_test", tr({ links: { unsubscribe: `${ORIGIN}/u` } }), "[Deneme]"],
+    ];
+    for (const [template, ctx, phrase] of cases) {
+      const r = renderEmail(template, ctx);
+      expect(`${r.subject}\n${r.text}`, template).toContain(phrase);
+      expect(r.html, template).toContain('<html lang="tr">');
+      expect(r.text, template).toContain("Merhaba Ada <b>,");
+      expect(r.text, template).not.toMatch(
+        /\b(Hello|When:|Where:|Hosted by|Cancel my registration)\b/,
+      );
+    }
+    const reminder = renderEmail("event_reminder", tr());
+    expect(reminder.text).toContain("Ne zaman: 1 Haziran 2027");
+    expect(reminder.text).toContain("(Birleşik Krallık saati)");
+    expect(reminder.text).toContain("Nerede: Hall 1");
+    expect(reminder.text).toContain("Düzenleyen: Dialogue Society Camden");
+    expect(reminder.text).toContain(`Kaydımı iptal et: ${ORIGIN}/e/cancel?t=cancel-token`);
+    expect(reminder.text).toContain("Google Takvim'e ekle");
+    const tba = renderEmail("event_update", tr({ event: { ...event, location_tba: true } }));
+    expect(tba.text).toContain("Nerede: Duyurulacak");
+    // English stays the default for an unknown language.
+    expect(renderEmail("event_reminder", guestCtx()).text).toContain("Hello Ada <b>,");
+  });
+
   it("subscriber_confirm and announcements (unsubscribe link + header)", () => {
     const confirm = renderEmail("subscriber_confirm", {
       origin: ORIGIN,
