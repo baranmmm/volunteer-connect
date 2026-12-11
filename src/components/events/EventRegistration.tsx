@@ -19,7 +19,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { getEventQuestions } from "@/lib/event-questions.functions";
 import { getMyEventUpdates, keepMeInformed } from "@/lib/mailing-list.functions";
+import { getTicketOptions } from "@/lib/tickets.functions";
+import { bookingQuestions } from "@/lib/tickets";
 import { AnswersDialog, MyAnswers } from "./MemberRegistrationQuestions";
+import { TicketLinesText } from "./TicketPicker";
 import { MyCheckInCode } from "./MyCheckInCode";
 
 const summaryKey = (id: string) => ["registration-summary", id];
@@ -56,6 +59,14 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
     queryFn: () => questionsFn({ data: { eventId: event.id } }),
     enabled: event.status === "published",
     staleTime: 60000,
+  });
+  // Ticket types and "Collect each person's name": registering then asks for them in the same dialog.
+  const ticketsFn = useServerFn(getTicketOptions);
+  const tickets = useQuery({
+    queryKey: ["event-ticket-options", event.id],
+    queryFn: () => ticketsFn({ data: { eventId: event.id } }),
+    enabled: event.status === "published",
+    staleTime: 30000,
   });
   // "Keep me informed": public events, for members who do not get event updates by email yet.
   const updatesFn = useServerFn(getMyEventUpdates),
@@ -110,7 +121,16 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
       setBusy(false);
     }
   }
-  const asked = questions.data ?? [];
+  const asked = bookingQuestions(questions.data ?? []);
+  const booking =
+    tickets.data && (tickets.data.types.length > 0 || tickets.data.collect_names)
+      ? tickets.data
+      : null;
+  /** The toast for a booking: the database decides whether it got a place or joined the waitlist. */
+  const bookedToast = (status: string) =>
+    toast.success(
+      t(status === "waitlisted" ? "registrations.waitlisted" : "registrations.registered"),
+    );
   const offerUpdates = publicEvent && updates.data?.subscribed === false;
   /** After registering: the "Keep me informed" tick subscribes them (the registration already succeeded). */
   async function afterRegister() {
@@ -129,8 +149,8 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
   }
   /** Register or join the waitlist: straight away, or after the questions when the event asks any. */
   function startRegistration(kind: "register" | "waitlist") {
-    if (questions.isLoading) return;
-    if (asked.length) setAnswering(kind);
+    if (questions.isLoading || tickets.isLoading) return;
+    if (asked.length || booking) setAnswering(kind);
     else
       void run(
         async () => {
@@ -188,6 +208,12 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
             </>
           )}
         </p>
+      )}
+      {!cancelledEvent && s.my_status && s.my_status !== "cancelled" && (
+        <MyBooking
+          tickets={s.my_tickets ?? []}
+          people={(s.my_people ?? []).map((p) => p.full_name)}
+        />
       )}
       {!cancelledEvent &&
         event.location_type !== "online" &&
@@ -291,17 +317,17 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
               : "eventQuestions.waitlistTitle",
           )}
           questions={asked}
+          booking={booking}
           initial={{}}
           submitLabel={t(
             answering === "register" ? "registrations.register" : "registrations.joinWaitlist",
           )}
-          onSubmit={async (answers) => {
-            await register({ data: { eventId: event.id, answers } });
+          onSubmit={async (answers, picked) => {
+            const result = await register({ data: { eventId: event.id, answers, ...picked } });
             await afterRegister();
             await invalidate();
-            toast.success(
-              t(answering === "register" ? "registrations.registered" : "registrations.waitlisted"),
-            );
+            await qc.invalidateQueries({ queryKey: ["event-ticket-options", event.id] });
+            bookedToast(result.status);
           }}
         />
       )}
@@ -320,6 +346,28 @@ export function RegistrationPanel({ event, now }: { event: HubEvent; now: Date }
         </div>
       )}
     </section>
+  );
+}
+
+/** The member's tickets and the people named on their booking. */
+function MyBooking({
+  tickets,
+  people,
+}: {
+  tickets: Parameters<typeof TicketLinesText>[0]["lines"];
+  people: string[];
+}) {
+  const { t } = useTranslation();
+  if (!tickets.length && !people.length) return null;
+  return (
+    <div data-testid="event-my-booking" className="space-y-1">
+      <TicketLinesText lines={tickets} testId="event-my-tickets" />
+      {people.length > 0 && (
+        <p data-testid="event-my-people" className="text-sm">
+          <span className="font-medium">{t("tickets.people")}</span> {people.join(", ")}
+        </p>
+      )}
+    </div>
   );
 }
 

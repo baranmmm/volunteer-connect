@@ -229,6 +229,22 @@ export function QuestionBuilder({
                 />
                 <Label htmlFor={`${id}-required`}>{t("eventQuestions.required")}</Label>
               </div>
+              <div className="space-y-1">
+                <div className="flex min-h-11 items-center gap-3">
+                  <Switch
+                    id={`${id}-per-person`}
+                    data-testid="event-questions-per-person"
+                    checked={q.per_person}
+                    disabled={disabled}
+                    aria-describedby={`${id}-per-person-hint`}
+                    onCheckedChange={(v) => update(q.key, { per_person: v })}
+                  />
+                  <Label htmlFor={`${id}-per-person`}>{t("eventQuestions.perPerson")}</Label>
+                </div>
+                <p id={`${id}-per-person-hint`} className="text-xs text-muted-foreground">
+                  {t("eventQuestions.perPersonHint")}
+                </p>
+              </div>
               {error && (
                 <p
                   id={`${id}-error`}

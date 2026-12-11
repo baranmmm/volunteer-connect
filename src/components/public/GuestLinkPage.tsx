@@ -15,6 +15,7 @@ import { dateLocale, translateError } from "@/lib/i18n";
 import type { PublicEvent } from "@/lib/public-events";
 import { Button } from "@/components/ui/button";
 import { CheckInQrImage } from "@/components/events/MyCheckInCode";
+import { TicketLinesText } from "@/components/events/TicketPicker";
 import { publicWhere } from "./PublicEventBits";
 
 export { noReferrer, validateTokenSearch } from "./link-search";
@@ -162,6 +163,9 @@ export function GuestLinkPage({
   return (
     <Frame title={title}>
       {current.event && <GuestEventSummary event={current.event} />}
+      {!result && current.tickets && current.tickets.length > 0 && (
+        <TicketLinesText lines={current.tickets} testId="guest-link-tickets" />
+      )}
       {!result && current.onlineUrl && (
         <div data-testid="guest-link-online" className="space-y-2 rounded-2xl border bg-card p-5">
           <p className="font-medium">{t("guest.onlineTitle")}</p>

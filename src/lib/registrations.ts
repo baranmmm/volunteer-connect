@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { TFunction } from "i18next";
 import { eventEnd, eventStart, londonToIso, type EventTime } from "./event-rules";
+import { bookingPersonSchema, ticketLineSchema } from "./tickets";
 
 export const REGISTRATION_STATUSES = [
   "registered",
@@ -31,6 +32,9 @@ export const registrationSummary = z.object({
   my_status: status.nullable(),
   my_show_name: z.boolean(),
   my_waitlist_position: z.number().int().nullable(),
+  my_places: z.number().int().nullable().optional(),
+  my_tickets: z.array(ticketLineSchema).optional(),
+  my_people: z.array(bookingPersonSchema).optional(),
   names_visible: z.boolean(),
   names: z.array(z.string()),
 });

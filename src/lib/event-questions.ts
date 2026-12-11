@@ -38,6 +38,8 @@ export const questionSchema = z.object({
   required: z.boolean(),
   options: z.array(z.string()),
   allow_other: z.boolean(),
+  /** Asked for each person of a booking (only when the event collects names). */
+  per_person: z.boolean().default(false),
   /** Only in the attendee list: a question removed after people answered it. */
   archived: z.boolean().optional(),
 });
@@ -55,6 +57,7 @@ export type DraftQuestion = {
   /** One option per line in the builder. */
   options: string;
   allow_other: boolean;
+  per_person: boolean;
 };
 
 /** What set_event_questions takes. */
@@ -66,6 +69,7 @@ export const questionInputSchema = z.object({
   required: z.boolean(),
   options: z.array(z.string().trim().min(1).max(LIMITS.option)).max(MAX_OPTIONS),
   allow_other: z.boolean(),
+  per_person: z.boolean(),
 });
 export type QuestionInput = z.infer<typeof questionInputSchema>;
 
@@ -82,6 +86,7 @@ export function draftFromQuestion(q: EventQuestion, keepId = true): DraftQuestio
     required: q.required,
     options: q.options.join("\n"),
     allow_other: q.allow_other,
+    per_person: q.per_person,
   };
 }
 
@@ -95,6 +100,7 @@ export function blankQuestion(type: QuestionType = "short_text"): DraftQuestion 
     required: false,
     options: "",
     allow_other: false,
+    per_person: false,
   };
 }
 
@@ -135,6 +141,7 @@ export function toQuestionInput(d: DraftQuestion): QuestionInput {
     required: d.required,
     options: choice ? optionLines(d.options) : [],
     allow_other: choice && d.allow_other,
+    per_person: d.per_person,
   };
 }
 

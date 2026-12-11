@@ -4,7 +4,7 @@ import { pickOption } from "./select";
 export type RepeatFreq = "none" | "daily" | "weekly" | "monthly" | "yearly" | "custom";
 export type RepeatEnds = "never" | "on" | "after";
 /** Collapsible sections of the form; all start collapsed every time the form opens. */
-export type EventFormSection = "description" | "location" | "registration" | "questions" | "audience" | "files" | "repeat";
+export type EventFormSection = "description" | "location" | "registration" | "tickets" | "questions" | "audience" | "files" | "repeat";
 export type MeetingRepeatFreq = "none" | "weekly" | "monthly";
 
 /**
@@ -128,6 +128,23 @@ export class EventFormDialog {
     if (question.help) await item.getByTestId("event-questions-help").fill(question.help);
     if (question.options) await item.getByTestId("event-questions-options").fill(question.options.join("\n"));
     if (question.required) await item.getByTestId("event-questions-required").click();
+  }
+  // Ticket types (tickets section).
+  readonly ticketTypes = () => this.root.getByTestId("ticket-types-item");
+  readonly ticketType = (index: number) => this.ticketTypes().nth(index);
+  readonly collectNames = () => this.root.getByTestId("ticket-types-collect-names");
+  readonly ticketsError = () => this.root.locator("#event-form-tickets-error");
+  /** Adds a ticket type at the end and fills it (price in pounds, empty for free). */
+  async addTicketType(type: { name: string; price?: string; capacity?: number; countsTowardCapacity?: boolean; membersOnly?: boolean }) {
+    await this.openSection("tickets");
+    const index = await this.ticketTypes().count();
+    await this.root.getByTestId("ticket-types-add").click();
+    const item = this.ticketType(index);
+    await item.getByTestId("ticket-types-name").fill(type.name);
+    if (type.price) await item.getByTestId("ticket-types-price").fill(type.price);
+    if (type.capacity) await item.getByTestId("ticket-types-capacity").fill(String(type.capacity));
+    if (type.countsTowardCapacity === false) await item.getByTestId("ticket-types-counts").click();
+    if (type.membersOnly) await item.getByTestId("ticket-types-members-only").click();
   }
   async publish() {
     await this.publishButton().click();

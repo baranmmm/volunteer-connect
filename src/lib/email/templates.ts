@@ -53,7 +53,10 @@ export type EmailRegistration = {
   places: number;
   guest: boolean;
   waitlist_position: number | null;
+  /** The booking's ticket lines (events with ticket types). */
+  tickets?: EmailTicket[];
 };
+export type EmailTicket = { name: string; price_pence: number | null; quantity: number };
 
 export type RenderContext = {
   /** Absolute app origin, e.g. https://hub.example.org (no trailing slash). */
@@ -184,7 +187,13 @@ export function absoluteAppLink(origin: string, link: unknown): string {
 type Block =
   | { kind: "p"; text: string }
   | { kind: "strong"; text: string }
-  | { kind: "event"; event: EmailEvent; places?: number | null; lang?: Lang }
+  | {
+      kind: "event";
+      event: EmailEvent;
+      places?: number | null;
+      lang?: Lang;
+      tickets?: EmailTicket[] | undefined;
+    }
   | { kind: "button"; label: string; url: string }
   | { kind: "link"; label: string; url: string }
   | { kind: "note"; text: string }
@@ -207,18 +216,52 @@ function htmlParagraphs(text: string): string {
 }
 
 const CARD = {
-  en: { when: "When", where: "Where", host: "Hosted by", places: "Places" },
-  tr: { when: "Ne zaman", where: "Nerede", host: "Düzenleyen", places: "Kişi sayısı" },
+  en: {
+    when: "When",
+    where: "Where",
+    host: "Hosted by",
+    places: "Places",
+    tickets: "Tickets",
+    free: "Free",
+  },
+  tr: {
+    when: "Ne zaman",
+    where: "Nerede",
+    host: "Düzenleyen",
+    places: "Kişi sayısı",
+    tickets: "Biletler",
+    free: "Ücretsiz",
+  },
 } as const;
 
-function eventCardHtml(event: EmailEvent, places?: number | null, lang: Lang = "en"): string {
+/** "2 × Adult (£10.00), 1 × Child (Free)": prices are shown only (nobody pays online). */
+export function ticketsText(tickets: EmailTicket[], lang: Lang = "en"): string {
+  const money = new Intl.NumberFormat(lang === "tr" ? "tr-TR" : "en-GB", {
+    style: "currency",
+    currency: "GBP",
+  });
+  return tickets
+    .map(
+      (x) =>
+        `${x.quantity} × ${x.name} (${x.price_pence === null ? CARD[lang].free : money.format(x.price_pence / 100)})`,
+    )
+    .join(", ");
+}
+
+function eventCardHtml(
+  event: EmailEvent,
+  places?: number | null,
+  lang: Lang = "en",
+  tickets?: EmailTicket[],
+): string {
   const L = CARD[lang];
   const row = (label: string, value: string) =>
     `<tr><td style="padding:4px 12px 4px 0;color:${MUTED};font-size:13px;vertical-align:top;white-space:nowrap;">${label}</td>` +
     `<td style="padding:4px 0;color:${SLATE};font-size:14px;vertical-align:top;">${htmlParagraphs(value)}</td></tr>`;
   const rows = [row(L.when, eventWhenText(event, lang)), row(L.where, placeText(event, lang))];
   if (event.branch) rows.push(row(L.host, `Dialogue Society ${event.branch}`));
-  if (places && places > 1) rows.push(row(L.places, String(places)));
+  if (tickets?.length) rows.push(row(L.tickets, ticketsText(tickets, lang)));
+  else if (places && places > 1) rows.push(row(L.places, String(places)));
   return (
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-left:4px solid ${BLUE};background:#F7FBFD;">` +
     `<tr><td style="padding:14px 16px;">` +
@@ -228,7 +271,12 @@ function eventCardHtml(event: EmailEvent, places?: number | null, lang: Lang = "
   );
 }
 
-function eventCardText(event: EmailEvent, places?: number | null, lang: Lang = "en"): string {
+function eventCardText(
+  event: EmailEvent,
+  places?: number | null,
+  lang: Lang = "en",
+  tickets?: EmailTicket[],
+): string {
   const L = CARD[lang];
   const lines = [
     event.title,
@@ -236,7 +284,8 @@ function eventCardText(event: EmailEvent, places?: number | null, lang: Lang = "
     `${L.where}: ${placeText(event, lang)}`,
   ];
   if (event.branch) lines.push(`${L.host}: Dialogue Society ${event.branch}`);
-  if (places && places > 1) lines.push(`${L.places}: ${places}`);
+  if (tickets?.length) lines.push(`${L.tickets}: ${ticketsText(tickets, lang)}`);
+  else if (places && places > 1) lines.push(`${L.places}: ${places}`);
   return lines.join("\n");
 }
 
@@ -249,7 +298,7 @@ function blockHtml(block: Block): string {
     case "note":
       return `<p style="margin:0 0 14px;font-size:13px;line-height:1.5;color:${MUTED};">${htmlParagraphs(block.text)}</p>`;
     case "event":
-      return eventCardHtml(block.event, block.places, block.lang);
+      return eventCardHtml(block.event, block.places, block.lang, block.tickets);
     case "button":
       return (
         `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 18px;"><tr>` +
@@ -276,7 +325,7 @@ function blockText(block: Block): string {
     case "note":
       return block.text;
     case "event":
-      return eventCardText(block.event, block.places, block.lang);
+      return eventCardText(block.event, block.places, block.lang, block.tickets);
     case "button":
     case "link":
       return `${block.label}: ${block.url}`;
@@ -698,7 +747,13 @@ function guestConfirm(ctx: RenderContext): RenderedEmail {
     blocks: [
       { kind: "p", text: T.hello(ctx.toName) },
       { kind: "p", text: T.confirm.intro },
-      { kind: "event", event, places: registration.places, lang },
+      {
+        kind: "event",
+        event,
+        places: registration.places,
+        lang,
+        tickets: registration.tickets,
+      },
       { kind: "button", label: T.confirm.button, url: ctx.links.guestConfirm },
       { kind: "note", text: T.confirm.note },
     ],
@@ -734,7 +789,13 @@ function registrationConfirmed(ctx: RenderContext, now: Date): RenderedEmail {
   const blocks: Block[] = [
     { kind: "p", text: T.hello(ctx.toName) },
     { kind: "p", text: intro },
-    { kind: "event", event, places: registration.places, lang },
+    {
+      kind: "event",
+      event,
+      places: registration.places,
+      lang,
+      tickets: registration.tickets,
+    },
   ];
   if (!waitlisted) {
     blocks.push(...joinBlocks(ctx, lang));
@@ -761,7 +822,13 @@ function eventUpdate(ctx: RenderContext, now: Date): RenderedEmail {
   const blocks: Block[] = [
     { kind: "p", text: T.hello(ctx.toName) },
     { kind: "p", text: intro },
-    { kind: "event", event, places: registration.places, lang },
+    {
+      kind: "event",
+      event,
+      places: registration.places,
+      lang,
+      tickets: registration.tickets,
+    },
   ];
   if (waitlisted) blocks.push({ kind: "note", text: U.stillWaiting });
   else {
@@ -804,7 +871,13 @@ function eventReminder(ctx: RenderContext, now: Date): RenderedEmail {
       blocks: [
         { kind: "p", text: T.hello(ctx.toName) },
         { kind: "p", text: intro },
-        { kind: "event", event, places: registration.places, lang },
+        {
+          kind: "event",
+          event,
+          places: registration.places,
+          lang,
+          tickets: registration.tickets,
+        },
         ...joinBlocks(ctx, lang),
         ...qrBlocks(ctx, event, registration, lang),
         ...planBlocks(ctx, event, lang),

@@ -74,6 +74,15 @@ import type { SeriesMode } from "./RecurringScopeDialog";
 import { FormSection } from "./FormSection";
 import { QuestionBuilder } from "./QuestionBuilder";
 import { getEventQuestions, saveEventQuestions } from "@/lib/event-questions.functions";
+import { getTicketSettings, saveTicketSettings } from "@/lib/tickets.functions";
+import {
+  draftFromTicketType,
+  sameTicketSettings,
+  ticketDraftErrors,
+  toTicketTypeInput,
+  type TicketTypeDraft,
+} from "@/lib/tickets";
+import { TicketTypesEditor } from "./TicketTypesEditor";
 import {
   draftErrors,
   draftFromQuestion,
@@ -97,6 +106,7 @@ const SECTIONS = [
   "description",
   "location",
   "registration",
+  "tickets",
   "questions",
   "audience",
   "files",
@@ -175,6 +185,34 @@ export function EventForm({
     loadedQuestions.current = drafts;
     setQuestions(drafts);
   }, [existingQuestions.data]);
+  // Ticket types and "Collect each person's name": single events only (a series keeps one ticket per place for now).
+  const ticketSettingsFn = useServerFn(getTicketSettings),
+    saveTicketsFn = useServerFn(saveTicketSettings);
+  const [ticketTypes, setTicketTypes] = useState<TicketTypeDraft[]>([]);
+  const [collectNames, setCollectNames] = useState(event?.collect_names ?? false);
+  const loadedTickets = useRef<{ collectNames: boolean; types: TicketTypeDraft[] }>({
+    collectNames: event?.collect_names ?? false,
+    types: [],
+  });
+  const [ticketErrors, setTicketErrors] = useState<Record<string, string>>({});
+  const ticketsApply = !event?.series_id && !(event && isMeetingEvent(event));
+  const existingTickets = useQuery({
+    queryKey: ["event-ticket-settings", event?.id],
+    queryFn: () => ticketSettingsFn({ data: { eventId: event!.id } }),
+    enabled: !!event?.id && ticketsApply,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const ticketsReady = !event?.id || !ticketsApply || existingTickets.isSuccess;
+  const ticketsLoaded = useRef(false);
+  useEffect(() => {
+    if (!existingTickets.data || ticketsLoaded.current) return;
+    ticketsLoaded.current = true;
+    const types = existingTickets.data.types.filter((x) => !x.archived).map(draftFromTicketType);
+    loadedTickets.current = { collectNames: existingTickets.data.collect_names, types };
+    setTicketTypes(types);
+    setCollectNames(existingTickets.data.collect_names);
+  }, [existingTickets.data]);
   const [title, setTitle] = useState(event?.title ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
   const [location, setLocation] = useState(event?.location ?? "");
@@ -411,6 +449,7 @@ export function EventForm({
       "meeting-repeat-count": "repeat",
       postcode: "location",
       questions: "questions",
+      tickets: "tickets",
       ...(director ? {} : { branch: "audience" as const, scope: "audience" as const }),
     };
     const opened = Object.keys(validation).flatMap((key) => {
@@ -439,6 +478,8 @@ export function EventForm({
       "repeat-until",
       "repeat-count",
       "meeting-repeat-count",
+      "tickets",
+      "questions",
     ].find((key) => validation[key]);
     if (!first) return false;
     // Timed Start/End errors focus the missing half (date first).
@@ -451,8 +492,11 @@ export function EventForm({
     // Two frames: a section opened above renders before the field is focused.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
+        // Ticket types and questions: the first invalid field of their section.
         const node = formRef.current?.querySelector<HTMLElement>(
-          `[data-testid="event-form-${target}"]`,
+          first === "tickets" || first === "questions"
+            ? `#event-form-section-${first}-content [aria-invalid="true"]`
+            : `[data-testid="event-form-${target}"]`,
         );
         node?.scrollIntoView({ behavior: "smooth", block: "center" });
         node?.focus();
@@ -594,6 +638,13 @@ export function EventForm({
     const questionProblems = meetingMode ? {} : draftErrors(questions);
     setQuestionErrors(questionProblems);
     if (Object.keys(questionProblems).length) validation["questions"] = "eventQuestions.errors.fix";
+    const ticketProblems = meetingMode || !singleEvent ? {} : ticketDraftErrors(ticketTypes);
+    setTicketErrors(ticketProblems);
+    if (Object.keys(ticketProblems).length) validation["tickets"] = "tickets.errors.fix";
+    if (!ticketsReady && !meetingMode && singleEvent) {
+      setError(t("tickets.loading"));
+      return;
+    }
     if (!questionsReady && !meetingMode) {
       setError(t("eventQuestions.loading"));
       return;
@@ -778,6 +829,22 @@ export function EventForm({
           },
         });
         if (saved.failed) toast.error(t("eventQuestions.someFailed", { count: saved.failed }));
+      }
+      // Ticket types and "Collect each person's name" (single events; only when they changed).
+      const ticketDraft = { collectNames, types: ticketTypes };
+      if (!meetingMode && singleEvent && !sameTicketSettings(ticketDraft, loadedTickets.current)) {
+        const savedTickets = await saveTicketsFn({
+          data: { eventId: id, collectNames, types: ticketTypes.map(toTicketTypeInput) },
+        });
+        const types = savedTickets.types.filter((x) => !x.archived).map(draftFromTicketType);
+        loadedTickets.current = { collectNames: savedTickets.collect_names, types };
+        setTicketTypes(types);
+        await Promise.all(
+          [
+            ["event-ticket-options", id],
+            ["attendee-list", id],
+          ].map((queryKey) => qc.invalidateQueries({ queryKey })),
+        );
       }
       // Gallery ticks once the event is saved as public (the database allows them for public events only).
       if (singleEvent && audience === "public")
@@ -1240,6 +1307,26 @@ export function EventForm({
                   </div>
                 )}
               </div>,
+            )}
+          {!meetingMode &&
+            singleEvent &&
+            section(
+              "tickets",
+              <>
+                <TicketTypesEditor
+                  value={ticketTypes}
+                  onChange={(next) => {
+                    setTicketTypes(next);
+                    if (Object.keys(ticketErrors).length) setTicketErrors(ticketDraftErrors(next));
+                  }}
+                  collectNames={collectNames}
+                  onCollectNamesChange={setCollectNames}
+                  errors={ticketErrors}
+                  disabled={busy || !ticketsReady}
+                  maxPlaces={Number(maxPlaces) || 1}
+                />
+                {fieldError("tickets")}
+              </>,
             )}
           {!meetingMode &&
             section(

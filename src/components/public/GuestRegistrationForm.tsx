@@ -5,7 +5,17 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { MailCheck } from "lucide-react";
-import { registerGuest } from "@/lib/public-guest.functions";
+import { getGuestTicketOptions, registerGuest } from "@/lib/public-guest.functions";
+import {
+  bookingErrors,
+  bookingPayload,
+  bookingQuestions,
+  hasBookingErrors,
+  syncPeople,
+  type PersonDraft,
+  type TicketChoice,
+} from "@/lib/tickets";
+import { PeopleFields, TicketPicker } from "@/components/events/TicketPicker";
 import { getPublicStructure } from "@/lib/public-events.functions";
 import { translateError } from "@/lib/i18n";
 import type { PublicEvent } from "@/lib/public-events";
@@ -37,7 +47,20 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
   const submit = useServerFn(registerGuest);
   const full = event.registration === "full";
   const maxPlaces = event.max_places ?? 1;
-  const questions = event.questions ?? [];
+  // Per-person questions are asked for each named person (PeopleFields), never once per booking.
+  const questions = bookingQuestions(event.questions ?? []);
+  const fetchTickets = useServerFn(getGuestTicketOptions);
+  const ticketOptions = useQuery({
+    queryKey: ["guest-ticket-options", event.id],
+    queryFn: () => fetchTickets({ data: { eventId: event.id } }),
+    enabled: hydrated,
+    staleTime: 30_000,
+  });
+  const booking =
+    ticketOptions.data && (ticketOptions.data.types.length > 0 || ticketOptions.data.collect_names)
+      ? ticketOptions.data
+      : null;
+  const withTypes = !!booking && booking.types.length > 0;
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
     [phone, setPhone] = useState(""),
@@ -47,6 +70,9 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
     [branchError, setBranchError] = useState(""),
     [answers, setAnswers] = useState<AnswerDrafts>({}),
     [answerProblems, setAnswerProblems] = useState<Record<string, string>>({}),
+    [choice, setChoice] = useState<TicketChoice>({}),
+    [people, setPeople] = useState<PersonDraft[]>([]),
+    [ticketProblems, setTicketProblems] = useState<ReturnType<typeof bookingErrors> | null>(null),
     [honeypot, setHoneypot] = useState(""),
     [token, setToken] = useState<string | null>(null),
     [resetSignal, setResetSignal] = useState(0),
@@ -74,6 +100,11 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
     error: `${uid}-error`,
   };
 
+  // One person per place: the tickets' total, or the places chosen when the event has no ticket types.
+  const shownPeople = booking
+    ? syncPeople(people, booking.types, choice, maxPlaces > 1 ? places : 1)
+    : [];
+
   if (sentTo) {
     return (
       <section
@@ -94,6 +125,9 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
           onClick={() => {
             setSentTo(null);
             setAnswers({});
+            setChoice({});
+            setPeople([]);
+            setTicketProblems(null);
             setResetSignal((n) => n + 1);
           }}
         >
@@ -114,7 +148,9 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
     setErrors(next);
     const problems = answerErrors(questions, answers);
     setAnswerProblems(problems);
-    if (Object.keys(next).length || Object.keys(problems).length) {
+    const ticketCheck = bookingErrors(booking, choice, shownPeople);
+    setTicketProblems(ticketCheck);
+    if (Object.keys(next).length || Object.keys(problems).length || hasBookingErrors(ticketCheck)) {
       if (!Object.keys(next).length) setFormError(t("eventQuestions.answerErrors.fix"));
       return;
     }
@@ -136,7 +172,8 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
           name: name.trim(),
           email: email.trim(),
           ...(phone.trim() ? { phone: phone.trim() } : {}),
-          places: maxPlaces > 1 ? places : 1,
+          places: withTypes ? 1 : maxPlaces > 1 ? places : 1,
+          ...bookingPayload(booking, choice, shownPeople),
           keepInformed,
           ...(national && keepInformed && keepBranch ? { keepInformedBranchId: keepBranch } : {}),
           ...(questions.length ? { answers: answersPayload(questions, answers) } : {}),
@@ -153,6 +190,10 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
       setBusy(false);
       if (siteKey) setResetSignal((n) => n + 1);
     }
+  };
+
+  const recheck = (c: TicketChoice, p: PersonDraft[]) => {
+    if (ticketProblems) setTicketProblems(bookingErrors(booking, c, p));
   };
 
   const describedBy = (field: keyof FieldErrors) =>
@@ -239,7 +280,21 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
             className="h-11"
           />
         </div>
-        {maxPlaces > 1 && (
+        {withTypes && booking && (
+          <TicketPicker
+            options={booking}
+            value={choice}
+            onChange={(nextChoice) => {
+              const nextPeople = syncPeople(people, booking.types, nextChoice, 1);
+              setChoice(nextChoice);
+              setPeople(nextPeople);
+              recheck(nextChoice, nextPeople);
+            }}
+            error={ticketProblems?.tickets}
+            disabled={busy}
+          />
+        )}
+        {!withTypes && maxPlaces > 1 && (
           <div className="space-y-1.5">
             <Label htmlFor={ids.places}>{t("guest.places")}</Label>
             <select
@@ -256,6 +311,18 @@ export function GuestRegistrationForm({ event }: { event: PublicEvent }) {
               ))}
             </select>
           </div>
+        )}
+        {booking && (
+          <PeopleFields
+            options={booking}
+            value={shownPeople}
+            onChange={(nextPeople) => {
+              setPeople(nextPeople);
+              recheck(choice, nextPeople);
+            }}
+            errors={ticketProblems?.people ?? {}}
+            disabled={busy}
+          />
         )}
         <RegistrationQuestions
           questions={questions}

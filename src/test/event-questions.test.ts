@@ -21,6 +21,7 @@ const q = (
   extra: Partial<EventQuestion> = {},
 ): EventQuestion => ({
   id: `00000000-0000-4000-8000-00000000000${id}`,
+  per_person: false,
   position: 0,
   type,
   label: `Q${id}`,

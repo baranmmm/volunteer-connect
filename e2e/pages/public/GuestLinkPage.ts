@@ -11,6 +11,7 @@ export class GuestLinkPage {
   readonly confirmButton = () => this.page.getByTestId("guest-confirm-button");
   readonly cancelButton = () => this.page.getByTestId("guest-cancel-button");
   readonly qrCode = () => this.page.getByTestId("guest-link-qr-code");
+  readonly tickets = () => this.page.getByTestId("guest-link-tickets");
 
   /** A full link from an email (opened on this run's app origin) or an app path. */
   async open(link: string) {
