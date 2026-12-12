@@ -261,6 +261,8 @@ const ERROR_KEYS: Record<string, string> = {
   "Registration not found": "registrations.errors.notFound",
   "Invalid number of places": "guest.errors.places",
   "Invalid guest details": "guest.errors.details",
+  "An email is needed to keep them informed": "walkIn.errors.emailForUpdates",
+  "Already registered for this event": "walkIn.errors.already",
   "Link is no longer valid": "guest.errors.link",
   "Invalid subscriber details": "subscribe.errors.details",
   "Verification failed": "guest.errors.verification",

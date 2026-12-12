@@ -67,6 +67,7 @@ const row = (over: Partial<AttendeeRow>): AttendeeRow => ({
   tickets: [],
   people: [],
   arrived_places: null,
+  walk_in: false,
   ...over,
 });
 const ada = row({
@@ -107,7 +108,7 @@ describe("attendee list", () => {
       ],
     });
     expect(questionSummary(org, all)).toEqual({ kind: "answered", answered: 1 });
-    expect(attendeeCounts(all)).toEqual({ seats: 3, waitlisted: 1, checkedIn: 2 });
+    expect(attendeeCounts(all)).toEqual({ seats: 3, waitlisted: 1, checkedIn: 2, walkIns: 0 });
   });
 
   const words: TableWords = { yes: "Yes", no: "No", date: (iso) => iso.slice(0, 10) };
@@ -300,5 +301,27 @@ describe("attendee list", () => {
       ),
     ).toBe(true);
     expect(offersAttendeeList({ ...e, status: "draft" }, ["branch_manager"], "b1")).toBe(false);
+  });
+});
+
+describe("walk-ins", () => {
+  it("are counted apart from booked and checked-in places, and typed walk_in in the CSV", () => {
+    const booked = row({ status: "attended", places: 2, arrived_places: 1 });
+    const walkIn = row({
+      kind: "guest",
+      status: "attended",
+      places: 3,
+      arrived_places: 3,
+      walk_in: true,
+      full_name: "Walt",
+    });
+    expect(attendeeCounts([booked, walkIn])).toEqual({
+      seats: 2,
+      waitlisted: 0,
+      checkedIn: 1,
+      walkIns: 3,
+    });
+    const text = attendeeRowsCsv([], [walkIn], { yes: "Yes", no: "No" });
+    expect(text.split("\r\n")[1]).toContain('"Walt","walk_in"');
   });
 });

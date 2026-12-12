@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { getEvent } from "@/lib/events.functions";
 import { getAttendeeList } from "@/lib/attendee-list.functions";
-import { setAttendeeCheckIn } from "@/lib/event-managers.functions";
+import { removeWalkIn, setAttendeeCheckIn } from "@/lib/event-managers.functions";
 import {
   attendeeCounts,
   questionSummary,
@@ -58,6 +58,7 @@ import { AttendeeEmailSettings } from "./AttendeeEmailSettings";
 import { AttendeePanel } from "./AttendeePanel";
 import { AttendeeSharing } from "./AttendeeSharing";
 import { CheckInScanner } from "./CheckInScanner";
+import { WalkInDialog } from "./WalkInDialog";
 import { useColumnLabels } from "./attendee-labels";
 import { AttendeesTable } from "./AttendeesTable";
 
@@ -77,7 +78,8 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
   const qc = useQueryClient();
   const fetchList = useServerFn(getAttendeeList),
     fetchEvent = useServerFn(getEvent),
-    checkIn = useServerFn(setAttendeeCheckIn);
+    checkIn = useServerFn(setAttendeeCheckIn),
+    removeWalkInFn = useServerFn(removeWalkIn);
   const key = ["attendee-list", eventId];
   const list = useQuery({
     queryKey: key,
@@ -201,8 +203,9 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
     setBusy("bulk");
     setError("");
     try {
+      // Walk-ins are always checked in (a mistaken one is removed from its panel).
       for (const a of selectedRows)
-        if (seated(a.status) && a.status !== next)
+        if (seated(a.status) && a.status !== next && !a.walk_in)
           await checkIn({ data: { registrationId: a.registration_id, status: next } });
       setSelected(new Set());
     } catch (e) {
@@ -239,6 +242,12 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
             waitlisted: counts.waitlisted,
             checkedIn: counts.checkedIn,
           })}
+          {counts.walkIns > 0 && (
+            <span data-testid="attendees-walk-ins" data-count={counts.walkIns}>
+              {" · "}
+              {t("walkIn.count", { count: counts.walkIns })}
+            </span>
+          )}
         </p>
       </header>
       {!organiser && (
@@ -378,6 +387,14 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
           </h2>
           <div className="flex flex-wrap gap-2">
             {data.check_in_open && <CheckInScanner eventId={eventId} />}
+            {data.check_in_open && (
+              <WalkInDialog
+                eventId={eventId}
+                national={event.data?.event?.scope === "national"}
+                ticketTypes={ticketTypes.filter((x) => !x.archived)}
+                onAdded={refresh}
+              />
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="h-11" data-testid="attendees-columns-button">
@@ -594,6 +611,16 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
         personQuestions={personQuestions}
         checkInOpen={data.check_in_open}
         onCheckedIn={() => void refresh()}
+        onRemoveWalkIn={async (id) => {
+          await removeWalkInFn({ data: { registrationId: id } });
+          setOpenId(null);
+          setSelected((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          await refresh();
+        }}
         onClose={() => setOpenId(null)}
       />
 

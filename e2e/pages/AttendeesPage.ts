@@ -68,6 +68,22 @@ export class AttendeesPage {
   readonly rowArrived = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-arrived");
   readonly panelPeople = () => this.panel().getByTestId("attendees-panel-person");
   readonly panelGroupCheckIn = () => this.panel().getByTestId("group-check-in");
+  // Walk-ins: the dialog, the count, the row badge and removal from the panel.
+  readonly addWalkInButton = () => this.page.getByTestId("attendees-add-walk-in");
+  readonly walkInDialog = () => this.page.getByTestId("walk-in-dialog");
+  readonly walkInCount = () => this.page.getByTestId("attendees-walk-ins");
+  readonly rowWalkIn = (registrationId: string) => this.row(registrationId).getByTestId("attendees-row-walk-in");
+  readonly rowsWithWalkIn = () => this.rows().filter({ has: this.page.getByTestId("attendees-row-walk-in") });
+  async addWalkIn(w: { name: string; email?: string; places?: number; keepInformed?: boolean }) {
+    await this.addWalkInButton().click();
+    const dialog = this.walkInDialog();
+    await expect(dialog).toBeVisible();
+    await dialog.getByTestId("walk-in-name").fill(w.name);
+    if (w.email) await dialog.getByTestId("walk-in-email").fill(w.email);
+    if (w.places) await dialog.getByTestId("walk-in-places").selectOption(String(w.places));
+    if (w.keepInformed) await dialog.getByTestId("walk-in-keep-informed").click();
+    await dialog.getByTestId("walk-in-submit").click();
+  }
   // Emails to attendees (organisers)
   readonly emailSettings = () => this.page.getByTestId("attendees-email-settings");
   readonly remindersSwitch = () => this.page.getByTestId("attendees-reminders-switch");

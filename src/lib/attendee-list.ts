@@ -28,6 +28,8 @@ export const attendeeRowSchema = z.object({
   people: z.array(bookingPersonSchema).default([]),
   /** Group check-in: how many of the places arrived (null until checked in). */
   arrived_places: z.number().int().nullable().default(null),
+  /** Added at the door (20270108090000_walk_ins.sql): a guest, always checked in, counted apart from bookings. */
+  walk_in: z.boolean().default(false),
 });
 export type AttendeeRow = z.infer<typeof attendeeRowSchema>;
 export const attendeeListSchema = z.object({
@@ -127,13 +129,19 @@ export function ticketSummary(types: { id: string }[], rows: AttendeeRow[]) {
 export function attendeeCounts(rows: AttendeeRow[]) {
   let seats = 0,
     waitlisted = 0,
-    checkedIn = 0;
+    checkedIn = 0,
+    walkIns = 0;
   for (const r of rows) {
+    // Walk-ins are counted on their own (places), not as booked or checked-in places.
+    if (r.walk_in) {
+      walkIns += r.places;
+      continue;
+    }
     if (seated(r.status)) seats += r.places;
     if (r.status === "attended") checkedIn += arrivedOf(r);
     if (r.status === "waitlisted") waitlisted += 1;
   }
-  return { seats, waitlisted, checkedIn };
+  return { seats, waitlisted, checkedIn, walkIns };
 }
 
 export const shareSchema = z.object({

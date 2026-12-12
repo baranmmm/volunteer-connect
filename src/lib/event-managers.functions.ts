@@ -271,3 +271,70 @@ export const listAnnouncements = createServerFn({ method: "POST" })
     if (result.error) throw new Error(result.error.message);
     return result.data ?? [];
   });
+
+/**
+ * A walk-in: someone who came without booking, added once check-in opens and checked in at once (add_walk_in checks the
+ * right and the window). With ticket types the tickets give the places. "Keep me informed" sends the usual
+ * confirmation email (an email is needed).
+ */
+export const addWalkIn = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(
+    z.object({
+      eventId: z.string().uuid(),
+      name: z.string().trim().min(1).max(120),
+      email: z.string().trim().max(254).optional(),
+      phone: z.string().trim().max(40).optional(),
+      places: z.number().int().min(1).max(10).optional(),
+      tickets: z.record(z.string().uuid(), z.number().int().min(0).max(10)).optional(),
+      keepInformed: z.boolean(),
+      keepInformedBranchId: z.string().uuid().optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("add_walk_in", {
+      p_event: data.eventId,
+      p_name: data.name,
+      ...(data.email ? { p_email: data.email } : {}),
+      ...(data.phone ? { p_phone: data.phone } : {}),
+      ...(data.places ? { p_places: data.places } : {}),
+      ...(data.tickets ? { p_tickets: data.tickets } : {}),
+      p_keep_informed: data.keepInformed,
+      ...(data.keepInformed && data.keepInformedBranchId
+        ? { p_keep_informed_branch: data.keepInformedBranchId }
+        : {}),
+    });
+    if (result.error) throw new Error(result.error.message);
+    // "Keep me informed": the confirmation email goes out now, not at the next scheduled run.
+    if (data.keepInformed) {
+      const { flushEventEmails } = await import("./event-emails.server");
+      await flushEventEmails(1, 10);
+    }
+    return z
+      .object({ registration_id: z.string().uuid(), places: z.number().int() })
+      .parse(result.data);
+  });
+
+/** Removes a walk-in added by mistake (walk-ins only; the same people who may add them). */
+export const removeWalkIn = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(z.object({ registrationId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("remove_walk_in", {
+      p_registration: data.registrationId,
+    });
+    if (result.error) throw new Error(result.error.message);
+  });
+
+/** Branch names for a national event's "Keep me informed" choice. */
+export const listBranchNames = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .handler(async ({ context }) => {
+    const result = await context.supabase
+      .from("branches")
+      .select("id, name")
+      .is("deleted_at", null)
+      .order("name");
+    if (result.error) throw new Error(result.error.message);
+    return result.data;
+  });

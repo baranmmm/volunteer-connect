@@ -63,6 +63,14 @@ export function AttendeesTable(p: Props) {
         return (
           <span className="font-medium">
             {a.full_name || t("registrations.anonymised")}
+            {a.walk_in && (
+              <span
+                data-testid="attendees-row-walk-in"
+                className="ml-2 rounded border px-1.5 py-0.5 text-xs font-normal text-muted-foreground"
+              >
+                {t("walkIn.badge")}
+              </span>
+            )}
             {a.waitlist_position ? (
               <span className="ml-1 text-muted-foreground">#{a.waitlist_position}</span>
             ) : null}
@@ -91,7 +99,7 @@ export function AttendeesTable(p: Props) {
               {t("groupCheckIn.short", { arrived: arrivedOf(a), places: a.places })}
             </span>
           ) : null;
-        if (p.checkInOpen && seated(a.status))
+        if (p.checkInOpen && seated(a.status) && !a.walk_in)
           return (
             <div className="flex items-center gap-2">
               <CheckInButtons a={a} busy={p.busy} onMark={p.onMark} noShow={p.started} />

@@ -302,7 +302,7 @@ export function attendeeRowsCsv(
     lines.push(
       [
         r.full_name,
-        r.kind,
+        r.walk_in ? "walk_in" : r.kind,
         r.email,
         r.phone,
         r.places,
