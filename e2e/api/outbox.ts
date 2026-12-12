@@ -10,6 +10,8 @@ export type EmailTemplate =
   | "registration_confirmed"
   | "event_update"
   | "event_reminder"
+  | "event_thank_you"
+  | "event_no_show"
   | "registration_cancelled"
   | "event_cancelled"
   | "subscriber_confirm"

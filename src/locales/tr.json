@@ -2398,6 +2398,14 @@
     "remindersHelp": "Etkinlikten 2 gün önce ve etkinlik sabahı; saat, adres, harita bağlantısı ve \"Takvime ekle\" ile gönderilir.",
     "remindersOn": "Hatırlatma e-postaları açık",
     "remindersOff": "Hatırlatma e-postaları kapalı",
+    "thankYou": "Teşekkür e-postası",
+    "thankYouHelp": "Girişi yapılan herkese, etkinlik bittikten en az 6 saat sonra gönderilir; varsa fotoğrafların bağlantısını ve bağış bağlantısını içerir.",
+    "thankYouOn": "Teşekkür e-postaları açık",
+    "thankYouOff": "Teşekkür e-postaları kapalı",
+    "noShow": "\"Sizi aramızda göremedik\" e-postası",
+    "noShowHelp": "Gelmedi olarak işaretlenenlere, etkinlik bittikten en az 6 saat sonra gönderilir; şubenin sonraki etkinliklerini ve bağış bağlantısını içerir.",
+    "noShowOn": "\"Sizi aramızda göremedik\" e-postaları açık",
+    "noShowOff": "\"Sizi aramızda göremedik\" e-postaları kapalı",
     "cancelledAt": "İptal: {{time}}",
     "statusValues": {
       "registered": "Kayıtlı",
@@ -3497,5 +3505,12 @@
       "emailForUpdates": "Haberdar etmek için bir e-posta ekleyin.",
       "already": "Bu e-posta bu etkinliğe zaten kayıtlı. Bunun yerine girişini yapın."
     }
+  },
+  "branchSettings": {
+    "title": "Şube ayarları",
+    "donateHelp": "Şubenizin etkinliklerinden sonra gönderilen teşekkür ve \"Sizi aramızda göremedik\" e-postalarındaki bağış bağlantısı. Boş bırakırsanız bu uygulamadaki Dialogue Society bağış sayfası kullanılır.",
+    "donateLabel": "Bağış bağlantısı: {{branch}}",
+    "invalidUrl": "https:// ile başlayan tam bir bağlantı girin",
+    "saved": "Şube ayarları kaydedildi"
   }
 }

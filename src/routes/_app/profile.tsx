@@ -34,6 +34,7 @@ import { Label } from "@/components/ui/label";
 import { PrivacyPreferences } from "@/components/app/PrivacyPreferences";
 import { NotificationSettings } from "@/components/app/NotificationSettings";
 import { ChangePassword } from "@/components/app/ChangePassword";
+import { BranchSettings } from "@/components/app/BranchSettings";
 import {
   AccountDeletionDialog,
   FollowerDeleteDialog,
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/_app/profile")({
 });
 
 function ProfilePage() {
-  const { profile, roles, refresh, session } = useAuth();
+  const { profile, roles, refresh, session, isManager } = useAuth();
   const [busy, setBusy] = useState(false);
   const { t, i18n } = useTranslation();
   // Regional Directors and National Coordinators cannot be deleted in the app; followers delete their account directly.
@@ -205,6 +206,7 @@ function ProfilePage() {
       </form>
       <ChangePassword />
       <FollowedBranches />
+      {isManager && <BranchSettings />}
       {nc && (
         <section
           data-testid="profile-mfa"

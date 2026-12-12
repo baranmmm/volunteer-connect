@@ -25,6 +25,7 @@ import {
   isEmailTemplate,
   renderEmail,
   type EmailEvent,
+  type EmailPostEvent,
   type EmailRegistration,
   type RenderContext,
   type RenderedEmail,
@@ -170,6 +171,43 @@ async function subscriberLanguage(admin: Admin, subscriberId: string): Promise<L
   return asLanguage(guest.data?.language) ?? "en";
 }
 
+/**
+ * The thank-you and "Sorry we missed you" emails' links at send time: the branch's donate link (else the app's public
+ * donate page), the landing gallery when the event has gallery photos, and up to three next public events.
+ */
+async function postEventContext(
+  admin: Admin,
+  registrationId: string,
+  origin: string,
+): Promise<EmailPostEvent> {
+  const { data, error } = await admin.rpc("email_post_event_context", {
+    p_registration: registrationId,
+  });
+  if (error) throw new Error("context_unavailable");
+  const context = asRecord(data);
+  const donate = context["donate_url"];
+  const next = Array.isArray(context["next_events"]) ? context["next_events"] : [];
+  return {
+    donateUrl:
+      typeof donate === "string" && /^https:\/\/\S+$/.test(donate) ? donate : `${origin}/e/donate`,
+    photosUrl: context["has_photos"] === true ? `${origin}/#landing-gallery-title` : null,
+    nextEvents: next.flatMap((x) => {
+      const e = asRecord(x as Json);
+      return typeof e["id"] === "string" && typeof e["title"] === "string"
+        ? [
+            {
+              id: e["id"],
+              title: e["title"],
+              start_at: typeof e["start_at"] === "string" ? e["start_at"] : null,
+              start_date: typeof e["start_date"] === "string" ? e["start_date"] : null,
+              all_day: e["all_day"] === true,
+            },
+          ]
+        : [];
+    }),
+  };
+}
+
 async function prepare(
   admin: Admin,
   row: ClaimedRow,
@@ -239,6 +277,10 @@ async function prepare(
     const language = registration.guest
       ? await guestLanguage(admin, registration.id)
       : await memberLanguage(admin, row.user_id);
+    const postEvent =
+      row.template === "event_thank_you" || row.template === "event_no_show"
+        ? await postEventContext(admin, registration.id, origin)
+        : null;
     return {
       ok: true,
       ctx: {
@@ -246,6 +288,7 @@ async function prepare(
         language,
         registration,
         onlineUrl,
+        postEvent,
         // Per-attendee SEQUENCE: the event's counter plus this registration's cancel/re-register offset.
         event: (() => {
           const event = toEmailEvent(ev, context["branch"], context["region"]);

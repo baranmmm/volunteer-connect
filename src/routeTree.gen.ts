@@ -37,6 +37,7 @@ import { Route as AppUsersRouteImport } from './routes/_app/users'
 import { Route as ApiIcsRouteImport } from './routes/api/ics'
 import { Route as ECancelRouteImport } from './routes/e.cancel'
 import { Route as EConfirmRouteImport } from './routes/e.confirm'
+import { Route as EDonateRouteImport } from './routes/e.donate'
 import { Route as ENoticesRouteImport } from './routes/e.notices'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
 import { Route as PrivacyAttendeesRouteImport } from './routes/privacy_.attendees'
@@ -196,6 +197,11 @@ const EConfirmRoute = EConfirmRouteImport.update({
   path: '/e/confirm',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EDonateRoute = EDonateRouteImport.update({
+  id: '/e/donate',
+  path: '/e/donate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ENoticesRoute = ENoticesRouteImport.update({
   id: '/e/notices',
   path: '/e/notices',
@@ -322,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/api/ics': typeof ApiIcsRoute
   '/e/cancel': typeof ECancelRoute
   '/e/confirm': typeof EConfirmRoute
+  '/e/donate': typeof EDonateRoute
   '/e/notices': typeof ENoticesRoute
   '/privacy/attendees': typeof PrivacyAttendeesRoute
   '/updates/confirm': typeof UpdatesConfirmRoute
@@ -370,6 +377,7 @@ export interface FileRoutesByTo {
   '/api/ics': typeof ApiIcsRoute
   '/e/cancel': typeof ECancelRoute
   '/e/confirm': typeof EConfirmRoute
+  '/e/donate': typeof EDonateRoute
   '/e/notices': typeof ENoticesRoute
   '/privacy/attendees': typeof PrivacyAttendeesRoute
   '/updates/confirm': typeof UpdatesConfirmRoute
@@ -420,6 +428,7 @@ export interface FileRoutesById {
   '/api/ics': typeof ApiIcsRoute
   '/e/cancel': typeof ECancelRoute
   '/e/confirm': typeof EConfirmRoute
+  '/e/donate': typeof EDonateRoute
   '/e/notices': typeof ENoticesRoute
   '/privacy_/attendees': typeof PrivacyAttendeesRoute
   '/updates/confirm': typeof UpdatesConfirmRoute
@@ -470,6 +479,7 @@ export interface FileRouteTypes {
     | '/api/ics'
     | '/e/cancel'
     | '/e/confirm'
+    | '/e/donate'
     | '/e/notices'
     | '/privacy/attendees'
     | '/updates/confirm'
@@ -518,6 +528,7 @@ export interface FileRouteTypes {
     | '/api/ics'
     | '/e/cancel'
     | '/e/confirm'
+    | '/e/donate'
     | '/e/notices'
     | '/privacy/attendees'
     | '/updates/confirm'
@@ -567,6 +578,7 @@ export interface FileRouteTypes {
     | '/api/ics'
     | '/e/cancel'
     | '/e/confirm'
+    | '/e/donate'
     | '/e/notices'
     | '/privacy_/attendees'
     | '/updates/confirm'
@@ -599,6 +611,7 @@ export interface RootRouteChildren {
   ApiIcsRoute: typeof ApiIcsRoute
   ECancelRoute: typeof ECancelRoute
   EConfirmRoute: typeof EConfirmRoute
+  EDonateRoute: typeof EDonateRoute
   ENoticesRoute: typeof ENoticesRoute
   PrivacyAttendeesRoute: typeof PrivacyAttendeesRoute
   UpdatesConfirmRoute: typeof UpdatesConfirmRoute
@@ -812,6 +825,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EConfirmRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/e/donate': {
+      id: '/e/donate'
+      path: '/e/donate'
+      fullPath: '/e/donate'
+      preLoaderRoute: typeof EDonateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/e/notices': {
       id: '/e/notices'
       path: '/e/notices'
@@ -1017,6 +1037,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIcsRoute: ApiIcsRoute,
   ECancelRoute: ECancelRoute,
   EConfirmRoute: EConfirmRoute,
+  EDonateRoute: EDonateRoute,
   ENoticesRoute: ENoticesRoute,
   PrivacyAttendeesRoute: PrivacyAttendeesRoute,
   UpdatesConfirmRoute: UpdatesConfirmRoute,

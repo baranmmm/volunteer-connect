@@ -20,6 +20,8 @@ export type EmailTemplate =
   | "registration_confirmed"
   | "event_update"
   | "event_reminder"
+  | "event_thank_you"
+  | "event_no_show"
   | "registration_cancelled"
   | "event_cancelled"
   | "subscriber_confirm"
@@ -34,6 +36,8 @@ export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   "registration_confirmed",
   "event_update",
   "event_reminder",
+  "event_thank_you",
+  "event_no_show",
   "registration_cancelled",
   "event_cancelled",
   "subscriber_confirm",
@@ -57,6 +61,22 @@ export type EmailRegistration = {
   tickets?: EmailTicket[];
 };
 export type EmailTicket = { name: string; price_pence: number | null; quantity: number };
+/** An upcoming public event in the "Sorry we missed you" email. */
+export type EmailNextEvent = {
+  id: string;
+  title: string;
+  start_at: string | null;
+  start_date: string | null;
+  all_day: boolean;
+};
+/** The thank-you and "Sorry we missed you" emails' links, read at send time (email_post_event_context). */
+export type EmailPostEvent = {
+  /** The branch's donate link, else the app's public donate page. */
+  donateUrl: string;
+  /** Where the event's photos are (the landing gallery), when it has gallery photos. */
+  photosUrl: string | null;
+  nextEvents: EmailNextEvent[];
+};
 
 export type RenderContext = {
   /** Absolute app origin, e.g. https://hub.example.org (no trailing slash). */
@@ -71,6 +91,8 @@ export type RenderContext = {
    * or subscribed (read at send time; English when unknown).
    */
   language?: "en" | "tr" | null;
+  /** The thank-you and "Sorry we missed you" emails: donate and photos links, the next events. */
+  postEvent?: EmailPostEvent | null;
   /** The notice of an immediate notice email (template 'notice'), read at send time. */
   notice?: EmailNotice | null;
   event?: EmailEvent | null;
@@ -948,6 +970,145 @@ function eventCancelled(ctx: RenderContext): RenderedEmail {
   );
 }
 
+// ─── After the event: thank-you (checked in) and "Sorry we missed you" (no-shows) ────────────────────────────────
+
+const POST_EVENT_TEXT = {
+  en: {
+    thankYou: {
+      subject: (t: string) => `Thank you for coming: ${t}`,
+      heading: "Thank you for coming",
+      intro:
+        "Thank you for joining us at this event. We hope you enjoyed it, and we would love to see you again.",
+      photos: "Photos from our events are on our website.",
+      photosLink: "See the photos",
+    },
+    noShow: {
+      subject: (t: string) => `Sorry we missed you: ${t}`,
+      heading: "Sorry we missed you",
+      intro:
+        "We are sorry you could not make it to this event. We hope all is well, and we would love to see you at one of our next events.",
+      next: "Coming up next",
+      allEvents: "See all upcoming events",
+    },
+    donate:
+      "Our events are made possible by the support of people like you. If you would like to help us keep bringing people together, please consider a donation.",
+    donateButton: "Donate",
+  },
+  tr: {
+    thankYou: {
+      subject: (t: string) => `Katıldığınız için teşekkürler: ${t}`,
+      heading: "Katıldığınız için teşekkürler",
+      intro:
+        "Bu etkinlikte bize katıldığınız için teşekkür ederiz. Keyif aldığınızı umuyor, sizi yeniden aramızda görmeyi çok isteriz.",
+      photos: "Etkinliklerimizin fotoğrafları web sitemizde.",
+      photosLink: "Fotoğrafları görün",
+    },
+    noShow: {
+      subject: (t: string) => `Sizi aramızda göremedik: ${t}`,
+      heading: "Sizi aramızda göremedik",
+      intro:
+        "Bu etkinliğe katılamamanıza üzüldük. Umarız her şey yolundadır; sizi sonraki etkinliklerimizden birinde görmeyi çok isteriz.",
+      next: "Sıradaki etkinlikler",
+      allEvents: "Tüm yaklaşan etkinlikleri görün",
+    },
+    donate:
+      "Etkinliklerimiz sizin gibi destekçilerimiz sayesinde mümkün oluyor. İnsanları bir araya getirmeye devam etmemize yardımcı olmak isterseniz bağış yapmayı düşünebilirsiniz.",
+    donateButton: "Bağış yap",
+  },
+} as const;
+
+function requirePostEvent(ctx: RenderContext): EmailPostEvent {
+  if (!ctx.postEvent) throw new Error("Email context missing");
+  return ctx.postEvent;
+}
+
+function donateBlocks(post: EmailPostEvent, lang: Lang): Block[] {
+  const T = POST_EVENT_TEXT[lang];
+  return [
+    { kind: "p", text: T.donate },
+    { kind: "button", label: T.donateButton, url: post.donateUrl },
+  ];
+}
+
+function nextEventWhen(event: EmailNextEvent, lang: Lang): string {
+  const when = eventWhen(
+    { ...event, end_at: null, end_date: null },
+    lang === "tr" ? "tr-TR" : "en-GB",
+  );
+  return when?.text ?? "";
+}
+
+function eventThankYou(ctx: RenderContext): RenderedEmail {
+  const event = requireEvent(ctx);
+  const registration = requireRegistration(ctx);
+  const post = requirePostEvent(ctx);
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const P = POST_EVENT_TEXT[lang];
+  const blocks: Block[] = [
+    { kind: "p", text: T.hello(ctx.toName) },
+    { kind: "p", text: P.thankYou.intro },
+    { kind: "event", event, lang },
+  ];
+  if (post.photosUrl)
+    blocks.push(
+      { kind: "p", text: P.thankYou.photos },
+      { kind: "link", label: P.thankYou.photosLink, url: post.photosUrl },
+    );
+  blocks.push(...donateBlocks(post, lang), {
+    kind: "link",
+    label: registration.guest ? T.viewGuest : T.viewMember,
+    url: eventUrl(ctx.origin, event),
+  });
+  return build({
+    lang,
+    subject: P.thankYou.subject(subjectTitle(event.title, lang)),
+    preheader: P.thankYou.intro,
+    heading: P.thankYou.heading,
+    blocks,
+    footer: footerFor(registration, lang),
+  });
+}
+
+function eventNoShow(ctx: RenderContext): RenderedEmail {
+  const event = requireEvent(ctx);
+  const registration = requireRegistration(ctx);
+  const post = requirePostEvent(ctx);
+  const lang = langOf(ctx);
+  const T = EVENT_TEXT[lang];
+  const P = POST_EVENT_TEXT[lang];
+  const blocks: Block[] = [
+    { kind: "p", text: T.hello(ctx.toName) },
+    { kind: "p", text: P.noShow.intro },
+    { kind: "event", event, lang },
+  ];
+  if (post.nextEvents.length) {
+    blocks.push({ kind: "strong", text: P.noShow.next });
+    for (const next of post.nextEvents) {
+      const when = nextEventWhen(next, lang);
+      blocks.push({
+        kind: "link",
+        label: when
+          ? `${subjectTitle(next.title, lang)} (${when})`
+          : subjectTitle(next.title, lang),
+        url: eventUrl(ctx.origin, next),
+      });
+    }
+  }
+  blocks.push(
+    { kind: "link", label: P.noShow.allEvents, url: `${ctx.origin}/events` },
+    ...donateBlocks(post, lang),
+  );
+  return build({
+    lang,
+    subject: P.noShow.subject(subjectTitle(event.title, lang)),
+    preheader: P.noShow.intro,
+    heading: P.noShow.heading,
+    blocks,
+    footer: footerFor(registration, lang),
+  });
+}
+
 function subscriberConfirm(ctx: RenderContext): RenderedEmail {
   if (!ctx.links?.subscriberConfirm) throw new Error("Email context missing");
   const lang = langOf(ctx);
@@ -1683,6 +1844,10 @@ export function renderEmail(template: EmailTemplate, ctx: RenderContext): Render
       return eventUpdate(ctx, now);
     case "event_reminder":
       return eventReminder(ctx, now);
+    case "event_thank_you":
+      return eventThankYou(ctx);
+    case "event_no_show":
+      return eventNoShow(ctx);
     case "registration_cancelled":
       return registrationCancelled(ctx);
     case "event_cancelled":

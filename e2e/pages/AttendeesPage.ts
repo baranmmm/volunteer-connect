@@ -87,6 +87,8 @@ export class AttendeesPage {
   // Emails to attendees (organisers)
   readonly emailSettings = () => this.page.getByTestId("attendees-email-settings");
   readonly remindersSwitch = () => this.page.getByTestId("attendees-reminders-switch");
+  readonly thankYouSwitch = () => this.page.getByTestId("attendees-thank-you-switch");
+  readonly noShowSwitch = () => this.page.getByTestId("attendees-no-show-switch");
   // Sharing (a branch event's Branch Managers)
   readonly sharing = () => this.page.getByTestId("attendees-sharing");
   readonly shareSearch = () => this.page.getByTestId("attendees-share-search");
