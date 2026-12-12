@@ -205,6 +205,16 @@ async function eventWithPeople() {
 }
 
 describe("post-event emails", () => {
+  it("the post_event_emails flag is on after every migration (20270110090000), and no client can read it", () =>
+    tx(async () => {
+      await as(null);
+      expect(
+        await one<boolean>("SELECT enabled v FROM app_flags WHERE key='post_event_emails'"),
+      ).toBe(true);
+      await as(ids.bm);
+      await expect(db.query("SELECT * FROM app_flags")).rejects.toThrow();
+    }));
+
   it("6 hours after the end: thank-you to those checked in (walk-ins with an email), no-show email to no-shows, once", () =>
     tx(async () => {
       const p = await eventWithPeople();
