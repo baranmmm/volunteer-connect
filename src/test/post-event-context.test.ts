@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { postEventContext } from "@/lib/email/outbox.server";
+import { verifyLinkToken } from "@/lib/email/links.server";
 
 // The thank-you and "Sorry we missed you" emails' links, read by the sender at send time (email_post_event_context).
 const ORIGIN = "https://hub.example.org";
@@ -16,6 +17,19 @@ const admin = (data: unknown, error: unknown = null) => {
   } as unknown as SupabaseClient<Database>;
   return { client, calls };
 };
+
+let saved: string | undefined;
+beforeEach(() => {
+  saved = process.env["EMAIL_LINK_SECRET"];
+  process.env["EMAIL_LINK_SECRET"] = "test-secret";
+});
+afterEach(() => {
+  if (saved === undefined) delete process.env["EMAIL_LINK_SECRET"];
+  else process.env["EMAIL_LINK_SECRET"] = saved;
+});
+const feedbackUrl = expect.stringMatching(
+  new RegExp(`^${ORIGIN.replace(/\./g, "\\.")}/e/feedback\\?t=${REG}\\.[A-Za-z0-9_-]{32}$`),
+);
 
 describe("postEventContext", () => {
   it("the branch's donate link, the gallery when there are photos, the next events", async () => {
@@ -34,6 +48,7 @@ describe("postEventContext", () => {
     expect(await postEventContext(client, REG, ORIGIN)).toEqual({
       donateUrl: "https://donate.example.org/camden",
       photosUrl: `${ORIGIN}/#landing-gallery-title`,
+      feedbackUrl,
       nextEvents: [next],
     });
     expect(calls).toEqual([{ fn: "email_post_event_context", args: { p_registration: REG } }]);
@@ -45,9 +60,18 @@ describe("postEventContext", () => {
       expect(await postEventContext(client, REG, ORIGIN)).toEqual({
         donateUrl: `${ORIGIN}/e/donate`,
         photosUrl: null,
+        feedbackUrl,
         nextEvents: [],
       });
     }
+  });
+
+  it("the feedback link is signed for the feedback form only", async () => {
+    const { client } = admin({ donate_url: null, has_photos: false, next_events: [] });
+    const url = new URL((await postEventContext(client, REG, ORIGIN)).feedbackUrl ?? "");
+    const token = url.searchParams.get("t");
+    expect(await verifyLinkToken("feedback", token)).toBe(REG);
+    expect(await verifyLinkToken("guest-cancel", token)).toBeNull();
   });
 
   it("a read error throws context_unavailable, as the event context read does (never sent without its links)", async () => {

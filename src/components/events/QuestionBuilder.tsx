@@ -16,6 +16,7 @@ import {
   type DraftQuestion,
   type QuestionType,
 } from "@/lib/event-questions";
+import { MAX_FEEDBACK_QUESTIONS } from "@/lib/event-feedback";
 import { formatDate, translateError } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,6 +32,8 @@ const selectClass =
  * The registration questions of an event (name and email are always asked and are not listed). Add a question, a
  * ready-made one or copy another event's; edit, reorder or remove. Saved with the event (EventForm).
  * Test ids: `event-questions`, `event-questions-item` (data-index, data-type), its fields `event-questions-<field>`.
+ * `kind` "feedback": the organisers' own feedback questions (root `feedback-questions`, at most 20, no per-person
+ * questions, ready-made questions or copying; saved by EventFeedbackSection).
  */
 export function QuestionBuilder({
   value,
@@ -38,6 +41,7 @@ export function QuestionBuilder({
   errors,
   disabled,
   eventId,
+  kind = "registration",
 }: {
   value: DraftQuestion[];
   onChange: (next: DraftQuestion[]) => void;
@@ -45,6 +49,7 @@ export function QuestionBuilder({
   disabled: boolean;
   /** The event being edited (left out of "Copy from another event"). */
   eventId: string | null;
+  kind?: "registration" | "feedback";
 }) {
   const { t } = useTranslation();
   const sourcesFn = useServerFn(listQuestionSources),
@@ -54,9 +59,12 @@ export function QuestionBuilder({
   const sources = useQuery({
     queryKey: ["question-sources"],
     queryFn: () => sourcesFn(),
+    enabled: kind === "registration",
     staleTime: 60000,
   });
-  const full = value.length >= MAX_QUESTIONS;
+  const feedback = kind === "feedback";
+  const max = feedback ? MAX_FEEDBACK_QUESTIONS : MAX_QUESTIONS;
+  const full = value.length >= max;
   const update = (key: string, patch: Partial<DraftQuestion>) =>
     onChange(value.map((q) => (q.key === key ? { ...q, ...patch } : q)));
   const move = (index: number, delta: number) => {
@@ -65,7 +73,7 @@ export function QuestionBuilder({
     next.splice(index + delta, 0, item!);
     onChange(next);
   };
-  const add = (items: DraftQuestion[]) => onChange([...value, ...items].slice(0, MAX_QUESTIONS));
+  const add = (items: DraftQuestion[]) => onChange([...value, ...items].slice(0, max));
   async function copyFrom(id: string) {
     if (!id) return;
     setCopying(true);
@@ -82,8 +90,10 @@ export function QuestionBuilder({
   const otherSources = (sources.data ?? []).filter((s) => s.id !== eventId);
 
   return (
-    <div data-testid="event-questions" className="space-y-4">
-      <p className="text-sm text-muted-foreground">{t("eventQuestions.intro")}</p>
+    <div data-testid={feedback ? "feedback-questions" : "event-questions"} className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        {t(feedback ? "feedbackQuestions.intro" : "eventQuestions.intro")}
+      </p>
       {value.length === 0 && (
         <p data-testid="event-questions-empty" className="text-sm text-muted-foreground">
           {t("eventQuestions.none")}
@@ -229,22 +239,24 @@ export function QuestionBuilder({
                 />
                 <Label htmlFor={`${id}-required`}>{t("eventQuestions.required")}</Label>
               </div>
-              <div className="space-y-1">
-                <div className="flex min-h-11 items-center gap-3">
-                  <Switch
-                    id={`${id}-per-person`}
-                    data-testid="event-questions-per-person"
-                    checked={q.per_person}
-                    disabled={disabled}
-                    aria-describedby={`${id}-per-person-hint`}
-                    onCheckedChange={(v) => update(q.key, { per_person: v })}
-                  />
-                  <Label htmlFor={`${id}-per-person`}>{t("eventQuestions.perPerson")}</Label>
+              {!feedback && (
+                <div className="space-y-1">
+                  <div className="flex min-h-11 items-center gap-3">
+                    <Switch
+                      id={`${id}-per-person`}
+                      data-testid="event-questions-per-person"
+                      checked={q.per_person}
+                      disabled={disabled}
+                      aria-describedby={`${id}-per-person-hint`}
+                      onCheckedChange={(v) => update(q.key, { per_person: v })}
+                    />
+                    <Label htmlFor={`${id}-per-person`}>{t("eventQuestions.perPerson")}</Label>
+                  </div>
+                  <p id={`${id}-per-person-hint`} className="text-xs text-muted-foreground">
+                    {t("eventQuestions.perPersonHint")}
+                  </p>
                 </div>
-                <p id={`${id}-per-person-hint`} className="text-xs text-muted-foreground">
-                  {t("eventQuestions.perPersonHint")}
-                </p>
-              </div>
+              )}
               {error && (
                 <p
                   id={`${id}-error`}
@@ -260,9 +272,7 @@ export function QuestionBuilder({
         })}
       </ol>
       {full && (
-        <p className="text-sm text-muted-foreground">
-          {t("eventQuestions.full", { count: MAX_QUESTIONS })}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("eventQuestions.full", { count: max })}</p>
       )}
       <div className="grid gap-3 sm:grid-cols-3">
         <Button
@@ -276,57 +286,61 @@ export function QuestionBuilder({
           <Plus className="size-4" aria-hidden />
           {t("eventQuestions.add")}
         </Button>
-        <div className="space-y-1">
-          <Label htmlFor="event-questions-template" className="sr-only">
-            {t("eventQuestions.addTemplate")}
-          </Label>
-          <select
-            id="event-questions-template"
-            data-testid="event-questions-template"
-            value=""
-            disabled={disabled || full}
-            onChange={(e) => {
-              const name = TEMPLATES.find((x) => x === e.target.value);
-              if (name) add([templateQuestion(name, (key) => t(key))]);
-            }}
-            className={selectClass}
-          >
-            <option value="">{t("eventQuestions.addTemplate")}</option>
-            {TEMPLATES.map((name) => (
-              <option key={name} value={name}>
-                {t(`eventQuestions.templates.${name}.name`)}
+        {!feedback && (
+          <div className="space-y-1">
+            <Label htmlFor="event-questions-template" className="sr-only">
+              {t("eventQuestions.addTemplate")}
+            </Label>
+            <select
+              id="event-questions-template"
+              data-testid="event-questions-template"
+              value=""
+              disabled={disabled || full}
+              onChange={(e) => {
+                const name = TEMPLATES.find((x) => x === e.target.value);
+                if (name) add([templateQuestion(name, (key) => t(key))]);
+              }}
+              className={selectClass}
+            >
+              <option value="">{t("eventQuestions.addTemplate")}</option>
+              {TEMPLATES.map((name) => (
+                <option key={name} value={name}>
+                  {t(`eventQuestions.templates.${name}.name`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {!feedback && (
+          <div className="space-y-1">
+            <Label htmlFor="event-questions-copy" className="sr-only">
+              {t("eventQuestions.copy")}
+            </Label>
+            <select
+              id="event-questions-copy"
+              data-testid="event-questions-copy"
+              value=""
+              disabled={disabled || full || copying || otherSources.length === 0}
+              onChange={(e) => void copyFrom(e.target.value)}
+              className={selectClass}
+            >
+              <option value="">
+                {otherSources.length ? t("eventQuestions.copy") : t("eventQuestions.copyNone")}
               </option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="event-questions-copy" className="sr-only">
-            {t("eventQuestions.copy")}
-          </Label>
-          <select
-            id="event-questions-copy"
-            data-testid="event-questions-copy"
-            value=""
-            disabled={disabled || full || copying || otherSources.length === 0}
-            onChange={(e) => void copyFrom(e.target.value)}
-            className={selectClass}
-          >
-            <option value="">
-              {otherSources.length ? t("eventQuestions.copy") : t("eventQuestions.copyNone")}
-            </option>
-            {otherSources.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.starts_at
-                  ? t("eventQuestions.copySource", {
-                      title: s.title,
-                      date: formatDate(s.starts_at),
-                      count: s.count,
-                    })
-                  : t("eventQuestions.copySourceUndated", { title: s.title, count: s.count })}
-              </option>
-            ))}
-          </select>
-        </div>
+              {otherSources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.starts_at
+                    ? t("eventQuestions.copySource", {
+                        title: s.title,
+                        date: formatDate(s.starts_at),
+                        count: s.count,
+                      })
+                    : t("eventQuestions.copySourceUndated", { title: s.title, count: s.count })}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
       {copyError && (
         <p role="alert" className="text-sm text-destructive">

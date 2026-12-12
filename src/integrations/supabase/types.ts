@@ -3513,6 +3513,22 @@ export type Database = {
       };
       get_event_deletion_state: { Args: { _event: string }; Returns: Json };
       get_event_questions: { Args: { p_event: string }; Returns: Json };
+      get_event_feedback: { Args: { p_event: string }; Returns: Json };
+      get_event_feedback_questions: { Args: { p_event: string }; Returns: Json };
+      get_my_event_feedback: { Args: { p_event: string }; Returns: Json };
+      set_event_feedback_questions: {
+        Args: { p_event: string; p_questions: Json };
+        Returns: Json;
+      };
+      submit_my_event_feedback: {
+        Args: { p_event: string; p_feedback: Json };
+        Returns: Json;
+      };
+      guest_feedback_form: { Args: { p_registration: string }; Returns: Json };
+      guest_feedback_submit: {
+        Args: { p_feedback: Json; p_registration: string };
+        Returns: Json;
+      };
       get_event_registration_summary: {
         Args: { p_event_id: string };
         Returns: Json;

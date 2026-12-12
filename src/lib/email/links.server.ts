@@ -4,7 +4,12 @@
 // invalidates links already sent).
 
 export type LinkPurpose =
-  "guest-confirm" | "guest-cancel" | "subscriber-confirm" | "subscriber-unsubscribe";
+  | "guest-confirm"
+  | "guest-cancel"
+  | "subscriber-confirm"
+  | "subscriber-unsubscribe"
+  /** The thank-you email's feedback form (/e/feedback): a registration id, its own signature purpose. */
+  | "feedback";
 /** Signature purposes: the link purposes, notice unsubscribe links (their own token shape, below) and check-in codes. */
 type SignPurpose = LinkPurpose | "notice-unsubscribe" | "check-in";
 
@@ -94,6 +99,7 @@ const PATHS: Record<LinkPurpose, string> = {
   "guest-cancel": "/e/cancel",
   "subscriber-confirm": "/updates/confirm",
   "subscriber-unsubscribe": "/updates/unsubscribe",
+  feedback: "/e/feedback",
 };
 
 /** The full link for an email, e.g. https://…/e/cancel?t=<token>. */

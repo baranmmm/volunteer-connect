@@ -191,6 +191,7 @@ export async function postEventContext(
     donateUrl:
       typeof donate === "string" && /^https:\/\/\S+$/.test(donate) ? donate : `${origin}/e/donate`,
     photosUrl: context["has_photos"] === true ? `${origin}/#landing-gallery-title` : null,
+    feedbackUrl: await emailLink("feedback", registrationId, origin),
     nextEvents: next.flatMap((x) => {
       const e = asRecord(x as Json);
       return typeof e["id"] === "string" && typeof e["title"] === "string"

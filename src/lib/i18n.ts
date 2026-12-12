@@ -124,6 +124,9 @@ export function formatDate(
 }
 
 const ERROR_KEYS: Record<string, string> = {
+  // Event feedback (20270111090000_event_feedback.sql)
+  "Please give a rating from 1 to 5": "feedback.ratingRequired",
+  "Feedback is closed": "feedback.state.closed",
   // Ticket types (20270106090000_ticket_types.sql)
   "Invalid tickets": "tickets.errors.invalid",
   "Please choose your tickets": "tickets.errors.choose",

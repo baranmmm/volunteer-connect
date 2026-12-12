@@ -25,7 +25,13 @@ import { useAuth } from "@/lib/auth";
 import { isFollowerRoles } from "@/lib/roles";
 import { getEvent, cancelEvent } from "@/lib/events.functions";
 import { deleteEvent, deleteSeries } from "@/lib/delete-event.functions";
-import { eventStart, eventWhen, isMeetingEvent, londonToIso } from "@/lib/event-rules";
+import {
+  eventStart,
+  eventTimeState,
+  eventWhen,
+  isMeetingEvent,
+  londonToIso,
+} from "@/lib/event-rules";
 import { meetingPlacePending } from "@/lib/meetings";
 import { describeRule, type SeriesInfo } from "@/lib/recurrence";
 import { AddToCalendarMenu } from "@/components/events/AddToCalendarMenu";
@@ -50,6 +56,7 @@ import { MeetingEventActions } from "@/components/events/MeetingEventActions";
 import { AnnounceButton } from "@/components/events/AnnounceDialog";
 import { EventVideos } from "@/components/events/EventVideos";
 import { PastEventDialog } from "@/components/events/PastEventDialog";
+import { MyEventFeedback } from "@/components/feedback/MyEventFeedback";
 
 const route = getRouteApi("/_app/events_/$id");
 
@@ -521,6 +528,11 @@ export function MemberEventDetail() {
         </div>
       )}
       {!meetingEntry && !pastRecord && <RegistrationPanel event={event} now={now} />}
+      {/* After the event: the feedback form for members who were checked in (the database decides). */}
+      {!meetingEntry &&
+        !pastRecord &&
+        event.status === "published" &&
+        eventTimeState(event, now).past && <MyEventFeedback eventId={event.id} />}
       {/* The attendee list (its own page) is for the event's organisers and the people a Branch Manager shared it
           with; other managers see the counts above. */}
       {attendeeAccess && !pastRecord && event.status !== "draft" && (
