@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   eachDayOfInterval,
@@ -68,6 +68,7 @@ export function EventsBrowser({
   member = false,
   defaultSlugs = [],
   storageKey,
+  actions,
 }: {
   search: EventsSearch;
   setSearch: (next: EventsSearchPatch) => void;
@@ -82,6 +83,8 @@ export function EventsBrowser({
   defaultSlugs?: string[] | undefined;
   /** Where the choice is remembered (per device signed out, per user signed in). */
   storageKey: string;
+  /** Signed in: buttons beside the heading (the Calendar's "Create event" for those who can create events). */
+  actions?: ReactNode;
 }) {
   const { t } = useTranslation();
   const view = search.view ?? "list";
@@ -151,9 +154,12 @@ export function EventsBrowser({
       }
     >
       <header className="space-y-1">
-        <Heading id="public-events-title" className="text-2xl font-bold sm:text-3xl">
-          {t(member ? "publicEvents.upcomingTitle" : "publicEvents.title")}
-        </Heading>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Heading id="public-events-title" className="text-2xl font-bold sm:text-3xl">
+            {t(member ? "publicEvents.upcomingTitle" : "publicEvents.title")}
+          </Heading>
+          {actions}
+        </div>
         {!member && (
           <p data-testid="public-events-intro" className="text-sm text-muted-foreground">
             {t("publicEvents.introShort")}
