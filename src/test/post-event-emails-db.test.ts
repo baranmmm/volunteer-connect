@@ -177,8 +177,9 @@ const queued = async (event: string) => {
     [event],
   );
 };
-const enqueue = async () => {
+const enqueue = async (flag = true) => {
   await as(null);
+  await db.query("UPDATE app_flags SET enabled=$1 WHERE key='post_event_emails'", [flag]);
   return one<number>("SELECT public.enqueue_post_event_emails() v");
 };
 /** A public event with a checked-in member, a no-show guest, an unmarked member and two walk-ins (with / without email). */
@@ -211,6 +212,8 @@ describe("post-event emails", () => {
       await moveEvent(p.e, 3);
       expect(await enqueue()).toBe(0);
       await moveEvent(p.e, 9);
+      // Nothing while the flag is off (the app that renders them is not live yet).
+      expect(await enqueue(false)).toBe(0);
       expect(await enqueue()).toBe(3);
       expect(await enqueue()).toBe(0);
       expect(await queued(p.e)).toEqual(
