@@ -467,6 +467,8 @@
   "events": {
     "title": "Calendar & Events",
     "create": "Create event",
+    "createdNotListed": "Saved. This event isn't on the public events list (draft or members only).",
+    "openEvent": "Open event",
     "edit": "Edit event",
     "month": "Month",
     "list": "List",

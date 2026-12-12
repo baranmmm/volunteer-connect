@@ -467,6 +467,8 @@
   "events": {
     "title": "Takvim ve Etkinlikler",
     "create": "Etkinlik oluştur",
+    "createdNotListed": "Kaydedildi. Bu etkinlik herkese açık etkinlik listesinde yer almıyor (taslak ya da yalnızca üyelere).",
+    "openEvent": "Etkinliği aç",
     "edit": "Etkinliği düzenle",
     "month": "Ay",
     "list": "Liste",
