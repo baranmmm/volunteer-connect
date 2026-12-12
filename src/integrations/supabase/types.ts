@@ -8,6 +8,12 @@ export type Database = {
   };
   public: {
     Tables: {
+      app_flags: {
+        Row: { enabled: boolean; key: string; updated_at: string };
+        Insert: { enabled?: boolean; key: string; updated_at?: string };
+        Update: { enabled?: boolean; key?: string; updated_at?: string };
+        Relationships: [];
+      };
       account_deletion_requests: {
         Row: {
           deletion_audit_id: string | null;
@@ -65,6 +71,7 @@ export type Database = {
           deleted_at: string | null;
           deleted_by: string | null;
           deleted_with_region: boolean;
+          donate_url: string | null;
           id: string;
           latitude: number | null;
           located_at: string | null;
@@ -77,6 +84,7 @@ export type Database = {
           deleted_at?: string | null;
           deleted_by?: string | null;
           deleted_with_region?: boolean;
+          donate_url?: string | null;
           id?: string;
           latitude?: number | null;
           located_at?: string | null;
@@ -89,6 +97,7 @@ export type Database = {
           deleted_at?: string | null;
           deleted_by?: string | null;
           deleted_with_region?: boolean;
+          donate_url?: string | null;
           id?: string;
           latitude?: number | null;
           located_at?: string | null;
@@ -1055,7 +1064,9 @@ export type Database = {
           recurrence_key: string | null;
           region_id: string | null;
           registration_enabled: boolean;
+          no_show_email_enabled: boolean;
           reminders_enabled: boolean;
+          thank_you_email_enabled: boolean;
           scope: string;
           series_exception: boolean;
           series_id: string | null;
@@ -1098,7 +1109,9 @@ export type Database = {
           recurrence_key?: string | null;
           region_id?: string | null;
           registration_enabled?: boolean;
+          no_show_email_enabled?: boolean;
           reminders_enabled?: boolean;
+          thank_you_email_enabled?: boolean;
           scope: string;
           series_exception?: boolean;
           series_id?: string | null;
@@ -1141,7 +1154,9 @@ export type Database = {
           recurrence_key?: string | null;
           region_id?: string | null;
           registration_enabled?: boolean;
+          no_show_email_enabled?: boolean;
           reminders_enabled?: boolean;
+          thank_you_email_enabled?: boolean;
           scope?: string;
           series_exception?: boolean;
           series_id?: string | null;
@@ -3243,10 +3258,14 @@ export type Database = {
         };
         Returns: string;
       };
+      email_post_event_context: { Args: { p_registration: string }; Returns: Json };
       enqueue_event_reminders: {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      enqueue_post_event_emails: { Args: Record<PropertyKey, never>; Returns: number };
+      get_branch_settings: { Args: { p_branch: string }; Returns: Json };
+      set_branch_donate_url: { Args: { p_branch: string; p_url: string }; Returns: Json };
       event_ends: {
         Args: { _e: Database["public"]["Tables"]["events"]["Row"] };
         Returns: string;

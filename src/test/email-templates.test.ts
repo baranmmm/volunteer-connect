@@ -745,6 +745,94 @@ describe("email templates", () => {
     expect(() => renderEmail("daily_digest", { ...ctx, payload: {} })).toThrow();
   });
 
+  it("event_thank_you: thanks, the photos link when there are photos, the donate button; no .ics or cancel link", () => {
+    const post = {
+      donateUrl: "https://donate.example.org/camden",
+      photosUrl: `${ORIGIN}/#landing-gallery-title`,
+      nextEvents: [],
+    };
+    const r = renderEmail(
+      "event_thank_you",
+      guestCtx({
+        registration: {
+          id: REG,
+          status: "attended",
+          places: 1,
+          guest: true,
+          waitlist_position: null,
+        },
+        postEvent: post,
+      }),
+    );
+    expect(r.subject).toBe("Thank you for coming: Dinner <script>alert(1)</script> & talk");
+    expect(r.html).not.toContain("<script>alert");
+    expect(r.text).toContain(`See the photos: ${ORIGIN}/#landing-gallery-title`);
+    expect(r.html).toContain('href="https://donate.example.org/camden"');
+    expect(r.text).toContain("Donate: https://donate.example.org/camden");
+    expect(r.text).not.toContain("/e/cancel");
+    expect(r.attachments).toHaveLength(0);
+    const noPhotos = renderEmail(
+      "event_thank_you",
+      guestCtx({ postEvent: { ...post, photosUrl: null } }),
+    );
+    expect(noPhotos.text).not.toContain("See the photos");
+    const tr = renderEmail("event_thank_you", guestCtx({ language: "tr", postEvent: post }));
+    expect(tr.subject).toContain("Katıldığınız için teşekkürler");
+    expect(tr.text).toContain("Bağış yap: https://donate.example.org/camden");
+    expect(tr.html).toContain('lang="tr"');
+  });
+
+  it("event_no_show: sorry we missed you, the next events with their dates, all events and the donate button", () => {
+    const next = {
+      id: "22222222-2222-4222-8222-222222222222",
+      title: "Iftar <dinner>",
+      start_at: "2027-06-10T17:30:00Z",
+      start_date: null,
+      all_day: false,
+    };
+    const allDay = {
+      id: "33333333-3333-4333-8333-333333333333",
+      title: "Open day",
+      start_at: null,
+      start_date: "2027-06-20",
+      all_day: true,
+    };
+    const post = { donateUrl: `${ORIGIN}/e/donate`, photosUrl: null, nextEvents: [next, allDay] };
+    const r = renderEmail(
+      "event_no_show",
+      guestCtx({
+        registration: {
+          id: REG,
+          status: "no_show",
+          places: 1,
+          guest: false,
+          waitlist_position: null,
+        },
+        postEvent: post,
+      }),
+    );
+    expect(r.subject).toBe("Sorry we missed you: Dinner <script>alert(1)</script> & talk");
+    expect(r.text).toContain("Coming up next");
+    expect(r.text).toContain(
+      `Iftar <dinner> (Thursday, 10 June 2027, 18:30): ${ORIGIN}/events/${next.id}`,
+    );
+    expect(r.text).toContain(`Open day (Sunday, 20 June 2027): ${ORIGIN}/events/${allDay.id}`);
+    expect(r.html).toContain("Iftar &lt;dinner&gt;");
+    expect(r.text).toContain(`See all upcoming events: ${ORIGIN}/events`);
+    expect(r.text).toContain(`Donate: ${ORIGIN}/e/donate`);
+    const none = renderEmail("event_no_show", guestCtx({ postEvent: { ...post, nextEvents: [] } }));
+    expect(none.text).not.toContain("Coming up next");
+    const tr = renderEmail("event_no_show", guestCtx({ language: "tr", postEvent: post }));
+    expect(tr.subject).toContain("Sizi aramızda göremedik");
+    expect(tr.text).toContain("Sıradaki etkinlikler");
+    expect(tr.text).toContain("10 Haziran 2027 Perşembe");
+  });
+
+  it("post-event emails refuse a missing post-event context", () => {
+    expect(() => renderEmail("event_thank_you", guestCtx())).toThrow("Email context missing");
+    expect(() => renderEmail("event_no_show", guestCtx())).toThrow("Email context missing");
+  });
+
   it("throws when the context is incomplete", () => {
     expect(() => renderEmail("guest_confirm", guestCtx({ links: {} }))).toThrow();
     expect(() => renderEmail("event_reminder", guestCtx({ event: null }))).toThrow();

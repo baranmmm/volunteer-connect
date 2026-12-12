@@ -2398,6 +2398,14 @@
     "remindersHelp": "Sent 2 days before the event and on its morning, with the time, address, map link and \"Add to calendar\".",
     "remindersOn": "Reminder emails are on",
     "remindersOff": "Reminder emails are off",
+    "thankYou": "Thank-you email",
+    "thankYouHelp": "Sent to everyone who was checked in, once the event has been over for 6 hours, with a link to the photos when there are any and a donate link.",
+    "thankYouOn": "Thank-you emails are on",
+    "thankYouOff": "Thank-you emails are off",
+    "noShow": "\"Sorry we missed you\" email",
+    "noShowHelp": "Sent to people marked as no-show, once the event has been over for 6 hours, with the branch's next events and a donate link.",
+    "noShowOn": "\"Sorry we missed you\" emails are on",
+    "noShowOff": "\"Sorry we missed you\" emails are off",
     "cancelledAt": "Cancelled {{time}}",
     "statusValues": {
       "registered": "Registered",
@@ -3497,5 +3505,12 @@
       "emailForUpdates": "Add an email to keep them informed.",
       "already": "This email is already registered for this event. Check them in instead."
     }
+  },
+  "branchSettings": {
+    "title": "Branch settings",
+    "donateHelp": "The donate link in the thank-you and \"Sorry we missed you\" emails after your branch's events. Leave it empty to use the Dialogue Society donate page in this app.",
+    "donateLabel": "Donate link: {{branch}}",
+    "invalidUrl": "Enter a full link starting with https://",
+    "saved": "Branch settings saved"
   }
 }

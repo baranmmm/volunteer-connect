@@ -285,6 +285,7 @@ const ERROR_KEYS: Record<string, string> = {
   "Event deletion not prepared": "events.deleteCleanupFailed",
   "Event title and organizer are required": "events.required",
   "Invalid event values": "events.invalid",
+  "Invalid donate link": "branchSettings.invalidUrl",
   "Invalid event dates or capacity": "events.invalid",
   "Invalid event scope": "events.invalid",
   "Event end must be after start": "events.dateError",

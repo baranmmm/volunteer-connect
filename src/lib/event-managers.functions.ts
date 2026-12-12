@@ -156,9 +156,13 @@ export const scanCheckIn = createServerFn({ method: "POST" })
     };
   });
 
-/** Organisers: the event's attendee email settings (reminders on or off). */
-export type EventEmailSettings = { reminders_enabled: boolean };
-const emailSettingsSchema = z.object({ reminders_enabled: z.boolean() });
+/** Organisers: the event's attendee email settings (reminders, the thank-you and the no-show email, each on or off). */
+const emailSettingsSchema = z.object({
+  reminders_enabled: z.boolean(),
+  thank_you_email_enabled: z.boolean(),
+  no_show_email_enabled: z.boolean(),
+});
+export type EventEmailSettings = z.infer<typeof emailSettingsSchema>;
 
 export const getEventEmailSettings = createServerFn({ method: "POST" })
   .middleware([requireMember])
