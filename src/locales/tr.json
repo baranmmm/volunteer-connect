@@ -2402,10 +2402,10 @@
     "thankYouHelp": "Girişi yapılan herkese, etkinlik bittikten en az 6 saat sonra gönderilir; varsa fotoğrafların bağlantısını ve bağış bağlantısını içerir.",
     "thankYouOn": "Teşekkür e-postaları açık",
     "thankYouOff": "Teşekkür e-postaları kapalı",
-    "noShow": "\"Sizi aramızda göremedik\" e-postası",
-    "noShowHelp": "Gelmedi olarak işaretlenenlere, etkinlik bittikten en az 6 saat sonra gönderilir; şubenin sonraki etkinliklerini ve bağış bağlantısını içerir.",
-    "noShowOn": "\"Sizi aramızda göremedik\" e-postaları açık",
-    "noShowOff": "\"Sizi aramızda göremedik\" e-postaları kapalı",
+    "noShowEmail": "\"Sizi aramızda göremedik\" e-postası",
+    "noShowEmailHelp": "Gelmedi olarak işaretlenenlere, etkinlik bittikten en az 6 saat sonra gönderilir; şubenin sonraki etkinliklerini ve bağış bağlantısını içerir.",
+    "noShowEmailOn": "\"Sizi aramızda göremedik\" e-postaları açık",
+    "noShowEmailOff": "\"Sizi aramızda göremedik\" e-postaları kapalı",
     "cancelledAt": "İptal: {{time}}",
     "statusValues": {
       "registered": "Kayıtlı",
@@ -3512,5 +3512,58 @@
     "donateLabel": "Bağış bağlantısı: {{branch}}",
     "invalidUrl": "https:// ile başlayan tam bir bağlantı girin",
     "saved": "Şube ayarları kaydedildi"
+  },
+  "feedback": {
+    "title": "Etkinlik geri bildirimi",
+    "intro": "Katıldığınız için teşekkürler. Düşüncelerinizi düzenleyicilerle paylaşın: etkinliklerimizi geliştirmemize yardımcı olur.",
+    "rating": "Etkinliği nasıl değerlendirirsiniz?",
+    "ratingOption_one": "{{count}} yıldız",
+    "ratingOption_other": "{{count}} yıldız",
+    "ratingRequired": "Lütfen 1 ile 5 arasında bir puan seçin.",
+    "enjoyed": "En çok neyi beğendiniz?",
+    "improve": "Neyi daha iyi yapabiliriz?",
+    "shareName": "Adımı düzenleyicilerle paylaş",
+    "shareNameHint": "Bu kapalı kalırsa düzenleyiciler geri bildiriminizi adınız olmadan görür.",
+    "closes": "Geri bildiriminizi {{date}} tarihine kadar gönderebilir veya değiştirebilirsiniz.",
+    "fix": "Lütfen işaretli yanıtları kontrol edin.",
+    "send": "Geri bildirim gönder",
+    "update": "Geri bildirimimi güncelle",
+    "saved": "Geri bildiriminiz için teşekkürler",
+    "thanks": "Geri bildiriminiz için teşekkürler. Form kapanana kadar değiştirebilirsiniz.",
+    "give": "Geri bildirim ver",
+    "change": "Geri bildirimimi değiştir",
+    "cardTitle": "Etkinlik nasıldı?",
+    "cardThanks": "Geri bildiriminiz için teşekkürler",
+    "cardText": "Düşüncelerinizi düzenleyicilerle paylaşın. Form {{date}} tarihine kadar açık.",
+    "cardTextUndated": "Düşüncelerinizi düzenleyicilerle paylaşın.",
+    "state": {
+      "invalid": "Bu geri bildirim bağlantısı geçerli değil. Lütfen en son e-postanızdaki bağlantıyı kullanın.",
+      "not_eligible": "Bu geri bildirim formu yalnızca etkinlikte girişi yapılan kişiler içindir.",
+      "not_yet": "Geri bildirim formu etkinlik bitince açılır.",
+      "closed": "Bu etkinlik için geri bildirim kapandı."
+    }
+  },
+  "feedbackQuestions": {
+    "title": "Geri bildirim soruları",
+    "intro": "Kendi sorularınızı ekleyin. Her etkinlikte sorulan üç sorudan sonra sorulur.",
+    "fixedTitle": "Her etkinlikte sorulanlar:",
+    "save": "Soruları kaydet",
+    "saved": "Geri bildirim soruları kaydedildi"
+  },
+  "feedbackResults": {
+    "title": "Geri bildirim",
+    "intro": "Girişi yapılan kişiler etkinlikten sonra 14 gün boyunca geri bildirim verebilir. Ad yalnızca kişi paylaşmayı seçtiyse görünür.",
+    "none": "Henüz geri bildirim yok.",
+    "count_one": "{{count}} yanıt",
+    "count_other": "{{count}} yanıt",
+    "average": "Ortalama {{average}}",
+    "breakdown": "Puanlar",
+    "responses": "Yanıtlar",
+    "notShared": "Ad paylaşılmadı",
+    "export": "CSV olarak indir",
+    "csv": {
+      "date": "Tarih",
+      "name": "Ad"
+    }
   }
 }

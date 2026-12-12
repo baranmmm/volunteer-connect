@@ -75,6 +75,8 @@ export type EmailPostEvent = {
   donateUrl: string;
   /** Where the event's photos are (the landing gallery), when it has gallery photos. */
   photosUrl: string | null;
+  /** The feedback form's signed link (/e/feedback?t=; thank-you email only). */
+  feedbackUrl?: string | null;
   nextEvents: EmailNextEvent[];
 };
 
@@ -981,6 +983,9 @@ const POST_EVENT_TEXT = {
         "Thank you for joining us at this event. We hope you enjoyed it, and we would love to see you again.",
       photos: "Photos from our events are on our website.",
       photosLink: "See the photos",
+      feedback:
+        "We would love to hear what you thought. The feedback form takes a couple of minutes and is open for 14 days.",
+      feedbackButton: "Give feedback",
     },
     noShow: {
       subject: (t: string) => `Sorry we missed you: ${t}`,
@@ -1002,6 +1007,9 @@ const POST_EVENT_TEXT = {
         "Bu etkinlikte bize katıldığınız için teşekkür ederiz. Keyif aldığınızı umuyor, sizi yeniden aramızda görmeyi çok isteriz.",
       photos: "Etkinliklerimizin fotoğrafları web sitemizde.",
       photosLink: "Fotoğrafları görün",
+      feedback:
+        "Düşüncelerinizi duymayı çok isteriz. Geri bildirim formu birkaç dakikanızı alır ve 14 gün açık kalır.",
+      feedbackButton: "Geri bildirim ver",
     },
     noShow: {
       subject: (t: string) => `Sizi aramızda göremedik: ${t}`,
@@ -1050,6 +1058,11 @@ function eventThankYou(ctx: RenderContext): RenderedEmail {
     { kind: "p", text: P.thankYou.intro },
     { kind: "event", event, lang },
   ];
+  if (post.feedbackUrl)
+    blocks.push(
+      { kind: "p", text: P.thankYou.feedback },
+      { kind: "button", label: P.thankYou.feedbackButton, url: post.feedbackUrl },
+    );
   if (post.photosUrl)
     blocks.push(
       { kind: "p", text: P.thankYou.photos },

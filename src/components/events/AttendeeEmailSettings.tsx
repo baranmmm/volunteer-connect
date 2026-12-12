@@ -17,7 +17,7 @@ type Setting = keyof EventEmailSettings;
 const SWITCHES: { key: Setting; id: string; text: string }[] = [
   { key: "reminders_enabled", id: "attendees-reminders-switch", text: "reminders" },
   { key: "thank_you_email_enabled", id: "attendees-thank-you-switch", text: "thankYou" },
-  { key: "no_show_email_enabled", id: "attendees-no-show-switch", text: "noShow" },
+  { key: "no_show_email_enabled", id: "attendees-no-show-switch", text: "noShowEmail" },
 ];
 
 /**

@@ -782,6 +782,29 @@ describe("email templates", () => {
     expect(tr.html).toContain('lang="tr"');
   });
 
+  it("event_thank_you: the feedback button (EN/TR) when there is a feedback link; event_no_show never has it", () => {
+    const post = {
+      donateUrl: `${ORIGIN}/e/donate`,
+      photosUrl: null,
+      feedbackUrl: `${ORIGIN}/e/feedback?t=feedback-token`,
+      nextEvents: [],
+    };
+    const r = renderEmail("event_thank_you", guestCtx({ postEvent: post }));
+    expect(r.text).toContain(`Give feedback: ${ORIGIN}/e/feedback?t=feedback-token`);
+    expect(r.html).toContain(`href="${ORIGIN}/e/feedback?t=feedback-token"`);
+    expect(r.text).toContain("open for 14 days");
+    const tr = renderEmail("event_thank_you", guestCtx({ language: "tr", postEvent: post }));
+    expect(tr.text).toContain(`Geri bildirim ver: ${ORIGIN}/e/feedback?t=feedback-token`);
+    const none = renderEmail(
+      "event_thank_you",
+      guestCtx({ postEvent: { ...post, feedbackUrl: null } }),
+    );
+    expect(none.text).not.toContain("/e/feedback");
+    expect(renderEmail("event_no_show", guestCtx({ postEvent: post })).text).not.toContain(
+      "/e/feedback",
+    );
+  });
+
   it("event_no_show: sorry we missed you, the next events with their dates, all events and the donate button", () => {
     const next = {
       id: "22222222-2222-4222-8222-222222222222",

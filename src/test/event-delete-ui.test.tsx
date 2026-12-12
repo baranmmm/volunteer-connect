@@ -59,6 +59,7 @@ vi.mock("@/components/events/EventForm", () => ({ EventForm: () => null }));
 vi.mock("@/components/events/PastEventDialog", () => ({ PastEventDialog: () => null }));
 vi.mock("@/components/events/AnnounceDialog", () => ({ AnnounceButton: () => null }));
 vi.mock("@/components/events/EventVideos", () => ({ EventVideos: () => null }));
+vi.mock("@/components/feedback/MyEventFeedback", () => ({ MyEventFeedback: () => null }));
 vi.mock("@/components/public/PublicEventDetail", () => ({ PublicEventDetail: () => null }));
 vi.mock("@/components/tasks/EventLinkedTasks", () => ({
   EventLinkedTasks: (props: unknown) => {

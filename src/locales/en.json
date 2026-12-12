@@ -2402,10 +2402,10 @@
     "thankYouHelp": "Sent to everyone who was checked in, once the event has been over for 6 hours, with a link to the photos when there are any and a donate link.",
     "thankYouOn": "Thank-you emails are on",
     "thankYouOff": "Thank-you emails are off",
-    "noShow": "\"Sorry we missed you\" email",
-    "noShowHelp": "Sent to people marked as no-show, once the event has been over for 6 hours, with the branch's next events and a donate link.",
-    "noShowOn": "\"Sorry we missed you\" emails are on",
-    "noShowOff": "\"Sorry we missed you\" emails are off",
+    "noShowEmail": "\"Sorry we missed you\" email",
+    "noShowEmailHelp": "Sent to people marked as no-show, once the event has been over for 6 hours, with the branch's next events and a donate link.",
+    "noShowEmailOn": "\"Sorry we missed you\" emails are on",
+    "noShowEmailOff": "\"Sorry we missed you\" emails are off",
     "cancelledAt": "Cancelled {{time}}",
     "statusValues": {
       "registered": "Registered",
@@ -3512,5 +3512,58 @@
     "donateLabel": "Donate link: {{branch}}",
     "invalidUrl": "Enter a full link starting with https://",
     "saved": "Branch settings saved"
+  },
+  "feedback": {
+    "title": "Event feedback",
+    "intro": "Thank you for coming. Tell the organisers what you thought: it helps us make our events better.",
+    "rating": "How would you rate the event?",
+    "ratingOption_one": "{{count}} star",
+    "ratingOption_other": "{{count}} stars",
+    "ratingRequired": "Please choose a rating from 1 to 5.",
+    "enjoyed": "What did you enjoy most?",
+    "improve": "What could we do better?",
+    "shareName": "Share my name with the organisers",
+    "shareNameHint": "Leave this off and the organisers see your feedback without your name.",
+    "closes": "You can send or change your feedback until {{date}}.",
+    "fix": "Please check the highlighted answers.",
+    "send": "Send feedback",
+    "update": "Update my feedback",
+    "saved": "Thank you for your feedback",
+    "thanks": "Thank you for your feedback. You can change it until the form closes.",
+    "give": "Give feedback",
+    "change": "Change my feedback",
+    "cardTitle": "How was the event?",
+    "cardThanks": "Thank you for your feedback",
+    "cardText": "Tell the organisers what you thought. The form is open until {{date}}.",
+    "cardTextUndated": "Tell the organisers what you thought.",
+    "state": {
+      "invalid": "This feedback link is not valid. Please use the link in your most recent email.",
+      "not_eligible": "This feedback form is only for people who were checked in at the event.",
+      "not_yet": "The feedback form opens when the event ends.",
+      "closed": "Feedback for this event is closed."
+    }
+  },
+  "feedbackQuestions": {
+    "title": "Feedback questions",
+    "intro": "Add your own questions. They are asked after the three questions every event has.",
+    "fixedTitle": "Every event asks:",
+    "save": "Save questions",
+    "saved": "Feedback questions saved"
+  },
+  "feedbackResults": {
+    "title": "Feedback",
+    "intro": "People who were checked in can give feedback for 14 days after the event. You see a name only when the person chose to share it.",
+    "none": "No feedback yet.",
+    "count_one": "{{count}} response",
+    "count_other": "{{count}} responses",
+    "average": "{{average}} average",
+    "breakdown": "Ratings",
+    "responses": "Responses",
+    "notShared": "Name not shared",
+    "export": "Export CSV",
+    "csv": {
+      "date": "Date",
+      "name": "Name"
+    }
   }
 }

@@ -55,6 +55,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { AttendeeEmailSettings } from "./AttendeeEmailSettings";
+import { EventFeedbackSection } from "@/components/feedback/EventFeedbackSection";
 import { AttendeePanel } from "./AttendeePanel";
 import { AttendeeSharing } from "./AttendeeSharing";
 import { CheckInScanner } from "./CheckInScanner";
@@ -262,8 +263,9 @@ export function AttendeesPage({ eventId }: { eventId: string }) {
       )}
 
       {organiser && (
-        <div className="max-w-4xl">
+        <div className="max-w-4xl space-y-6">
           <AttendeeEmailSettings eventId={eventId} />
+          <EventFeedbackSection eventId={eventId} />
         </div>
       )}
 

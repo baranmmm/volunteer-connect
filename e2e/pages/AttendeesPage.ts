@@ -89,6 +89,19 @@ export class AttendeesPage {
   readonly remindersSwitch = () => this.page.getByTestId("attendees-reminders-switch");
   readonly thankYouSwitch = () => this.page.getByTestId("attendees-thank-you-switch");
   readonly noShowSwitch = () => this.page.getByTestId("attendees-no-show-switch");
+  // Feedback (organisers): results and the organisers' own questions.
+  readonly feedback = () => this.page.getByTestId("attendees-feedback");
+  readonly feedbackEmpty = () => this.page.getByTestId("feedback-results-empty");
+  readonly feedbackCount = () => this.page.getByTestId("feedback-results-count");
+  readonly feedbackAverage = () => this.page.getByTestId("feedback-results-average");
+  readonly feedbackRating = (n: number) => this.page.locator(`[data-testid="feedback-results-rating"][data-rating="${n}"]`);
+  readonly feedbackResponsesToggle = () => this.page.getByTestId("feedback-results-toggle");
+  readonly feedbackResponses = () => this.page.getByTestId("feedback-response");
+  readonly feedbackExportCsv = () => this.page.getByTestId("feedback-export-csv");
+  readonly feedbackQuestionsToggle = () => this.page.getByTestId("feedback-questions-toggle");
+  readonly feedbackFixedQuestions = () => this.page.getByTestId("feedback-fixed-questions");
+  readonly feedbackQuestions = () => this.page.getByTestId("feedback-questions");
+  readonly feedbackQuestionsSave = () => this.page.getByTestId("feedback-questions-save");
   // Sharing (a branch event's Branch Managers)
   readonly sharing = () => this.page.getByTestId("attendees-sharing");
   readonly shareSearch = () => this.page.getByTestId("attendees-share-search");
