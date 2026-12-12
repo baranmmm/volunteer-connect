@@ -17,6 +17,11 @@ let n = 0;
 const title = (label: string) => `${TASK_TITLE_PREFIX}${runId} grpby-${Date.now().toString(36)}-${++n} ${label}`;
 const londonDay = (days = 0) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(Date.now() + days * 86400000));
+/** Days from today (London) to next week's Wednesday: always in "Next week", whatever today's weekday (3 to 9 days). */
+const toNextWeek = () => {
+  const weekday = (new Date(`${londonDay()}T12:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
+  return 7 - weekday + 2;
+};
 const section = (page: Page, key: string) => page.locator(`[data-testid="tasks-section"][data-section-key="${key}"]`);
 /** Opens a section when it is collapsed. */
 async function openSection(sec: ReturnType<typeof section>) {
@@ -71,7 +76,7 @@ async function setup(
   const longTitle = "a long title that must stay readable on one line: book the caterer and confirm the dietary requirements";
   const tasks = {
     mine: await t(longTitle, { decision_id: caterer, assignee_ids: [volunteer.id], due_date: londonDay(-1) }),
-    planOther: await t("plan other", { decision_id: caterer, assignee_ids: [manager.id], due_date: londonDay(9) }),
+    planOther: await t("plan other", { decision_id: caterer, assignee_ids: [manager.id], due_date: londonDay(toNextWeek()) }),
     hallDone1: await t("hall done 1", { decision_id: quotes, assignee_ids: [manager.id], status: "done", due_date: londonDay(-10) }),
     hallDone2: await t("hall done 2", { decision_id: quotes, assignee_ids: [manager.id], status: "done" }),
     direct: await t("meeting direct", { assignee_ids: [manager.id, colleague.id] }),
