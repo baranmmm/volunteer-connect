@@ -175,7 +175,7 @@ async function subscriberLanguage(admin: Admin, subscriberId: string): Promise<L
  * The thank-you and "Sorry we missed you" emails' links at send time: the branch's donate link (else the app's public
  * donate page), the landing gallery when the event has gallery photos, and up to three next public events.
  */
-async function postEventContext(
+export async function postEventContext(
   admin: Admin,
   registrationId: string,
   origin: string,
