@@ -147,9 +147,9 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
         <section className="space-y-3 rounded-2xl border bg-card p-5">
           <p className="text-sm text-muted-foreground">{t("guest.memberIntro")}</p>
           <div className="flex flex-wrap gap-2">
-            <Button asChild className="h-11">
-              <Link data-testid="public-event-register" to="/sign-in" search={{ redirect: back }}>
-                {t("publicEvents.register")}
+            <Button asChild variant="outline" className="h-11">
+              <Link data-testid="public-event-sign-in" to="/sign-in" search={{ redirect: back }}>
+                {t("publicEvents.signIn")}
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-11">
