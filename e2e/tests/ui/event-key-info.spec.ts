@@ -102,7 +102,8 @@ test.describe("Event key info and venue map", () => {
     await expect(page.getByTestId("event-detail-location-tba")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await expect(page.getByTestId("event-location-map")).toHaveCount(0);
 
-    const turkish = await pageAs("volunteerMedway", { language: "tr" });
+    // A member whose saved language is Turkish (the profile language wins over the device).
+    const turkish = await pageAs(await freshUser({ language: "tr" }), { language: "tr" });
     await turkish.goto(`/events/${event.id}`);
     await expect(turkish.getByTestId("event-key-date")).toHaveText(fullDate(day, "tr-TR"), { timeout: APP_LOAD_TIMEOUT });
     await expect(turkish.getByTestId("event-key-time")).toContainText("17:30 – 20:30");
