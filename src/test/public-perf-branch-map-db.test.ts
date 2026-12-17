@@ -279,4 +279,53 @@ describe("event locations for the public map", () => {
       );
     }),
   );
+
+  it(
+    "managers drag the pin of an in-person event: UK points only, it survives an unchanged postcode, online events refuse it",
+    tx(async () => {
+      await as(null);
+      const ev = await val<string>(
+        `INSERT INTO events (title, organizer, category, scope, branch_id, region_id, status, start_at, end_at, location, audience, created_by)
+         VALUES ('Pin event', 'DS', 'dialogue', 'branch', $1, $2, 'draft', now() + interval '5 days', now() + interval '5 days 2 hours', 'Hall, 1 High St', 'public', $3) RETURNING id`,
+        [ids.b1, ids.r1, ids.bm1],
+      );
+      const point = () =>
+        val<Record<string, unknown> | null>(
+          "SELECT public.event_map_point(e) FROM events e WHERE id = $1",
+          [ev],
+        );
+      await as("vol1");
+      await fails("SELECT public.set_event_pin($1, 51.4, 0.5)", [ev], "Not allowed");
+      await as("bm1");
+      await fails("SELECT public.set_event_pin($1, 48.8, 2.3)", [ev], "The pin must be in the UK");
+      await fails("SELECT public.set_event_pin($1, 51.4, NULL)", [ev], "The pin must be in the UK");
+      // No postcode needed; the pin is the venue point.
+      await db.query("SELECT public.set_event_pin($1, 51.41, 0.51)", [ev]);
+      await as(null);
+      expect(await point()).toEqual({ latitude: 51.41, longitude: 0.51, precision: "venue" });
+      // Saving the same (empty) postcode again keeps the pin; a new postcode drops it until it is geocoded.
+      await as("bm1");
+      await db.query("SELECT public.set_event_postcode($1, '')", [ev]);
+      expect(await val("SELECT latitude FROM events WHERE id = $1", [ev])).toBe(51.41);
+      await db.query("SELECT public.set_event_postcode($1, 'ME4 4TB')", [ev]);
+      expect(await val("SELECT latitude FROM events WHERE id = $1", [ev])).toBeNull();
+      await db.query("SELECT public.set_event_pin($1, 51.39, 0.53)", [ev]);
+      await db.query("SELECT public.set_event_postcode($1, 'me4 4tb')", [ev]);
+      expect(await val("SELECT latitude FROM events WHERE id = $1", [ev])).toBe(51.39);
+      // Both null removes the point.
+      await db.query("SELECT public.set_event_pin($1, NULL, NULL)", [ev]);
+      expect(await val("SELECT located_at FROM events WHERE id = $1", [ev])).toBeNull();
+      await as(null);
+      await db.query(
+        "UPDATE events SET location_type = 'online', online_url = 'https://meet.example.org/x' WHERE id = $1",
+        [ev],
+      );
+      await as("bm1");
+      await fails(
+        "SELECT public.set_event_pin($1, 51.4, 0.5)",
+        [ev],
+        "Only in-person events have a map pin",
+      );
+    }),
+  );
 });
