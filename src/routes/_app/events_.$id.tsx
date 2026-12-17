@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_app/events_/$id")({
   // data, no online link). Its image links are signed for 5 minutes, so the HTML is never stored by caches.
   loader: async ({ params }) => {
     const [data, origin] = await Promise.all([
-      getPublicEvent({ data: { id: params.id } }).catch(() => null),
+      getPublicEvent({ data: { id: params.id, photos: true } }).catch(() => null),
       siteOrigin(),
     ]);
     return { data, origin };

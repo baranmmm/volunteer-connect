@@ -16,15 +16,21 @@ export const getPublicEvents = createServerFn({ method: "POST" })
   });
 
 export const getPublicEvent = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ id: z.string().uuid() }))
+  .inputValidator(z.object({ id: z.string().uuid(), photos: z.boolean().optional() }))
   .handler(async ({ data }) => {
-    const { fetchPublicEvent, signedPublicImage } = await import("@/lib/public-events.server");
+    const { fetchPublicEvent, signedPublicImage, signedPublicPhotos } =
+      await import("@/lib/public-events.server");
     const event = await fetchPublicEvent(data.id);
     if (!event) return null;
+    const [image, photos] = await Promise.all([
+      event.has_image ? signedPublicImage(event.id) : null,
+      data.photos ? signedPublicPhotos(event.id) : [],
+    ]);
     // signedAt: the image links expire 5 minutes later (the page refreshes them before that).
     return {
       event,
-      image: event.has_image ? await signedPublicImage(event.id) : null,
+      image,
+      photos,
       signedAt: Date.now(),
     };
   });

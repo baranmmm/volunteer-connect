@@ -8,15 +8,21 @@ import { eventWhen } from "@/lib/event-rules";
 import { isShareable } from "@/lib/event-share";
 import { ShareEventMenu } from "@/components/events/ShareEvent";
 import { dateLocale } from "@/lib/i18n";
-import type { PublicEvent } from "@/lib/public-events";
+import type { PublicEvent, PublicEventPhoto } from "@/lib/public-events";
 import type { SignedImage } from "@/lib/image-variants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GuestRegistrationForm } from "./GuestRegistrationForm";
+import { PublicEventPhotos } from "./PublicEventPhotos";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { PublicRegistrationState, publicWhere } from "./PublicEventBits";
 
-type PublicEventData = { event: PublicEvent; image: SignedImage | null; signedAt: number } | null;
+type PublicEventData = {
+  event: PublicEvent;
+  image: SignedImage | null;
+  photos: PublicEventPhoto[];
+  signedAt: number;
+} | null;
 
 /** Signed image links last 5 minutes: the page data counts as fresh for 4 and is re-read before the links expire. */
 const SIGNED_FRESH_MS = 4 * 60_000;
@@ -29,7 +35,7 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
   const { t, i18n } = useTranslation();
   const query = useQuery({
     queryKey: ["public-event", id],
-    queryFn: (): Promise<PublicEventData> => getPublicEvent({ data: { id } }),
+    queryFn: (): Promise<PublicEventData> => getPublicEvent({ data: { id, photos: true } }),
     initialData: initial,
     initialDataUpdatedAt: initial?.signedAt ?? 0,
     staleTime: SIGNED_FRESH_MS,
@@ -50,7 +56,7 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
       </div>
     );
   }
-  const { event, image } = data;
+  const { event, image, photos } = data;
   const cancelled = event.status === "cancelled";
   const back = `/events/${id}`;
   return (
@@ -142,6 +148,7 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
       </dl>
       {isShareable({ ...event, audience: "public" }) && <ShareEventMenu event={event} />}
       {event.description && <p className="whitespace-pre-line">{event.description}</p>}
+      <PublicEventPhotos title={event.title} photos={photos} />
       {!cancelled && event.registration !== "closed" && <GuestRegistrationForm event={event} />}
       {!cancelled && event.registration !== "closed" && (
         <section className="space-y-3 rounded-2xl border bg-card p-5">

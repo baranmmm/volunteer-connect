@@ -1,13 +1,16 @@
 // Server-only access for the public (signed-out) pages and the ICS feed. Reads go through the anon-executable
-// get_public_* functions with the publishable key; only the first image's storage path (and its resized copies) is
-// signed with the service role, after get_public_event_image has confirmed the event is public.
+// get_public_* functions with the publishable key; only the first image (get_public_event_image) and the photos opened to
+// the public (get_public_event_photos) are signed with the service role, after those functions confirmed the event is
+// public.
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
   branchIdsFromSlugs,
+  publicEventPhotosSchema,
   publicEventSchema,
   publicEventsSchema,
   type PublicEvent,
+  type PublicEventPhoto,
 } from "@/lib/public-events";
 import type { PreviewFile, SignedImage } from "@/lib/image-variants";
 
@@ -125,4 +128,19 @@ export async function signedPublicImage(id: string): Promise<SignedImage | null>
   if (!path) return null;
   const { signEventImages } = await import("@/lib/image-variants.server");
   return (await signEventImages([path])).get(path) ?? null;
+}
+
+/**
+ * The other photos on the public event page (the cover is already on top), in order: 5-minute signed links to the 640
+ * and 1280 px copies only. The page still works without them, so a failed read gives none.
+ */
+export async function signedPublicPhotos(id: string): Promise<PublicEventPhoto[]> {
+  const { data, error } = await anonClient().rpc("get_public_event_photos", { p_id: id });
+  if (error) {
+    console.error(`Public event photos: ${error.message}`);
+    return [];
+  }
+  const rows = publicEventPhotosSchema.parse(data).filter((p) => !p.cover);
+  const { signCopies } = await import("@/lib/image-variants.server");
+  return signCopies(rows);
 }

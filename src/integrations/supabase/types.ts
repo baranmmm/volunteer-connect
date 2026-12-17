@@ -3632,6 +3632,7 @@ export type Database = {
       get_privacy_status: { Args: never; Returns: Json };
       get_public_event: { Args: { p_id: string }; Returns: Json };
       get_public_event_image: { Args: { p_id: string }; Returns: string };
+      get_public_event_photos: { Args: { p_id: string }; Returns: Json };
       get_public_events: {
         Args: {
           p_branch_ids?: string[];

@@ -43,7 +43,7 @@ export const AREAS = {
   meetings: ["api/meetings", "ui/meetings", "ui/followers", "ui/notifications"],
   push: ["ui/push-notifications", "ui/notifications"],
   messages: ["ui/messages", "ui/contact", "ui/notifications"],
-  public: ["ui/landing", "ui/guest-registration", "ui/event-reminders", "ui/email-language", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/qr-check-in", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list", "ui/event-feedback"],
+  public: ["ui/landing", "ui/guest-registration", "ui/event-reminders", "ui/email-language", "ui/subscribers", "ui/past-events", "ui/attendees", "ui/qr-check-in", "ui/event-tba-updates", "ui/public-events", "ui/mailing-list", "ui/event-feedback", "ui/public-event-photos"],
   mailing: ["ui/mailing-list", "ui/email-language", "ui/subscribers", "ui/guest-registration", "ui/privacy"],
 };
 
@@ -53,6 +53,7 @@ const SRC_RULES = [
   [/^src\/integrations\/supabase\/client|^src\/lib\/supabase/, "full"],
   [/components\/landing\/|lib\/landing|image-variants|ResponsiveImage|lib\/email\/|public-guest|components\/public\/(Guest|Subscribe|form-protection|GuestLink|SubscriberLink)|past-events|PastEvent|event-videos|EventVideos|youtube|attendee|Attendee|check-in|CheckIn|ticket-qr|announce|Announce|event-emails|video-posters|routes\/index\.tsx|routes\/(e|updates)\.|routes\/privacy_\.attendees|routes\/api\/public\/unsubscribe|attendee-privacy|event-feedback|components\/feedback\//i, ["public"]],
   [/jpeg-preview|public-meta|api\/public\/event-image/, ["events", "roles"]],
+  [/PublicEventPhotos|PhotoLightbox|lib\/public-events|PublicEventDetail/, ["public", "roles"]],
   [/event-share|ShareEvent|EventLive|live-event|event-cache|events-home|ManageEvents|MemberEventsBrowse|EventsBrowser|browse-events|event-duplicate|DuplicateEvent|EventCardActions|EventPageActions/, ["events", "roles"]],
   [/mailing|Mailing/, ["mailing"]],
   [/components\/messages\/|routes\/_app\/(messages|contact)|lib\/(messages|contact-messages)|MessageReports|ContactMessages/i, ["messages"]],
