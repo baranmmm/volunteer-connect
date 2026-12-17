@@ -48,7 +48,7 @@ Signed-out visitors can open `/events`, `/events/:id` and `/api/ics`. They see o
 - the first image, through a 5-minute signed link;
 - the registration state as a word: places available, full or closed.
 
-They see no online links, attendees, emails, creators, or files other than the first image. `anon` has no table access; it gets data only from `get_public_events`, `get_public_event` and `get_public_event_image`.
+They see no online links, attendees, emails, creators, or files other than the first image and the photos the organiser ticked "Show in public gallery" (640/1280 px copies only, never Media-only photos). `anon` has no table access; it gets data only from `get_public_events`, `get_public_event`, `get_public_event_image` and `get_public_event_photos`.
 
 ## Trustees
 
