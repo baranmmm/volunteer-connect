@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { JoinPage, JOIN_DESCRIPTION, JOIN_TITLE } from "@/components/auth/JoinPage";
 import { safeRedirect } from "@/lib/auth-redirect";
-import { pageMeta, siteOrigin } from "@/lib/public-meta";
+import { DEFAULT_PREVIEW_ALT, defaultPreview, pageMeta, siteOrigin } from "@/lib/public-meta";
 
 /**
  * Server-rendered sign-up page: the same page as the home page (/), kept for links with ?redirect= (back to a public
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/join")({
       title: JOIN_TITLE,
       description: JOIN_DESCRIPTION,
       url: `${loaderData?.origin ?? ""}/`,
-      image: `${loaderData?.origin ?? ""}/auth/join-1600.webp`,
-      imageAlt: "Dialogue Society volunteers at an event",
+      image: defaultPreview(loaderData?.origin ?? "", "join"),
+      imageAlt: DEFAULT_PREVIEW_ALT.join,
     }),
   component: JoinRoute,
 });

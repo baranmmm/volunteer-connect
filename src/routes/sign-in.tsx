@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AuthPage } from "@/components/auth/AuthPage";
 import { safeRedirect } from "@/lib/auth-redirect";
-import { pageMeta, siteOrigin } from "@/lib/public-meta";
+import { DEFAULT_PREVIEW_ALT, defaultPreview, pageMeta, siteOrigin } from "@/lib/public-meta";
 
 const TITLE = "Sign in · Dialogue Society Platform";
 const DESCRIPTION = "Sign in to the Dialogue Society Platform.";
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/sign-in")({
       title: TITLE,
       description: DESCRIPTION,
       url: `${loaderData?.origin ?? ""}/sign-in`,
-      image: `${loaderData?.origin ?? ""}/auth/signin-1600.webp`,
-      imageAlt: "Dialogue Society volunteers at an event",
+      image: defaultPreview(loaderData?.origin ?? "", "signin"),
+      imageAlt: DEFAULT_PREVIEW_ALT.signin,
     }),
   component: SignInPage,
 });

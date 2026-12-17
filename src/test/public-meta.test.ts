@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   eventDescription,
+  defaultPreview,
   eventJsonLd,
+  eventPreview,
   isoLondon,
   jsonLdScript,
   pageMeta,
@@ -37,6 +39,27 @@ const opts = {
 };
 
 describe("public page metadata", () => {
+  it("previews an event with its cover and size, or the default 1200 × 630 JPEG without one", () => {
+    const origin = "https://hub.test";
+    const cover = { width: 2560, height: 1440, srcSet: "a 640w" };
+    expect(eventPreview(origin, event, cover)).toEqual({
+      image: { url: `${origin}/api/public/event-image/${event.id}`, width: 1280, height: 720 },
+      alt: event.title,
+    });
+    // Without the resized copies the original is served.
+    expect(eventPreview(origin, event, { ...cover, srcSet: null }).image.width).toBe(2560);
+    const fallback = eventPreview(origin, { ...event, has_image: false }, null).image;
+    expect(fallback).toEqual(defaultPreview(origin));
+    const { meta } = pageMeta({ title: "T", description: "D", url: origin, image: fallback });
+    const value = (key: string) =>
+      meta.find((m) => m["property"] === key || m["name"] === key)?.["content"];
+    expect(value("og:image")).toBe(`${origin}/auth/join-preview.jpg`);
+    expect(value("twitter:image")).toBe(`${origin}/auth/join-preview.jpg`);
+    expect(value("og:image:type")).toBe("image/jpeg");
+    expect(value("og:image:width")).toBe("1200");
+    expect(value("og:image:height")).toBe("630");
+    expect(value("twitter:card")).toBe("summary_large_image");
+  });
   it("writes London times with their offset (summer and winter) and all-day dates as dates", () => {
     expect(isoLondon("2026-07-01T17:30:00Z", false)).toBe("2026-07-01T18:30:00+01:00");
     expect(isoLondon("2026-12-01T17:30:00Z", false)).toBe("2026-12-01T17:30:00+00:00");

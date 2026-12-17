@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { HubEvent } from "@/lib/event-rules";
 import {
+  branchMatcher,
+  managedGroups,
   memberBrowseLists,
   toBrowseEvent,
   type BrowseEvent,
@@ -174,5 +176,26 @@ describe("memberBrowseLists", () => {
       branch: "medway",
     });
     expect(ids(r.upcoming)).toEqual([medway.id, south.id, national.id, membersOnly.id]);
+  });
+});
+
+describe("Manage events on /events", () => {
+  it("groups drafts (undated ones too), cancelled and past events; meetings and live events stay out", () => {
+    const undated = row({ status: "draft", start_at: null, end_at: null });
+    const draft = row({ status: "draft" });
+    const cancelled = row({ status: "cancelled" });
+    const older = row({ start_at: "2026-10-01T18:00:00Z", end_at: "2026-10-01T20:00:00Z" });
+    const newer = row({ start_at: "2026-11-01T18:00:00Z", end_at: "2026-11-01T20:00:00Z" });
+    const meeting = row({ category: "meeting", start_at: older.start_at, end_at: older.end_at });
+    const groups = managedGroups([undated, older, draft, cancelled, newer, meeting, row()], NOW);
+    expect(groups.drafts.map((e) => e.id)).toEqual([draft.id, undated.id]);
+    expect(groups.cancelled.map((e) => e.id)).toEqual([cancelled.id]);
+    expect(groups.past.map((e) => e.id)).toEqual([newer.id, older.id]);
+  });
+  it("follows the branch filter", () => {
+    const here = row({ status: "draft" });
+    const there = row({ status: "draft", branch_id: BRIGHTON });
+    expect([here, there].filter(branchMatcher("brighton", STRUCTURE))).toEqual([there]);
+    expect([here, there].filter(branchMatcher(undefined, STRUCTURE))).toHaveLength(2);
   });
 });

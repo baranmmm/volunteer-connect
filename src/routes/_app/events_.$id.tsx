@@ -5,11 +5,12 @@ import { useAuth } from "@/lib/auth";
 import { pageHead } from "@/components/app/head";
 import { PublicEventDetail } from "@/components/public/PublicEventDetail";
 import { getPublicEvent } from "@/lib/public-events.functions";
+import { shareSourceParam } from "@/lib/event-share";
 import { hasStoredSession } from "@/lib/supabase-lazy";
 import {
   eventDescription,
-  eventImageUrl,
   eventJsonLd,
+  eventPreview,
   jsonLdScript,
   pageMeta,
   siteOrigin,
@@ -25,8 +26,15 @@ if (typeof window !== "undefined" && hasStoredSession()) void loadMemberView();
 
 export const Route = createFileRoute("/_app/events_/$id")({
   // Server-rendered (with its signed-out public view) through the /_app layout's ssr rule; see _app/route.tsx.
-  validateSearch: (search: Record<string, unknown>): { edit?: boolean } =>
-    search["edit"] === true || search["edit"] === "true" ? { edit: true } : {},
+  // `src`: where a shared link was posted (event-share.ts). Kept in the address, ignored by the page; the canonical
+  // and og:url stay without it.
+  validateSearch: (search: Record<string, unknown>): { edit?: boolean; src?: string } => {
+    const src = shareSourceParam(search["src"]);
+    return {
+      ...(search["edit"] === true || search["edit"] === "true" ? { edit: true } : {}),
+      ...(src ? { src } : {}),
+    };
+  },
   // The public view of the event (null unless it is a public event): signed-out page and link previews (no personal
   // data, no online link). Its image links are signed for 5 minutes, so the HTML is never stored by caches.
   loader: async ({ params }) => {
@@ -46,13 +54,15 @@ export const Route = createFileRoute("/_app/events_/$id")({
       );
     const origin = loaderData.origin;
     const url = `${origin}/events/${params.id}`;
-    const image = event.has_image ? eventImageUrl(origin, event.id) : null;
+    // The event's cover, else a Dialogue Society photo.
+    const preview = eventPreview(origin, event, loaderData.data?.image);
+    const image = event.has_image ? preview.image.url : null;
     const head = pageMeta({
       title: `${event.title} · Dialogue Society`,
       description: eventDescription(event),
       url,
-      image,
-      imageAlt: event.title,
+      image: preview.image,
+      imageAlt: preview.alt,
     });
     return { ...head, scripts: [jsonLdScript(eventJsonLd(event, { url, origin, image }))] };
   },

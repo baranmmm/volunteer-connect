@@ -3,6 +3,7 @@
 // storage paths or people. Preview images use the stable /api/public/event-image/<id> route: signed links expire.
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { whenText } from "@/components/landing/format";
+import { imageVariantSize, type SignedImage } from "@/lib/image-variants";
 import type { PublicEvent } from "@/lib/public-events";
 
 export const SITE_NAME = "Dialogue Society";
@@ -28,6 +29,41 @@ export function eventImageUrl(origin: string, id: string) {
   return `${origin}/api/public/event-image/${id}`;
 }
 
+/** A preview image with its size, so the first share already shows the large picture (no second crawl needed). */
+export type PreviewImage = { url: string; width?: number; height?: number; type?: string };
+
+/**
+ * The default preview image: a Dialogue Society photo as a 1200 × 630 JPEG (the shape WhatsApp, Facebook, X and
+ * LinkedIn show uncropped, and a format all of them read). `join`: the register photo, `signin`: the sign-in photo.
+ */
+export function defaultPreview(origin: string, photo: "join" | "signin" = "join"): PreviewImage {
+  return {
+    url: `${origin}/auth/${photo}-preview.jpg`,
+    width: 1200,
+    height: 630,
+    type: "image/jpeg",
+  };
+}
+export const DEFAULT_PREVIEW_ALT = {
+  join: "A group of people talking and laughing together in a bright hall",
+  signin: "People sitting in a circle, listening to each other",
+} as const;
+
+/** An event's cover as the preview route serves it (the 1280 px copy when there is one), else the default photo. */
+export function eventPreview(
+  origin: string,
+  event: Pick<PublicEvent, "id" | "title" | "has_image">,
+  cover: Pick<SignedImage, "width" | "height" | "srcSet"> | null | undefined,
+): { image: PreviewImage; alt: string } {
+  if (!event.has_image) return { image: defaultPreview(origin), alt: DEFAULT_PREVIEW_ALT.join };
+  const url = eventImageUrl(origin, event.id);
+  if (!cover?.width || !cover.height) return { image: { url }, alt: event.title };
+  const size = cover.srcSet
+    ? imageVariantSize(cover.width, cover.height, 1280)
+    : { width: cover.width, height: cover.height };
+  return { image: { url, ...size }, alt: event.title };
+}
+
 type Meta = Record<string, string>;
 type Link = { rel: string; href: string };
 
@@ -36,11 +72,12 @@ export function pageMeta(input: {
   title: string;
   description: string;
   url: string;
-  image?: string | null;
+  image?: string | PreviewImage | null;
   imageAlt?: string;
   type?: "website" | "article";
 }): { meta: Meta[]; links: Link[] } {
   const description = clip(input.description, 200);
+  const image = typeof input.image === "string" ? { url: input.image } : input.image;
   const meta: Meta[] = [
     { title: input.title },
     { name: "description", content: description },
@@ -50,15 +87,20 @@ export function pageMeta(input: {
     { property: "og:title", content: input.title },
     { property: "og:description", content: description },
     { property: "og:locale", content: "en_GB" },
-    { name: "twitter:card", content: input.image ? "summary_large_image" : "summary" },
+    { name: "twitter:card", content: image ? "summary_large_image" : "summary" },
     { name: "twitter:title", content: input.title },
     { name: "twitter:description", content: description },
   ];
-  if (input.image) {
-    meta.push(
-      { property: "og:image", content: input.image },
-      { name: "twitter:image", content: input.image },
-    );
+  if (image) {
+    const { width, height, type }: PreviewImage = image;
+    meta.push({ property: "og:image", content: image.url });
+    if (type) meta.push({ property: "og:image:type", content: type });
+    if (width && height)
+      meta.push(
+        { property: "og:image:width", content: String(width) },
+        { property: "og:image:height", content: String(height) },
+      );
+    meta.push({ name: "twitter:image", content: image.url });
     if (input.imageAlt)
       meta.push(
         { property: "og:image:alt", content: input.imageAlt },

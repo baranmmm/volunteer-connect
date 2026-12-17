@@ -5,6 +5,8 @@ import { BranchName } from "@/components/app/BranchName";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, CalendarDays, MapPin, Video, Building2 } from "lucide-react";
 import { eventWhen } from "@/lib/event-rules";
+import { isShareable } from "@/lib/event-share";
+import { ShareEventMenu } from "@/components/events/ShareEvent";
 import { dateLocale } from "@/lib/i18n";
 import type { PublicEvent } from "@/lib/public-events";
 import type { SignedImage } from "@/lib/image-variants";
@@ -81,7 +83,7 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
         </h1>
         {event.organizer && (
           <p data-testid="public-event-organizer" className="text-muted-foreground">
-            {t("events.organisedBy", { name: event.organizer })}
+            {t("events.organisedBy", { organizer: event.organizer })}
           </p>
         )}
       </header>
@@ -138,6 +140,7 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
           </div>
         )}
       </dl>
+      {isShareable({ ...event, audience: "public" }) && <ShareEventMenu event={event} />}
       {event.description && <p className="whitespace-pre-line">{event.description}</p>}
       {!cancelled && event.registration !== "closed" && <GuestRegistrationForm event={event} />}
       {!cancelled && event.registration !== "closed" && (

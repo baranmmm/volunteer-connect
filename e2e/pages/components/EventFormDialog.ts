@@ -146,8 +146,25 @@ export class EventFormDialog {
     if (type.countsTowardCapacity === false) await item.getByTestId("ticket-types-counts").click();
     if (type.membersOnly) await item.getByTestId("ticket-types-members-only").click();
   }
-  async publish() {
+  /** "Public" in the audience section. */
+  async choosePublic() {
+    await this.openSection("audience");
+    await pickOption(this.page, "event-form-audience", "event-form-audience-option", "public");
+  }
+  /** "Your event is live" (EventLiveDialog), shown when a public event goes live. */
+  readonly liveDialog = () => this.page.getByTestId("event-live-dialog");
+  /** Publishes and waits for the form to close; "Your event is live" is closed too, unless the test needs it. */
+  async publish({ keepLiveDialog = false } = {}) {
     await this.publishButton().click();
+    await expect(this.root).toBeHidden({ timeout: 20_000 });
+    // The dialog opens in the same update that closes the form, so one look is enough.
+    if (keepLiveDialog || !(await this.liveDialog().isVisible())) return;
+    await this.liveDialog().getByTestId("event-live-close").click();
+    await expect(this.liveDialog()).toHaveCount(0);
+  }
+  /** "Save draft" (also unpublishes a published event). */
+  async saveDraft() {
+    await this.root.getByTestId("event-form-save-draft").click();
     await expect(this.root).toBeHidden({ timeout: 20_000 });
   }
 }

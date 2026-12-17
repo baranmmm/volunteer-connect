@@ -106,8 +106,8 @@
     "followBranchHelp": "Bu şubenin herkese açık etkinliklerini görürsünüz. Profilinizden başka şubeleri de takip edebilirsiniz.",
     "signInWelcome": "Tekrar hoş geldin. Şubende neler olduğunu görmek için giriş yap.",
     "createAccountTitle": "Hesabını oluştur",
-    "heroAltSignIn": "Bir toplum yuvarlak masa toplantısında masa etrafında sohbet eden Dialogue Society üyeleri",
-    "heroAltJoin": "Bolton'daki bir Dialogue Society kutsal metin okuma buluşmasında masaların etrafında birlikte metinleri okuyup tartışan farklı inançlardan insanlar",
+    "heroAltSignIn": "Aydınlık bir odada daire şeklinde oturmuş, birbirini dinleyen bir grup insan",
+    "heroAltJoin": "Aydınlık bir salonda birlikte sohbet edip gülen, farklı yaş ve kökenlerden yedi kişi",
     "joinCopy": {
       "title": "Toplumunu bir araya getirmeye yardım etmek ister misin?",
       "text": "Dialogue Society gönüllüleri İngiltere genelinde iftar yemekleri, dinlerarası buluşmalar, okul ziyaretleri ve toplumsal etkinlikler düzenliyor. Ayda bir saatin de olsa daha fazlası da, burada sana bir yer var.",
@@ -543,7 +543,6 @@
     "backToEvents": "Etkinliklere dön",
     "leaflet": "Broşürü görüntüle",
     "addCalendar": "Takvime ekle",
-    "whatsapp": "WhatsApp'ta paylaş",
     "close": "Kapat",
     "previous": "Önceki",
     "next": "Sonraki",
@@ -3565,5 +3564,25 @@
       "date": "Tarih",
       "name": "Ad"
     }
+  },
+  "share": {
+    "button": "Paylaş",
+    "whatsapp": "WhatsApp",
+    "facebook": "Facebook",
+    "x": "X",
+    "linkedin": "LinkedIn",
+    "email": "E-posta",
+    "copy": "Bağlantıyı kopyala",
+    "copied": "Bağlantı kopyalandı",
+    "copyFailed": "Bağlantı kopyalanamadı.",
+    "liveTitle": "Etkinliğiniz yayında",
+    "liveText": "Artık herkes etkinliği web sitesinde görebilir. Katılmak isteyebilecek kişilerle paylaşın."
+  },
+  "manageEvents": {
+    "title": "Etkinlikleri yönet",
+    "drafts": "Taslaklar",
+    "cancelled": "İptal edilenler",
+    "past": "Geçmiş",
+    "showMore": "Daha fazla göster"
   }
 }

@@ -29,7 +29,7 @@ const ROOT = resolve(E2E, "..");
 export const AREAS = {
   requests: ["ui/event-requests", "ui/event-request-types", "ui/my-requests", "ui/approvals", "api/event-requests", "api/event-request-types", "ui/calendar-smoke"],
   registrations: ["ui/registrations", "api/registrations", "ui/event-reminders", "ui/calendar-smoke"],
-  events: ["ui/calendar-smoke", "ui/event-status-dashboard", "ui/event-time-picker", "ui/recurring-events", "api/recurring-events", "ui/registrations", "api/image-copies"],
+  events: ["ui/calendar-smoke", "ui/event-share", "ui/events-manage", "ui/events-create", "ui/events-signed-in", "ui/compact-toolbar", "ui/event-status-dashboard", "ui/event-time-picker", "ui/recurring-events", "api/recurring-events", "ui/registrations", "api/image-copies"],
   recurring: ["ui/recurring-events", "api/recurring-events"],
   recycle: ["api/recycle-bin", "ui/deactivate-delete", "ui/calendar-smoke", "api/event-requests", "api/image-copies"],
   users: ["ui/users-isolation", "ui/user-details", "ui/deactivate-delete", "ui/approvals", "ui/pending", "ui/role-branch", "ui/history", "ui/account-deletion", "api/permissions"],
@@ -52,6 +52,7 @@ const SRC_RULES = [
   [/^src\/test\/|^src\/integrations\/supabase\/types\.ts$|^src\/routeTree\.gen\.ts$/, []],
   [/^src\/integrations\/supabase\/client|^src\/lib\/supabase/, "full"],
   [/components\/landing\/|lib\/landing|image-variants|ResponsiveImage|lib\/email\/|public-guest|components\/public\/(Guest|Subscribe|form-protection|GuestLink|SubscriberLink)|past-events|PastEvent|event-videos|EventVideos|youtube|attendee|Attendee|check-in|CheckIn|ticket-qr|announce|Announce|event-emails|video-posters|routes\/index\.tsx|routes\/(e|updates)\.|routes\/privacy_\.attendees|routes\/api\/public\/unsubscribe|attendee-privacy|event-feedback|components\/feedback\//i, ["public"]],
+  [/event-share|ShareEvent|EventLive|live-event|event-cache|events-home|ManageEvents|MemberEventsBrowse|EventsBrowser|browse-events/, ["events", "roles"]],
   [/mailing|Mailing/, ["mailing"]],
   [/components\/messages\/|routes\/_app\/(messages|contact)|lib\/(messages|contact-messages)|MessageReports|ContactMessages/i, ["messages"]],
   [/lib\/push|push\.functions|PushNotifications|NotificationSettings|outbox-flush|scheduled-jobs/i, ["push"]],

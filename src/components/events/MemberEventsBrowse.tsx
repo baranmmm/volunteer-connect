@@ -1,22 +1,23 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { isFollowerRoles, isNationalCoordinator } from "@/lib/roles";
+import { offersAttendeeList } from "@/lib/attendee-list";
+import { rememberEventsHome } from "@/lib/events-home";
+import { isFollowerRoles } from "@/lib/roles";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useNarrowScreen } from "@/hooks/use-narrow-screen";
-import { Button } from "@/components/ui/button";
-import { FAB_CLEARANCE, FloatingActionButton } from "@/components/app/CompactToolbar";
-import { EventForm } from "@/components/events/EventForm";
+import { FAB_CLEARANCE } from "@/components/app/CompactToolbar";
+import { useEventPageActions } from "@/components/events/EventPageActions";
+import { ManageEvents } from "@/components/events/ManageEvents";
 import { useFollowedBranches } from "@/lib/followed-branches";
 import { listEvents } from "@/lib/events.functions";
 import { getPublicEvents, getPublicStructure } from "@/lib/public-events.functions";
 import { getPastPublicEvents } from "@/lib/events-map.functions";
-import { memberBrowseLists } from "@/lib/browse-events";
+import { branchMatcher, memberBrowseLists } from "@/lib/browse-events";
 import { branchFilterParam, branchesStorageKey } from "@/lib/events-branch-filter";
 import { branchSlug } from "@/lib/public-events";
 import {
@@ -31,8 +32,8 @@ import {
  * can see. Public events come from the same public functions as the signed-out page (registration state, map point,
  * cover); members-only events come from listEvents (the Calendar's read: RLS decides) and carry a "Members only"
  * badge. Drafts, cancelled events and meetings' calendar entries are left out, as on the public page. Followers see
- * the public events of the branches they follow. Those who can create events (as on the Calendar: branch managers,
- * regional directors, National Coordinators) get the Calendar's "Create event" button and form here too.
+ * the public events of the branches they follow. The Calendar's event actions are here too (useEventPageActions), and
+ * those who can create events get "Manage events": the drafts, cancelled and past events (ManageEvents).
  */
 export function MemberEventsBrowse({
   search,
@@ -42,14 +43,15 @@ export function MemberEventsBrowse({
   setSearch: (next: EventsSearchPatch) => void;
 }) {
   const { t } = useTranslation();
-  const { session, profile, roles, isManager } = useAuth();
+  const { session, profile, roles } = useAuth();
   const userId = session?.user.id;
   const follower = isFollowerRoles(roles);
-  const canCreate = isManager || isNationalCoordinator(roles);
   const narrow = useNarrowScreen();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [creating, setCreating] = useState(false);
+  const actions = useEventPageActions({ page: "events", onCreated });
+  const canCreate = actions.canCreate;
+  useEffect(() => rememberEventsHome("/events"), []);
   const fetchEvents = useServerFn(listEvents);
   // The same caches as the Calendar and the signed-out page.
   const members = useQuery({
@@ -108,16 +110,27 @@ export function MemberEventsBrowse({
     ],
   );
 
-  // EventForm has already refreshed the members' events ("events"); the public lists are refreshed here, so a new
-  // published event shows without a reload. A draft or members-only event is not on the public list: say so, with a
-  // link to it.
-  async function onCreated(id: string) {
-    setCreating(false);
-    await Promise.all(
-      ["public-events", "public-past-events"].map((key) =>
-        qc.invalidateQueries({ queryKey: [key] }),
+  // Those who manage events: what the list leaves out (drafts, cancelled, past), and the attendee links on the cards.
+  const managed = useMemo(
+    () =>
+      canCreate
+        ? (members.data ?? []).filter(branchMatcher(branchParam, structure.data as EventsStructure))
+        : [],
+    [canCreate, members.data, branchParam, structure.data],
+  );
+  const attendeeLists = useMemo(
+    () =>
+      new Set(
+        (members.data ?? [])
+          .filter((e) => offersAttendeeList(e, roles, profile?.branch_id))
+          .map((e) => e.id),
       ),
-    );
+    [members.data, roles, profile?.branch_id],
+  );
+
+  // EventForm has already refreshed every list, so a new published event shows without a reload (and a public one gets
+  // the "Your event is live" dialog). A draft or members-only event is not on the public list: say so, with a link.
+  function onCreated(id: string) {
     const saved = qc
       .getQueryData<Awaited<ReturnType<typeof listEvents>>>(["events", userId, profile?.status])
       ?.find((e) => e.id === id);
@@ -138,32 +151,18 @@ export function MemberEventsBrowse({
       ),
     });
   }
-  const createForm = useMemo(
-    () =>
-      creating ? (
-        <EventForm onClose={() => setCreating(false)} onSaved={(id) => void onCreated(id)} />
-      ) : null,
-    // onCreated reads the latest caches when it runs; the open form is not re-rendered by list updates.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [creating],
-  );
 
   return (
     <div className={cn(narrow && canCreate && FAB_CLEARANCE)}>
       <EventsBrowser
         member
         actions={
-          canCreate && !narrow ? (
-            <Button
-              data-testid="events-create-event-button"
-              className="h-11"
-              onClick={() => setCreating(true)}
-            >
-              <Plus />
-              {t("events.create")}
-            </Button>
-          ) : undefined
+          actions.more || (
+            <div className="flex flex-wrap items-center gap-2 empty:hidden">{actions.buttons}</div>
+          )
         }
+        manage={canCreate ? <ManageEvents events={managed} /> : undefined}
+        attendeeLists={attendeeLists}
         defaultSlugs={defaultSlugs}
         storageKey={branchesStorageKey(userId)}
         search={search}
@@ -174,14 +173,7 @@ export function MemberEventsBrowse({
         loading={publicUpcoming.isLoading || (members.isLoading && !follower)}
         error={publicUpcoming.isError || members.isError}
       />
-      {narrow && canCreate && (
-        <FloatingActionButton
-          testId="events-create-event-button"
-          label={t("events.create")}
-          onClick={() => setCreating(true)}
-        />
-      )}
-      {createForm}
+      {actions.overlays}
     </div>
   );
 }

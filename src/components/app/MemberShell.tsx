@@ -21,6 +21,7 @@ import {
   type NavItem,
 } from "@/components/app/nav";
 import { LogoLink } from "@/components/app/LogoLink";
+import { EventLiveDialog } from "@/components/events/EventLiveDialog";
 import { NotificationBell } from "@/components/app/NotificationBell";
 import { MessagesIcon } from "@/components/messages/MessagesIcon";
 import { Button } from "@/components/ui/button";
@@ -327,6 +328,7 @@ export function MemberShell({ children }: { children?: ReactNode } = {}) {
           </div>
         </SheetContent>
       </Sheet>
+      <EventLiveDialog />
       <InstallAppSheet
         open={installOpen}
         onOpenChange={setInstallOpen}

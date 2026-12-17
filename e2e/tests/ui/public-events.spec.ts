@@ -112,7 +112,7 @@ test.describe("Public events (signed out)", () => {
     // The home page is the join page: its own title, preview image and canonical address.
     const home = await (await request.get("/")).text();
     expect(meta(home, "og:title")).toContain("Join");
-    expect(meta(home, "og:image")).toMatch(/^https?:\/\/[^"]+\/auth\/join-1600\.webp$/);
+    expect(meta(home, "og:image")).toMatch(/^https?:\/\/[^"]+\/auth\/join-preview\.jpg$/);
     expect(home).toMatch(/<link rel="canonical" href="https?:\/\/[^/"]+\/"/);
     expect(home).toContain('data-testid="auth-sign-up-form"');
     expect(home).not.toContain('data-testid="landing-hero"');

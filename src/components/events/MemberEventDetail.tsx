@@ -6,7 +6,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Share2,
   Download,
   Video,
   Pencil,
@@ -34,6 +33,10 @@ import {
 } from "@/lib/event-rules";
 import { meetingPlacePending } from "@/lib/meetings";
 import { describeRule, type SeriesInfo } from "@/lib/recurrence";
+import { refreshEventLists } from "@/lib/event-cache";
+import { isShareable } from "@/lib/event-share";
+import { eventsHome } from "@/lib/events-home";
+import { ShareEventMenu } from "@/components/events/ShareEvent";
 import { AddToCalendarMenu } from "@/components/events/AddToCalendarMenu";
 import { dateLocale, translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
@@ -64,10 +67,12 @@ export function MemberEventDetail() {
   const { id } = route.useParams(),
     { t } = useTranslation();
   const { session, profile, roles } = useAuth();
-  // Followers have no Calendar: their events page is /events.
-  const back = isFollowerRoles(roles)
-    ? ({ to: "/events", label: "events.backToEvents" } as const)
-    : ({ to: "/calendar", label: "events.back" } as const);
+  // Back to the page the event was opened from. Followers have no Calendar: their events page is /events.
+  const home = isFollowerRoles(roles) ? "/events" : eventsHome();
+  const back =
+    home === "/events"
+      ? ({ to: "/events", label: "events.backToEvents" } as const)
+      : ({ to: "/calendar", label: "events.back" } as const);
   const nc = roles.includes("national_coordinator");
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -168,7 +173,7 @@ export function MemberEventDetail() {
       await cancel({ data: { id } });
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["event", id] }),
-        qc.invalidateQueries({ queryKey: ["events"] }),
+        refreshEventLists(qc),
         qc.invalidateQueries({ queryKey: ["registration-summary", id] }),
         qc.invalidateQueries({ queryKey: ["registrations", id] }),
       ]);
@@ -194,12 +199,12 @@ export function MemberEventDetail() {
       else await removeSeries({ data: { id, mode } });
       qc.removeQueries({ queryKey: ["event", id] });
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["events"] }),
+        refreshEventLists(qc),
         qc.invalidateQueries({ queryKey: ["recycle-bin"] }),
       ]);
       toast.success(t("events.deletedSuccess"));
       setScopeAction(null);
-      await navigate({ to: "/calendar" });
+      await navigate({ to: home });
     } catch (e) {
       setError(translateError(e));
     } finally {
@@ -213,11 +218,11 @@ export function MemberEventDetail() {
       await remove({ data: { id } });
       qc.removeQueries({ queryKey: ["event", id] });
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["events"] }),
+        refreshEventLists(qc),
         qc.invalidateQueries({ queryKey: ["recycle-bin"] }),
       ]);
       toast.success(t("events.deletedSuccess"));
-      await navigate({ to: "/calendar" });
+      await navigate({ to: home });
     } catch (e) {
       setError(translateError(e));
       await qc.invalidateQueries({ queryKey: ["event", id] });
@@ -514,17 +519,7 @@ export function MemberEventDetail() {
           className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
         >
           <AddToCalendarMenu event={event} url={url} series={series} />
-          <Button asChild variant="outline" className="h-11">
-            <a
-              data-testid="event-share-whatsapp-button"
-              href={`https://wa.me/?text=${encodeURIComponent(`${event.title}\n${when ? `${when.text}${when.allDay ? ` · ${t("events.allDay")}` : ""}` : t("events.unscheduled")}\n${url}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Share2 />
-              {t("events.whatsapp")}
-            </a>
-          </Button>
+          {isShareable(event) && <ShareEventMenu event={event} />}
         </div>
       )}
       {!meetingEntry && !pastRecord && <RegistrationPanel event={event} now={now} />}
