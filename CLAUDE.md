@@ -124,8 +124,9 @@ Ranking: follower < volunteer < branch_manager < regional_director < national_co
 ## Security rules
 - RLS is enabled on every table. RLS and grants are the real enforcement; UI checks are convenience only.
 - `anon` reads no table data except branch and region names (sign-up and filters). Public events reach signed-out
-  visitors only through `get_public_events`, `get_public_event` and `get_public_event_image` (the one deliberate
-  exception to "SECURITY DEFINER → authenticated only"); they return public fields only, never online links or people.
+  visitors only through `get_public_events`, `get_public_event`, `get_public_event_image` and
+  `get_public_event_photos` (the one deliberate exception to "SECURITY DEFINER → authenticated only"); they return
+  public fields only, never online links or people.
   The link-preview route `/api/public/event-image/<id>` serves a cover (bytes, never the path) only after
   `get_public_event_image` confirms the event is public.
 - No direct client writes except the column-granted own-row fields `profiles.full_name`, `phone`, `preferred_language`.
