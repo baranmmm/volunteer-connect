@@ -30,6 +30,17 @@ export function solidPng(width: number, height: number, rgb: [number, number, nu
   ]);
 }
 
+/** Width and height from a JPEG's frame header; throws when the bytes are not a JPEG. */
+export function jpegSize(bytes: Buffer): { width: number; height: number } {
+  if (bytes.readUInt16BE(0) !== 0xffd8) throw new Error("not a JPEG");
+  for (let at = 2; at < bytes.length - 8; ) {
+    const marker = bytes.readUInt16BE(at);
+    if (marker >= 0xffc0 && marker <= 0xffc2) return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
+    at += 2 + bytes.readUInt16BE(at + 2);
+  }
+  throw new Error("JPEG without a frame header");
+}
+
 /** The copy names of a stored image name (same rule as event_media_variant_paths). */
 export function copyNames(name: string): [string, string] {
   const base = name.replace(/\.[A-Za-z0-9]+$/, "");

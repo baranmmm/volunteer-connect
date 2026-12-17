@@ -24,9 +24,9 @@ export const siteOrigin = createIsomorphicFn()
   })
   .client(async (): Promise<string> => window.location.origin);
 
-/** The cover of a public event as a stable, cacheable URL (served by src/routes/api/public/event-image.$id.ts). */
+/** The cover of a public event as a stable, cacheable JPEG (served by src/routes/api/public/event-image.$id.ts). */
 export function eventImageUrl(origin: string, id: string) {
-  return `${origin}/api/public/event-image/${id}`;
+  return `${origin}/api/public/event-image/${id}.jpg`;
 }
 
 /** A preview image with its size, so the first share already shows the large picture (no second crawl needed). */
@@ -49,7 +49,10 @@ export const DEFAULT_PREVIEW_ALT = {
   signin: "People sitting in a circle, listening to each other",
 } as const;
 
-/** An event's cover as the preview route serves it (the 1280 px copy when there is one), else the default photo. */
+/**
+ * An event's cover as the preview route serves it, else the default photo. The size is given when it is certain: the
+ * 1280 px copy, or an original that is not larger (a larger one is scaled down only when it is converted).
+ */
 export function eventPreview(
   origin: string,
   event: Pick<PublicEvent, "id" | "title" | "has_image">,
@@ -57,11 +60,10 @@ export function eventPreview(
 ): { image: PreviewImage; alt: string } {
   if (!event.has_image) return { image: defaultPreview(origin), alt: DEFAULT_PREVIEW_ALT.join };
   const url = eventImageUrl(origin, event.id);
-  if (!cover?.width || !cover.height) return { image: { url }, alt: event.title };
-  const size = cover.srcSet
-    ? imageVariantSize(cover.width, cover.height, 1280)
-    : { width: cover.width, height: cover.height };
-  return { image: { url, ...size }, alt: event.title };
+  const { width, height, srcSet } = cover ?? {};
+  if (!width || !height || (!srcSet && Math.max(width, height) > 1280))
+    return { image: { url }, alt: event.title };
+  return { image: { url, ...imageVariantSize(width, height, 1280) }, alt: event.title };
 }
 
 type Meta = Record<string, string>;

@@ -9,7 +9,7 @@ import {
   publicEventsSchema,
   type PublicEvent,
 } from "@/lib/public-events";
-import type { SignedImage } from "@/lib/image-variants";
+import type { PreviewFile, SignedImage } from "@/lib/image-variants";
 
 const isNewKey = (key: string) => key.startsWith("sb_publishable_") || key.startsWith("sb_secret_");
 
@@ -85,7 +85,9 @@ export async function fetchPublicEvent(id: string): Promise<PublicEvent | null> 
  * The cover of a public event for link previews: the 1280 px copy when it exists, else the original. Null unless
  * get_public_event_image confirms the event is public. The bytes go out through the server; the path never does.
  */
-export async function publicEventCover(id: string): Promise<{ body: Blob; type: string } | null> {
+export async function publicEventCover(
+  id: string,
+): Promise<(PreviewFile & { path: string }) | null> {
   const { data: path, error } = await anonClient().rpc("get_public_event_image", { p_id: id });
   if (error) throw new Error("Public events unavailable");
   if (!path) return null;
@@ -100,11 +102,11 @@ export async function publicEventCover(id: string): Promise<{ body: Blob; type: 
   const bucket = supabaseAdmin.storage.from("event-media");
   if (row?.has_variants) {
     const copy = await bucket.download(imageVariantPaths(path).w1280);
-    if (!copy.error && copy.data) return { body: copy.data, type: "image/webp" };
+    if (!copy.error && copy.data) return { body: copy.data, type: "image/webp", path };
   }
   const original = await bucket.download(path);
   if (original.error || !original.data) return null;
-  return { body: original.data, type: imageType(path, original.data.type) };
+  return { body: original.data, type: imageType(path, original.data.type), path };
 }
 
 function imageType(path: string, reported: string) {

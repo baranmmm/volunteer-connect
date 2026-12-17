@@ -56,6 +56,7 @@ vi.mock("@/lib/delete-event.functions", () => ({
 }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn() } }));
 vi.mock("@/components/events/EventForm", () => ({ EventForm: () => null }));
+vi.mock("@/components/events/DuplicateEventDialog", () => ({ DuplicateEventDialog: () => null }));
 vi.mock("@/components/events/PastEventDialog", () => ({ PastEventDialog: () => null }));
 vi.mock("@/components/events/AnnounceDialog", () => ({ AnnounceButton: () => null }));
 vi.mock("@/components/events/EventVideos", () => ({ EventVideos: () => null }));

@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { offersAttendeeList } from "@/lib/attendee-list";
 import { managedGroups, type ManagedGroup } from "@/lib/browse-events";
 import type { HubEvent } from "@/lib/event-rules";
 import { useEventCovers } from "@/lib/use-event-covers";
@@ -16,9 +15,16 @@ const STEP = 20;
  * /events for those who can create events: the events the page's list leaves out (drafts, cancelled and past ones), as
  * on the Calendar and with its cards. One slim row of buttons; a group opens below it.
  */
-export function ManageEvents({ events }: { events: HubEvent[] }) {
+export function ManageEvents({
+  events,
+  cardActions,
+}: {
+  events: HubEvent[];
+  /** useEventPageActions: the attendee list and Duplicate. */
+  cardActions: (event: HubEvent) => ReactNode;
+}) {
   const { t } = useTranslation();
-  const { session, profile, roles } = useAuth();
+  const { session } = useAuth();
   const [open, setOpen] = useState<ManagedGroup | null>(null);
   const [limit, setLimit] = useState(STEP);
   const { now, groups } = useMemo(() => {
@@ -64,7 +70,7 @@ export function ManageEvents({ events }: { events: HubEvent[] }) {
               event={e}
               now={now}
               coverUrl={covers.get(e.id)}
-              attendees={offersAttendeeList(e, roles, profile?.branch_id)}
+              actions={cardActions(e)}
             />
           ))}
           {current.length > shown.length && (

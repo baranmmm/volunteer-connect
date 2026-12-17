@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
-import { offersAttendeeList } from "@/lib/attendee-list";
 import { rememberEventsHome } from "@/lib/events-home";
 import { isFollowerRoles } from "@/lib/roles";
 import { toast } from "@/lib/toast";
@@ -110,7 +109,7 @@ export function MemberEventsBrowse({
     ],
   );
 
-  // Those who manage events: what the list leaves out (drafts, cancelled, past), and the attendee links on the cards.
+  // Those who manage events: what the list leaves out (drafts, cancelled, past).
   const managed = useMemo(
     () =>
       canCreate
@@ -118,15 +117,7 @@ export function MemberEventsBrowse({
         : [],
     [canCreate, members.data, branchParam, structure.data],
   );
-  const attendeeLists = useMemo(
-    () =>
-      new Set(
-        (members.data ?? [])
-          .filter((e) => offersAttendeeList(e, roles, profile?.branch_id))
-          .map((e) => e.id),
-      ),
-    [members.data, roles, profile?.branch_id],
-  );
+  const byId = useMemo(() => new Map((members.data ?? []).map((e) => [e.id, e])), [members.data]);
 
   // EventForm has already refreshed every list, so a new published event shows without a reload (and a public one gets
   // the "Your event is live" dialog). A draft or members-only event is not on the public list: say so, with a link.
@@ -161,8 +152,15 @@ export function MemberEventsBrowse({
             <div className="flex flex-wrap items-center gap-2 empty:hidden">{actions.buttons}</div>
           )
         }
-        manage={canCreate ? <ManageEvents events={managed} /> : undefined}
-        attendeeLists={attendeeLists}
+        manage={
+          canCreate ? (
+            <ManageEvents events={managed} cardActions={actions.cardActions} />
+          ) : undefined
+        }
+        cardActions={(id) => {
+          const event = byId.get(id);
+          return event ? actions.cardActions(event) : null;
+        }}
         defaultSlugs={defaultSlugs}
         storageKey={branchesStorageKey(userId)}
         search={search}

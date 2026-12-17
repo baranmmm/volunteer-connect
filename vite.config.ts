@@ -11,6 +11,18 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
   vite: {
+    plugins: [
+      {
+        // WebAssembly of the link-preview JPEGs (src/lib/jpeg-preview.server.ts). The server code is bundled twice:
+        // the first pass ("ssr") cannot read `.wasm?module` and leaves the import to nitro's pass, which adds the
+        // file to the Worker (unwasm).
+        name: "wasm-module-to-nitro",
+        apply: "build",
+        enforce: "pre",
+        applyToEnvironment: (environment) => environment.name === "ssr",
+        resolveId: (id) => (id.endsWith(".wasm?module") ? { id, external: true } : null),
+      },
+    ],
     // Dev server only: scan every route for dependencies at startup. Without it Vite discovers a lazily loaded
     // route's dependencies on its first visit, re-optimises them and force-reloads every open page ("optimized
     // dependencies changed. reloading"), which aborted in-flight requests and broke e2e runs on a cold cache.

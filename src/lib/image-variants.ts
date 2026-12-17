@@ -29,6 +29,9 @@ export function imageVariantSize(width: number, height: number, side: number) {
   };
 }
 
+/** An image as it is served: its bytes and content type. */
+export type PreviewFile = { body: Blob; type: string };
+
 /** A signed image for the public pages: browser-facing links only, never storage paths. */
 export type SignedImage = {
   /** The default source: the 1280 copy when copies exist, otherwise the original. */

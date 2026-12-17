@@ -9,6 +9,7 @@ import {
   Download,
   Video,
   Pencil,
+  Copy,
   X,
   MapPin,
   ChevronLeft,
@@ -43,6 +44,8 @@ import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EventForm } from "@/components/events/EventForm";
+import { isDuplicable } from "@/lib/event-duplicate";
+import { DuplicateEventDialog } from "@/components/events/DuplicateEventDialog";
 import { EventDialog } from "@/components/events/EventDialog";
 import { CategoryIcon } from "@/components/events/EventCard";
 import { HappeningNowBadge } from "@/components/events/HappeningNowBadge";
@@ -97,6 +100,7 @@ export function MemberEventDetail() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   // Recurring events: which action asks for 'this' / 'following' / 'all', and the chosen edit scope.
   const [scopeAction, setScopeAction] = useState<"edit" | "delete" | null>(null),
     [editMode, setEditMode] = useState<SeriesMode | undefined>();
@@ -586,6 +590,17 @@ export function MemberEventDetail() {
                   <Pencil />
                   {t("events.edit")}
                 </Button>
+                {isDuplicable(event) && (
+                  <Button
+                    data-testid="event-duplicate-button"
+                    variant="outline"
+                    className="h-11"
+                    onClick={() => setDuplicating(true)}
+                  >
+                    <Copy />
+                    {t("events.duplicate")}
+                  </Button>
+                )}
                 {publicEvent && !pastRecord && event.status === "published" && upcoming && (
                   <AnnounceButton
                     eventId={event.id}
@@ -630,6 +645,16 @@ export function MemberEventDetail() {
             <p className="text-sm text-muted-foreground">{t("events.deletePending")}</p>
           )}
         </section>
+      )}
+      {duplicating && canManage && (
+        <DuplicateEventDialog
+          eventId={event.id}
+          onClose={() => setDuplicating(false)}
+          onSaved={(savedId) => {
+            setDuplicating(false);
+            void navigate({ to: "/events/$id", params: { id: savedId } });
+          }}
+        />
       )}
       {editing && canManage && pastRecord && (
         <PastEventDialog

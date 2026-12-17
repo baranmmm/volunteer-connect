@@ -32,7 +32,6 @@ import { dateLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EventsMapLayout } from "@/components/public/events-map/EventsMapLayout";
-import { EventAttendeesLink } from "@/components/events/EventAttendeesLink";
 import { BranchPicker } from "@/components/public/BranchPicker";
 import {
   ALL_BRANCHES,
@@ -71,7 +70,7 @@ export function EventsBrowser({
   storageKey,
   actions,
   manage,
-  attendeeLists,
+  cardActions,
 }: {
   search: EventsSearch;
   setSearch: (next: EventsSearchPatch) => void;
@@ -90,8 +89,8 @@ export function EventsBrowser({
   actions?: ReactNode;
   /** Signed in, those who manage events: the events this list leaves out (ManageEvents), above the results. */
   manage?: ReactNode;
-  /** Signed in: the events whose attendee list this member may open (a link under the card). */
-  attendeeLists?: ReadonlySet<string>;
+  /** Signed in: what goes under an event's card for its managers (the attendee list, Duplicate). */
+  cardActions?: (eventId: string) => ReactNode;
 }) {
   const { t } = useTranslation();
   const view = search.view ?? "list";
@@ -228,7 +227,7 @@ export function EventsBrowser({
         <EventsMapLayout upcoming={upcoming ?? []} past={past} branches={branchPoints}>
           {(ctx) =>
             view === "list" ? (
-              <PublicList events={ctx.shown} attendeeLists={attendeeLists} />
+              <PublicList events={ctx.shown} cardActions={cardActions} />
             ) : (
               <PublicMonth events={upcoming ?? []} month={ctx.month} onMonth={ctx.setMonthOffset} />
             )
@@ -267,10 +266,10 @@ function BrowseTypeChip({ event }: { event: BrowseEvent }) {
 
 function PublicList({
   events,
-  attendeeLists,
+  cardActions,
 }: {
   events: BrowseEvent[];
-  attendeeLists?: ReadonlySet<string> | undefined;
+  cardActions?: ((eventId: string) => ReactNode) | undefined;
 }) {
   const { t, i18n } = useTranslation();
   if (!events.length)
@@ -320,7 +319,7 @@ function PublicList({
               )}
             </p>
           </Link>
-          {attendeeLists?.has(e.id) && <EventAttendeesLink eventId={e.id} />}
+          {cardActions?.(e.id)}
         </li>
       ))}
     </ul>

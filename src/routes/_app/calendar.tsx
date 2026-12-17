@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { CalendarDays, List } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
-import { offersAttendeeList } from "@/lib/attendee-list";
 import { isFollowerRoles, isNationalCoordinator } from "@/lib/roles";
 import { inFollowedBranches, useFollowedBranches } from "@/lib/followed-branches";
 import { CALENDAR_CATEGORIES, filterEvents, isScheduled, londonInput } from "@/lib/event-rules";
@@ -326,7 +325,7 @@ function CalendarPage() {
                 event={e}
                 now={now}
                 coverUrl={covers.get(e.id)}
-                attendees={offersAttendeeList(e, roles, profile?.branch_id)}
+                actions={actions.cardActions(e)}
               />
             ))
           ) : (
