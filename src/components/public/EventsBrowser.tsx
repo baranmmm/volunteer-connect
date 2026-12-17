@@ -22,6 +22,8 @@ import { eventOccursOn } from "@/lib/event-rules";
 import { dateLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { DateBadge, EventCardFacts } from "@/components/events/EventCardFacts";
+import { EventHoverInfo } from "@/components/events/EventHoverInfo";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { EventsMapLayout } from "@/components/public/events-map/EventsMapLayout";
 import { BranchPicker } from "@/components/public/BranchPicker";
@@ -333,70 +335,74 @@ function PublicMonth({
     end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }),
   });
   return (
-    <section data-testid="public-events-month" className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Button
-          variant="outline"
-          size="icon"
-          className="size-11"
-          aria-label={t("publicEvents.previousMonth")}
-          onClick={() => onMonth(-1)}
-        >
-          <ChevronLeft />
-        </Button>
-        <h2 className="text-lg font-semibold">
-          {new Intl.DateTimeFormat(dateLocale(i18n.language), {
-            month: "long",
-            year: "numeric",
-          }).format(month)}
-        </h2>
-        <Button
-          variant="outline"
-          size="icon"
-          className="size-11"
-          aria-label={t("publicEvents.nextMonth")}
-          onClick={() => onMonth(1)}
-        >
-          <ChevronRight />
-        </Button>
-      </div>
-      <ol className="grid grid-cols-1 gap-2 sm:grid-cols-7">
-        {days.map((day) => {
-          const key = format(day, "yyyy-MM-dd");
-          const on = events.filter((e) => eventOccursOn(e, key));
-          if (!isSameMonth(day, month) && !on.length)
-            return <li key={key} className="hidden sm:block" aria-hidden />;
-          return (
-            <li
-              key={key}
-              className={`min-h-20 rounded-xl border p-2 text-xs ${isSameMonth(day, month) ? "bg-card" : "bg-muted/50"} ${on.length ? "" : "hidden sm:block"}`}
-            >
-              <span className="font-semibold">
-                {new Intl.DateTimeFormat(dateLocale(i18n.language), {
-                  weekday: "short",
-                  day: "numeric",
-                }).format(day)}
-              </span>
-              <ul className="mt-1 space-y-1">
-                {on.map((e) => (
-                  <li key={e.id} data-testid="public-event-month-entry" data-event-id={e.id}>
-                    <Link
-                      to="/events/$id"
-                      params={{ id: e.id }}
-                      data-item-type={eventItemType(e)}
-                      className="item-pill flex min-w-0 items-center gap-1 rounded px-1 py-0.5 hover:underline"
-                    >
-                      <ItemTypeChip type={eventItemType(e)} compact />
-                      <span className="min-w-0 truncate">{e.title}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+    <TooltipProvider delayDuration={300}>
+      <section data-testid="public-events-month" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-11"
+            aria-label={t("publicEvents.previousMonth")}
+            onClick={() => onMonth(-1)}
+          >
+            <ChevronLeft />
+          </Button>
+          <h2 className="text-lg font-semibold">
+            {new Intl.DateTimeFormat(dateLocale(i18n.language), {
+              month: "long",
+              year: "numeric",
+            }).format(month)}
+          </h2>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-11"
+            aria-label={t("publicEvents.nextMonth")}
+            onClick={() => onMonth(1)}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-7">
+          {days.map((day) => {
+            const key = format(day, "yyyy-MM-dd");
+            const on = events.filter((e) => eventOccursOn(e, key));
+            if (!isSameMonth(day, month) && !on.length)
+              return <li key={key} className="hidden sm:block" aria-hidden />;
+            return (
+              <li
+                key={key}
+                className={`min-h-20 rounded-xl border p-2 text-xs ${isSameMonth(day, month) ? "bg-card" : "bg-muted/50"} ${on.length ? "" : "hidden sm:block"}`}
+              >
+                <span className="font-semibold">
+                  {new Intl.DateTimeFormat(dateLocale(i18n.language), {
+                    weekday: "short",
+                    day: "numeric",
+                  }).format(day)}
+                </span>
+                <ul className="mt-1 space-y-1">
+                  {on.map((e) => (
+                    <li key={e.id} data-testid="public-event-month-entry" data-event-id={e.id}>
+                      <EventHoverInfo event={{ ...e, location_tba: !!e.location_tba }}>
+                        <Link
+                          to="/events/$id"
+                          params={{ id: e.id }}
+                          data-item-type={eventItemType(e)}
+                          className="item-pill flex min-w-0 items-center gap-1 rounded px-1 py-0.5 hover:underline"
+                        >
+                          <ItemTypeChip type={eventItemType(e)} compact />
+                          <span className="min-w-0 truncate">{e.title}</span>
+                        </Link>
+                      </EventHoverInfo>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </TooltipProvider>
   );
 }
 
