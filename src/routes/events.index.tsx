@@ -2,7 +2,13 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
-import { eventImageUrl, pageMeta, siteOrigin } from "@/lib/public-meta";
+import {
+  DEFAULT_PREVIEW_ALT,
+  defaultPreview,
+  eventImageUrl,
+  pageMeta,
+  siteOrigin,
+} from "@/lib/public-meta";
 import { landingHero, landingQuery } from "@/lib/landing.functions";
 import {
   LandingFrame,
@@ -110,14 +116,13 @@ export const Route = createFileRoute("/events/")({
     const origin = loaderData?.origin ?? "";
     const hero = loaderData?.landing ? landingHero(loaderData.landing).event : undefined;
     // The next event's cover through the stable preview route; else a Dialogue Society photo.
-    const image =
-      hero?.image && origin ? eventImageUrl(origin, hero.id) : `${origin}/auth/join-1600.webp`;
+    const image = hero?.image && origin ? eventImageUrl(origin, hero.id) : defaultPreview(origin);
     const head = pageMeta({
       title: TITLE,
       description: DESCRIPTION,
       url: `${origin}/events`,
       image,
-      imageAlt: hero?.image ? hero.title : "Dialogue Society volunteers at an event",
+      imageAlt: hero?.image ? hero.title : DEFAULT_PREVIEW_ALT.join,
     });
     return {
       ...head,

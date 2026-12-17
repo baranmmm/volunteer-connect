@@ -62,11 +62,13 @@ export function AuthPage({
   );
 }
 
-/** Optimised copies of two Dialogue Society event photos (public/auth): sign-in and join. */
+/**
+ * Optimised copies of the two photos (public/auth): sign-in and join. `focus` keeps the faces in the crop: the phone
+ * banner cuts above and below the group, the desktop column cuts at the sides.
+ */
 const HERO_IMAGES = {
-  signin: { alt: "auth.heroAltSignIn", large: 1500, width: 1500, height: 1000, focus: "50% 50%" },
-  // The group sits in the lower part of the photo: keep it in the crop (desktop column and mobile banner).
-  join: { alt: "auth.heroAltJoin", large: 1600, width: 1600, height: 1200, focus: "50% 72%" },
+  signin: { alt: "auth.heroAltSignIn", large: 1600, width: 1600, height: 1236, focus: "62% 38%" },
+  join: { alt: "auth.heroAltJoin", large: 1600, width: 1600, height: 1280, focus: "90% 52%" },
 } as const;
 
 /** Desktop: the photo fills the left column with the hub's message; mobile: a short banner above the form. */

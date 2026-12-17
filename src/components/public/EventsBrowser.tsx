@@ -32,6 +32,7 @@ import { dateLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EventsMapLayout } from "@/components/public/events-map/EventsMapLayout";
+import { EventAttendeesLink } from "@/components/events/EventAttendeesLink";
 import { BranchPicker } from "@/components/public/BranchPicker";
 import {
   ALL_BRANCHES,
@@ -69,6 +70,8 @@ export function EventsBrowser({
   defaultSlugs = [],
   storageKey,
   actions,
+  manage,
+  attendeeLists,
 }: {
   search: EventsSearch;
   setSearch: (next: EventsSearchPatch) => void;
@@ -83,8 +86,12 @@ export function EventsBrowser({
   defaultSlugs?: string[] | undefined;
   /** Where the choice is remembered (per device signed out, per user signed in). */
   storageKey: string;
-  /** Signed in: buttons beside the heading (the Calendar's "Create event" for those who can create events). */
+  /** Signed in: the Calendar's event actions, beside the heading. */
   actions?: ReactNode;
+  /** Signed in, those who manage events: the events this list leaves out (ManageEvents), above the results. */
+  manage?: ReactNode;
+  /** Signed in: the events whose attendee list this member may open (a link under the card). */
+  attendeeLists?: ReadonlySet<string>;
 }) {
   const { t } = useTranslation();
   const view = search.view ?? "list";
@@ -210,6 +217,7 @@ export function EventsBrowser({
         </div>
         <Subscribe branch={branchFilterParam(search)} />
       </div>
+      {manage}
       {loading || resolving ? (
         <p className="text-muted-foreground">{t("common.loading")}</p>
       ) : error ? (
@@ -220,7 +228,7 @@ export function EventsBrowser({
         <EventsMapLayout upcoming={upcoming ?? []} past={past} branches={branchPoints}>
           {(ctx) =>
             view === "list" ? (
-              <PublicList events={ctx.shown} />
+              <PublicList events={ctx.shown} attendeeLists={attendeeLists} />
             ) : (
               <PublicMonth events={upcoming ?? []} month={ctx.month} onMonth={ctx.setMonthOffset} />
             )
@@ -257,7 +265,13 @@ function BrowseTypeChip({ event }: { event: BrowseEvent }) {
   );
 }
 
-function PublicList({ events }: { events: BrowseEvent[] }) {
+function PublicList({
+  events,
+  attendeeLists,
+}: {
+  events: BrowseEvent[];
+  attendeeLists?: ReadonlySet<string> | undefined;
+}) {
   const { t, i18n } = useTranslation();
   if (!events.length)
     return (
@@ -306,6 +320,7 @@ function PublicList({ events }: { events: BrowseEvent[] }) {
               )}
             </p>
           </Link>
+          {attendeeLists?.has(e.id) && <EventAttendeesLink eventId={e.id} />}
         </li>
       ))}
     </ul>

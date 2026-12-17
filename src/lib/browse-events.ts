@@ -1,4 +1,4 @@
-import type { HubEvent } from "@/lib/event-rules";
+import { filterEvents, isMeetingEvent, type HubEvent } from "@/lib/event-rules";
 import { branchIdsFromSlugs, type PublicEvent } from "@/lib/public-events";
 import { isPastEvent } from "@/lib/events-map";
 import { inFollowedBranches, type FollowedBranch } from "@/lib/followed-branches";
@@ -70,6 +70,34 @@ export function toBrowseEvent(
   };
 }
 
+/** The branch chips: national events, the chosen branches' own events and their regions' events; no choice = all. */
+export function branchMatcher(branch: string | undefined, structure: EventsStructure | undefined) {
+  const branches = structure?.branches ?? [];
+  const ids = branch ? branchIdsFromSlugs(branch, branches) : null;
+  const regions = new Set(branches.filter((b) => ids?.includes(b.id)).map((b) => b.region_id));
+  return (e: { scope: string; branch_id: string | null; region_id: string | null }) =>
+    !ids ||
+    e.scope === "national" ||
+    (!!e.branch_id && ids.includes(e.branch_id)) ||
+    (e.scope === "region" && !!e.region_id && regions.has(e.region_id));
+}
+
+export type ManagedGroup = "drafts" | "cancelled" | "past";
+/**
+ * The events the Calendar shows and the /events list leaves out: drafts (undated ones too), cancelled events, and past
+ * ones (latest first). Meetings' calendar entries stay on the Calendar.
+ */
+export function managedGroups(events: HubEvent[], now: Date): Record<ManagedGroup, HubEvent[]> {
+  const own = events.filter((e) => !isMeetingEvent(e));
+  const of = (past: boolean | null, keep: (e: HubEvent) => boolean) =>
+    filterEvents(own.filter(keep), past, "all", "all", now);
+  return {
+    drafts: of(null, (e) => e.status === "draft"),
+    cancelled: of(null, (e) => e.status === "cancelled"),
+    past: of(true, (e) => e.status === "published"),
+  };
+}
+
 /**
  * The signed-in /events lists. Public events come from the public functions (as signed out); members-only events the
  * user can see (listEvents, RLS) are added: published ones only, never meetings' calendar entries, upcoming ones in
@@ -105,15 +133,7 @@ export function memberBrowseLists(o: {
   const followed = o.followed;
   const follows = (e: BrowseEvent) =>
     !followed || inFollowedBranches({ ...e, audience: "public" }, followed);
-  const ids = o.branch ? branchIdsFromSlugs(o.branch, o.structure?.branches ?? []) : null;
-  const regions = new Set(
-    (o.structure?.branches ?? []).filter((b) => ids?.includes(b.id)).map((b) => b.region_id),
-  );
-  const inBranches = (e: BrowseEvent) =>
-    !ids ||
-    e.scope === "national" ||
-    (!!e.branch_id && ids.includes(e.branch_id)) ||
-    (e.scope === "region" && !!e.region_id && regions.has(e.region_id));
+  const inBranches = branchMatcher(o.branch, o.structure);
   const keep = (e: BrowseEvent) => follows(e) && inBranches(e);
   return { upcoming: upcoming.filter(keep), past: past.filter(keep) };
 }

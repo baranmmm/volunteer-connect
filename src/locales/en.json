@@ -106,8 +106,8 @@
     "followBranchHelp": "You will see this branch's public events. You can follow more branches in your profile.",
     "signInWelcome": "Welcome back. Sign in to see what's happening in your branch.",
     "createAccountTitle": "Create your account",
-    "heroAltSignIn": "Dialogue Society members talking around a table at a community roundtable",
-    "heroAltJoin": "People of different faiths sitting together around tables, reading and discussing texts at a Dialogue Society scriptural reasoning session in Bolton",
+    "heroAltSignIn": "A group of people sitting in a circle in a bright room, listening to each other",
+    "heroAltJoin": "Seven people of different ages and backgrounds talking and laughing together in a bright hall",
     "joinCopy": {
       "title": "Want to help bring your community together?",
       "text": "Dialogue Society volunteers organise iftar dinners, interfaith gatherings, school visits and community events across the UK. Whether you have an hour a month or more, there is a place for you.",
@@ -543,7 +543,6 @@
     "backToEvents": "Back to events",
     "leaflet": "View leaflet",
     "addCalendar": "Add to calendar",
-    "whatsapp": "Share on WhatsApp",
     "close": "Close",
     "previous": "Previous",
     "next": "Next",
@@ -3565,5 +3564,25 @@
       "date": "Date",
       "name": "Name"
     }
+  },
+  "share": {
+    "button": "Share",
+    "whatsapp": "WhatsApp",
+    "facebook": "Facebook",
+    "x": "X",
+    "linkedin": "LinkedIn",
+    "email": "Email",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "The link could not be copied.",
+    "liveTitle": "Your event is live",
+    "liveText": "Anyone can now see it on the website. Share it with people who might like to come."
+  },
+  "manageEvents": {
+    "title": "Manage events",
+    "drafts": "Drafts",
+    "cancelled": "Cancelled",
+    "past": "Past",
+    "showMore": "Show more"
   }
 }

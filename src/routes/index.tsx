@@ -3,7 +3,7 @@ import { useRedirect } from "@/lib/use-redirect";
 import { useAuth } from "@/lib/auth";
 import { Splash } from "@/components/landing/Splash";
 import { JoinPage, JOIN_DESCRIPTION, JOIN_TITLE } from "@/components/auth/JoinPage";
-import { pageMeta, siteOrigin } from "@/lib/public-meta";
+import { DEFAULT_PREVIEW_ALT, defaultPreview, pageMeta, siteOrigin } from "@/lib/public-meta";
 
 // The home page is the join page (sign-up form), server-rendered for signed-out visitors and link previews. The
 // public events, gallery and highlights (the former landing page) live on /events. The server never knows the
@@ -16,8 +16,8 @@ export const Route = createFileRoute("/")({
       title: JOIN_TITLE,
       description: JOIN_DESCRIPTION,
       url: `${loaderData?.origin ?? ""}/`,
-      image: `${loaderData?.origin ?? ""}/auth/join-1600.webp`,
-      imageAlt: "Dialogue Society volunteers at an event",
+      image: defaultPreview(loaderData?.origin ?? "", "join"),
+      imageAlt: DEFAULT_PREVIEW_ALT.join,
     }),
   component: Index,
 });

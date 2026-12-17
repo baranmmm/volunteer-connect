@@ -26,6 +26,7 @@ import { addEventVideo } from "@/lib/event-videos.functions";
 import { londonToday, MAX_PAST_EVENT_PHOTOS, validatePastEvent } from "@/lib/past-events";
 import { MAX_EVENT_VIDEOS, youtubeId } from "@/lib/youtube";
 import { translateError } from "@/lib/i18n";
+import { refreshEventLists } from "@/lib/event-cache";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -240,9 +241,10 @@ export function PastEventDialog({
         }
       for (const url of videos) await addVideo({ data: { eventId: id, url } });
       setVideos([]);
-      await Promise.all(
-        ["events", "event", "event-videos"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
-      );
+      await Promise.all([
+        refreshEventLists(qc),
+        ...["event", "event-videos"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
+      ]);
       toast.success(t("pastEvents.saved"));
       onSaved(id);
     } catch (e) {

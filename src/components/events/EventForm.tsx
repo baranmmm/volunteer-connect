@@ -18,6 +18,7 @@ import {
   MAX_EVENT_FILES,
   type HubEvent,
   type EventMedia,
+  eventTimeState,
 } from "@/lib/event-rules";
 import {
   prepareEventFile,
@@ -51,6 +52,9 @@ import { nonCoreInvitees, validateMeetingForm, type MeetingAudience } from "@/li
 import { createMeeting, listMeetingPeople } from "@/lib/meetings.functions";
 import { listMyWorkScopes } from "@/lib/work-scopes";
 import { translateError } from "@/lib/i18n";
+import { refreshEventLists } from "@/lib/event-cache";
+import { isShareable } from "@/lib/event-share";
+import { setLiveEvent } from "@/lib/live-event";
 import { toast } from "@/lib/toast";
 import { normalisePostcode } from "@/lib/branch-map";
 import { saveEventPostcode } from "@/lib/event-location.functions";
@@ -888,12 +892,17 @@ export function EventForm({
         if (!placed.located) toast.error(t("events.mapLocation.postcodeNotLocated"));
       }
       // Capacity or time changes can promote the waitlist or change registration rules: refresh those too.
-      await Promise.all(
-        ["events", "event", "registration-summary", "registrations", "my-registrations"].map(
-          (key) => qc.invalidateQueries({ queryKey: [key] }),
+      await Promise.all([
+        refreshEventLists(qc),
+        ...["event", "registration-summary", "registrations", "my-registrations"].map((key) =>
+          qc.invalidateQueries({ queryKey: [key] }),
         ),
-      );
+      ]);
       toast.success(t("events.saved"));
+      // A public event that was not live before: "Your event is live", with the share options (EventLiveDialog).
+      const live = { ...data, id };
+      const wasLive = event?.status === "published" && event.audience === "public";
+      if (!wasLive && isShareable(live) && !eventTimeState(live).past) setLiveEvent(live);
       onSaved(id);
     } catch (e) {
       setError(id ? `${t("events.partialError")} ${translateError(e)}` : translateError(e));

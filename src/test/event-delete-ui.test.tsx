@@ -45,7 +45,7 @@ vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     session: { user: { id: "user-id" } },
     profile: { status: "active" },
-    roles: [],
+    roles: ["branch_manager"],
   }),
 }));
 vi.mock("@/lib/events.functions", () => ({ getEvent: vi.fn(), cancelEvent: vi.fn() }));
@@ -115,6 +115,30 @@ describe("event deletion UI permissions and confirmation", () => {
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/calendar" }));
     expect(mocks.remove).toHaveBeenCalledWith({ data: { id: "event-id" } });
     expect(mocks.removeQueries).toHaveBeenCalledWith({ queryKey: ["event", "event-id"] });
+  });
+  it("returns to /events when the event was opened from there", async () => {
+    window.sessionStorage.setItem("events.home", "/events");
+    render(<Component />);
+    fireEvent.click(screen.getByTestId("event-delete-button"));
+    fireEvent.click(screen.getByTestId("event-delete-confirm"));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/events" }));
+    // The public lists are read again too (the /events list shows the change without a reload).
+    expect(mocks.invalidate).toHaveBeenCalledWith({
+      queryKey: ["public-events"],
+      refetchType: "all",
+    });
+    window.sessionStorage.clear();
+  });
+  it("offers Share on a published public event only", () => {
+    const event = mocks.data["event"] as Record<string, unknown>;
+    Object.assign(event, { status: "published", audience: "members" });
+    const { unmount } = render(<Component />);
+    expect(screen.getByTestId("event-share-actions")).toBeTruthy();
+    expect(screen.queryByTestId("event-share-button")).toBeNull();
+    unmount();
+    event["audience"] = "public";
+    render(<Component />);
+    expect(screen.getByTestId("event-share-button")).toBeTruthy();
   });
   it("never offers deletion to a volunteer", () => {
     mocks.data["canManage"] = false;

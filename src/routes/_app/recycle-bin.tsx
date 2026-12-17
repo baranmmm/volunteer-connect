@@ -18,6 +18,7 @@ import {
 } from "@/lib/recycle-bin";
 import { isNationalCoordinator } from "@/lib/roles";
 import { formatDate, translateError } from "@/lib/i18n";
+import { refreshEventLists } from "@/lib/event-cache";
 import { toast } from "@/lib/toast";
 import { pageHead } from "@/components/app/head";
 import { Button } from "@/components/ui/button";
@@ -85,10 +86,10 @@ function RecycleBinPage() {
       qc.removeQueries({ queryKey: ["event", item.id] });
       qc.removeQueries({ queryKey: ["member", item.id] });
       qc.removeQueries({ queryKey: ["meeting", item.id] });
-      await Promise.all(
-        [
+      await Promise.all([
+        refreshEventLists(qc),
+        ...[
           "recycle-bin",
-          "events",
           "managed-event-requests",
           "my-event-requests",
           "pending-event-requests",
@@ -99,7 +100,7 @@ function RecycleBinPage() {
           "meetings",
           "meeting",
         ].map((key) => qc.invalidateQueries({ queryKey: [key] })),
-      );
+      ]);
       toast.success(t(permanent ? "recycleBin.permanentlyDeleted" : "recycleBin.restored"));
     } catch (e) {
       setError(translateError(e));

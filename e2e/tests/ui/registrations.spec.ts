@@ -181,7 +181,7 @@ test.describe("Event registrations", () => {
     const page = new EventPage(await pageAs(volunteer));
     await page.goto(event.id);
     await expect(page.page.getByTestId("event-share-actions")).toHaveCount(0);
-    await expect(page.page.getByTestId("event-share-whatsapp-button")).toHaveCount(0);
+    await expect(page.page.getByTestId("event-share-button")).toHaveCount(0);
     await expect(page.registrationCount()).toHaveText("1 / 10 registered");
     await expect(page.registrationUnavailable()).toHaveAttribute("data-reason", "cancelled");
     await expect(page.registrationStatus()).toHaveCount(0);
