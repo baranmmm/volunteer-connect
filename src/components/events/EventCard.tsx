@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import {
-  CalendarDays,
   MapPin,
   MessagesSquare,
   Utensils,
@@ -22,7 +21,7 @@ import { EventStatusBadge } from "./EventStatus";
 import { ExternalBadge } from "./ExternalBadge";
 import { PublicBadge } from "./PublicBadge";
 import { STATUS_CARD, cancelledTitle } from "./event-status-styles";
-import { eventDateText } from "./event-display";
+import { DateBadge, EventCardFacts } from "./EventCardFacts";
 import { RegistrationBadge } from "./RegistrationBadge";
 import { EventTypeChip } from "./MeetingBadge";
 import { eventItemType } from "@/lib/item-types";
@@ -84,28 +83,43 @@ export function EventCard({
         )}
       </div>
       <div className="min-w-0 flex-1 space-y-2 p-4">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <CalendarDays className="size-4" />
-          <span>{eventDateText(event, t)}</span>
+        <div className="flex items-start gap-3">
+          <DateBadge event={event} />
+          <h2
+            className={cn(
+              "min-w-0 flex-1 break-words text-xl font-semibold group-hover:text-primary",
+              cancelledTitle(event.status),
+            )}
+          >
+            {event.title}
+          </h2>
           {event.series_id && (
             <span
               data-testid="event-recurring-icon"
               title={t("events.recurring.label")}
-              className="inline-flex shrink-0 text-muted-foreground"
+              className="mt-1 inline-flex shrink-0 text-muted-foreground"
             >
               <Repeat className="size-4" aria-hidden />
               <span className="sr-only">{t("events.recurring.label")}</span>
             </span>
           )}
         </div>
-        <h2
-          className={cn(
-            "break-words text-xl font-semibold group-hover:text-primary",
-            cancelledTitle(event.status),
-          )}
-        >
-          {event.title}
-        </h2>
+        <EventCardFacts
+          event={event}
+          location={event.location_type === "in_person" ? event.location : null}
+          locationTba={event.location_type !== "online" && !!event.location_tba}
+          online={event.location_type === "online"}
+          place={
+            isMeetingEvent(event) && meetingPlacePending(event) ? (
+              <p className="flex items-start gap-2" data-testid="event-card-place-pending">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <span className="break-words">
+                  {t(`meetings.place.pending.${meetingPlacePending(event)}`)}
+                </span>
+              </p>
+            ) : undefined
+          }
+        />
         <div className="flex flex-wrap items-center gap-2">
           <EventTypeChip event={event} />
           <EventStatusBadge status={event.status} />
@@ -122,31 +136,6 @@ export function EventCard({
           </span>
           <Badge variant="secondary">{t(`events.categories.${event.category}`)}</Badge>
         </div>
-        {isMeetingEvent(event) && meetingPlacePending(event) ? (
-          <p
-            className="flex items-start gap-1 text-sm text-muted-foreground"
-            data-testid="event-card-place-pending"
-          >
-            <MapPin className="mt-0.5 size-4 shrink-0" />
-            <span className="break-words">
-              {t(`meetings.place.pending.${meetingPlacePending(event)}`)}
-            </span>
-          </p>
-        ) : event.location_type === "online" ? (
-          <p className="text-sm text-muted-foreground">{t("events.online")}</p>
-        ) : (
-          (event.location || event.location_tba) && (
-            <p className="flex items-start gap-1 text-sm text-muted-foreground">
-              <MapPin className="mt-0.5 size-4 shrink-0" />
-              <span
-                className="break-words"
-                data-testid={event.location_tba ? "event-card-location-tba" : undefined}
-              >
-                {event.location_tba ? t("events.locationTba") : event.location}
-              </span>
-            </p>
-          )
-        )}
       </div>
     </Link>
   );

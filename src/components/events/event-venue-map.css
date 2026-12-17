@@ -1,0 +1,15 @@
+/* The venue pin of an event map (loaded with the lazy map chunk only): the primary colour with a white centre. */
+.event-venue-map .event-venue-pin {
+  background: transparent;
+  border: 0;
+  color: var(--primary);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+}
+.event-venue-map .event-venue-pin svg path {
+  fill: currentColor;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+.event-venue-map .leaflet-marker-draggable {
+  cursor: grab;
+}

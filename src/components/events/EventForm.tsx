@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useState, useRef, useEffect, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
@@ -58,7 +58,8 @@ import { isShareable } from "@/lib/event-share";
 import { setLiveEvent } from "@/lib/live-event";
 import { toast } from "@/lib/toast";
 import { normalisePostcode } from "@/lib/branch-map";
-import { saveEventPostcode } from "@/lib/event-location.functions";
+import { previewPostcode, saveEventPin, saveEventPostcode } from "@/lib/event-location.functions";
+import { findPostcode, venuePoint, type VenuePoint } from "@/lib/event-key-info";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -135,6 +136,9 @@ type Item = {
  * 'following' or 'all'). Creating with the category "Meeting" turns it into a meeting form (invitees, meeting repeat)
  * that saves through createMeeting and opens the meeting page. With `copy`, a new event filled from another one.
  */
+// The pin picker's map (Leaflet) loads only when an in-person event has a located venue.
+const EventVenueMap = lazy(() => import("./EventVenueMap"));
+
 export function EventForm({
   event,
   copy,
@@ -377,6 +381,50 @@ export function EventForm({
   const repeatTouched = useRef(false);
   // "To be announced", places per registration and the gallery tick apply to single events only.
   const singleEvent = !event?.series_id && !(repeatEditable && repeat.freq !== "none");
+  // The venue pin (in-person single events): from the saved point, or looked up from the postcode (the field, else a
+  // postcode in the address). A dragged pin is stored on save (set_event_pin); a copy keeps its source's pin.
+  const pinEligible = !meetingMode && singleEvent && locationType === "in_person" && !locationTba;
+  const typedPostcode = normalisePostcode(postcode);
+  const addressPostcode = typedPostcode ? null : findPostcode(location);
+  const pinPostcode = pinEligible ? typedPostcode || addressPostcode || "" : "";
+  const sourcePin = venuePoint(source?.latitude, source?.longitude);
+  const [pin, setPin] = useState<VenuePoint | null>(sourcePin);
+  const [pinMoved, setPinMoved] = useState(!event && !!sourcePin);
+  const [pinMissing, setPinMissing] = useState(false);
+  const lookPostcode = useServerFn(previewPostcode);
+  const savePin = useServerFn(saveEventPin);
+  // The postcode the pin was last placed from ("" = none yet); the saved point belongs to the saved postcode.
+  const pinFrom = useRef(
+    sourcePin ? (source?.postcode ?? findPostcode(source?.location ?? "") ?? "") : "",
+  );
+  const pinMovedRef = useRef(pinMoved);
+  pinMovedRef.current = pinMoved;
+  useEffect(() => {
+    if (!pinPostcode) {
+      // The postcode was removed: a looked-up pin goes with it (the save drops the point); a dragged one stays.
+      if (pinFrom.current && !pinMovedRef.current) setPin(null);
+      pinFrom.current = "";
+      setPinMissing(false);
+      return;
+    }
+    if (pinPostcode === pinFrom.current) return;
+    let live = true;
+    const timer = window.setTimeout(() => {
+      lookPostcode({ data: { postcode: pinPostcode } })
+        .then((found) => {
+          if (!live) return;
+          pinFrom.current = pinPostcode;
+          setPinMissing(!found);
+          setPin(found ? { latitude: found.latitude, longitude: found.longitude } : null);
+          setPinMoved(false);
+        })
+        .catch(() => undefined);
+    }, 600);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [pinPostcode, lookPostcode]);
   // Where ticket types are saved: this event, or series-wide (template and upcoming dates, no sales windows).
   const ticketScope =
     event?.series_id && (seriesMode === "following" || seriesMode === "all")
@@ -906,10 +954,17 @@ export function EventForm({
             item.media.in_gallery = !!item.inGallery;
           }
       // The map postcode: saved (and geocoded on the server) only when it changed; an online event drops it.
-      const wantedPostcode = normalisedPostcode ?? "";
+      // An empty field takes the postcode written in the address.
+      const wantedPostcode =
+        normalisedPostcode || (withPostcode && !locationTba ? (findPostcode(location) ?? "") : "");
       if (wantedPostcode !== (event?.postcode ?? "") && (withPostcode || event?.postcode)) {
         const placed = await savePostcode({ data: { eventId: id, postcode: wantedPostcode } });
         if (!placed.located) toast.error(t("events.mapLocation.postcodeNotLocated"));
+      }
+      // A pin the organiser dragged (after the postcode, which would otherwise replace it).
+      if (withPostcode && !locationTba && pinMoved && pin) {
+        await savePin({ data: { eventId: id, latitude: pin.latitude, longitude: pin.longitude } });
+        setPinMoved(false);
       }
       // Capacity or time changes can promote the waitlist or change registration rules: refresh those too.
       await Promise.all([
@@ -1319,6 +1374,42 @@ export function EventForm({
                 <p className="text-xs text-muted-foreground">
                   {t("events.mapLocation.postcodeHelp")}
                 </p>
+                {pinEligible && addressPostcode && (
+                  <p data-testid="event-form-pin-from-address" className="text-xs">
+                    {t("events.pin.fromAddress", { postcode: addressPostcode })}
+                  </p>
+                )}
+                {pinEligible && pinMissing && !pin && (
+                  <p
+                    data-testid="event-form-pin-not-found"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {t("events.pin.notFound")}
+                  </p>
+                )}
+                {/* Leaflet loads once the section is open. */}
+                {pinEligible && pin && open["location"] && (
+                  <div className="space-y-1.5 pt-2">
+                    <Label>{t("events.pin.title")}</Label>
+                    <div
+                      data-testid="event-form-pin-map"
+                      data-moved={pinMoved ? "true" : undefined}
+                      className="h-56 overflow-hidden rounded-lg border bg-muted"
+                    >
+                      <Suspense fallback={null}>
+                        <EventVenueMap
+                          point={pin}
+                          label={location.trim() || title}
+                          onMove={(p) => {
+                            setPin(p);
+                            setPinMoved(true);
+                          }}
+                        />
+                      </Suspense>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{t("events.pin.help")}</p>
+                  </div>
+                )}
               </div>,
             )}
           {!meetingMode &&

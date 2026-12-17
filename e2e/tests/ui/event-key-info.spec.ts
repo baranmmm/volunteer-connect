@@ -1,0 +1,112 @@
+// Date, time and place under the title (member and public event pages, EN and TR), the venue map with its Google
+// Maps buttons, and the date line and badge on the /events cards.
+import { test, expect } from "../../fixtures/roles";
+import { LanguageSwitcher } from "../../pages/components/LanguageSwitcher";
+import { APP_LOAD_TIMEOUT } from "../../pages/app";
+import { adminClient } from "../../api/SupabaseClient";
+
+const VENUE = "E2E Community Hall";
+const ADDRESS = "402 Holloway Road, London N7 6PZ";
+const QUERY = encodeURIComponent(`${VENUE}, ${ADDRESS}`);
+const londonDay = (days: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(Date.now() + days * 86400000));
+const fullDate = (day: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .format(new Date(`${day}T12:00:00Z`))
+    .replace(/^(\p{L}+),\s/u, "$1 ");
+
+/** The venue with its address on a second line, and a located point (as geocoding on save would store it). */
+async function placeVenue(id: string) {
+  const { error } = await adminClient()
+    .from("events")
+    .update({ location: `${VENUE}\n${ADDRESS}`, latitude: 51.5513, longitude: -0.1137 })
+    .eq("id", id);
+  expect(error).toBeNull();
+}
+
+test.describe("Event key info and venue map", () => {
+  test("public page: date, time and venue under the title in EN and TR, the map and the Google Maps buttons; cards show the date and venue", async ({ page, freshUser, freshEvent }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const day = londonDay(9);
+    const event = await freshEvent(manager, { label: "key info public", status: "published", startLocal: `${day}T17:30`, durationMinutes: 180, audience: "public" });
+    await placeVenue(event.id);
+    await page.goto(`/events/${event.id}`);
+    const info = page.getByTestId("event-key-info");
+    await expect(info).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(info.getByTestId("event-key-date")).toHaveText(fullDate(day, "en-GB"));
+    await expect(info.getByTestId("event-key-time")).toContainText("17:30 to 20:30");
+    await expect(info.getByTestId("event-key-venue")).toHaveText(VENUE);
+    await expect(info.getByTestId("event-key-address")).toHaveText(ADDRESS);
+    // The map loads lazily with one pin; the buttons carry the encoded address.
+    const map = page.getByTestId("event-venue-map");
+    await map.scrollIntoViewIfNeeded();
+    await expect(map.locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-map-open")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
+    await expect(page.getByTestId("event-map-directions")).toHaveAttribute("href", `https://www.google.com/maps/dir/?api=1&destination=${QUERY}`);
+    // Turkish.
+    const language = new LanguageSwitcher(page);
+    await expect(async () => {
+      await language.toggle("tr").click();
+      await language.expectLanguage("tr");
+    }).toPass({ timeout: APP_LOAD_TIMEOUT });
+    await expect(info.getByTestId("event-key-date")).toHaveText(fullDate(day, "tr-TR"));
+    await expect(info.getByTestId("event-key-time")).toContainText("17:30 – 20:30");
+    await expect(page.getByTestId("event-map-directions")).toContainText("Yol tarifi");
+    // The /events card: a date badge, and the date, time and venue name on their own lines.
+    await page.goto("/events?branches=medway");
+    const card = page.locator(`[data-testid="public-event-card"][data-event-id="${event.id}"]`);
+    await expect(card).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(card.getByTestId("event-date-badge")).toBeVisible();
+    await expect(card.getByTestId("event-card-when")).toContainText("17:30 – 20:30");
+    await expect(card.getByTestId("event-card-location")).toHaveText(VENUE);
+  });
+
+  test("public page: online and TBA events have no map and no Google Maps buttons", async ({ page, freshUser, freshEvent }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const online = await freshEvent(manager, { label: "key info online", status: "published", startInMinutes: 6 * 24 * 60, audience: "public", onlineUrl: "https://meet.example.org/e2e-key-info" });
+    const tba = await freshEvent(manager, { label: "key info tba", status: "published", startInMinutes: 6 * 24 * 60, audience: "public", locationTba: true });
+    await page.goto(`/events/${online.id}`);
+    await expect(page.getByTestId("public-event-online")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-key-date")).toBeVisible();
+    await expect(page.getByTestId("event-location-map")).toHaveCount(0);
+    await page.goto(`/events/${tba.id}`);
+    await expect(page.getByTestId("public-event-location")).toHaveAttribute("data-tba", "true", { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-location-map")).toHaveCount(0);
+    await expect(page.getByTestId("event-map-open")).toHaveCount(0);
+  });
+
+  test("member page: key info with Add to calendar next to the date, the map and buttons; Turkish; online and TBA without a map", async ({ pageAs, freshUser, freshEvent }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const day = londonDay(8);
+    const event = await freshEvent(manager, { label: "key info member", status: "published", startLocal: `${day}T17:30`, durationMinutes: 180 });
+    const online = await freshEvent(manager, { label: "key info member online", status: "published", startInMinutes: 6 * 24 * 60, onlineUrl: "https://meet.example.org/e2e-key-info-member" });
+    const tba = await freshEvent(manager, { label: "key info member tba", status: "published", startInMinutes: 6 * 24 * 60, locationTba: true });
+    await placeVenue(event.id);
+    const page = await pageAs("volunteerMedway", { language: "en" });
+    await page.goto(`/events/${event.id}`);
+    const info = page.getByTestId("event-key-info");
+    await expect(info).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(info.getByTestId("event-key-date")).toHaveText(fullDate(day, "en-GB"));
+    await expect(info.getByTestId("event-key-time")).toContainText("17:30 to 20:30");
+    await expect(info.getByTestId("event-detail-location-link")).toContainText(VENUE);
+    await expect(info.getByTestId("event-add-to-calendar-button")).toBeVisible();
+    const map = page.getByTestId("event-venue-map");
+    await map.scrollIntoViewIfNeeded();
+    await expect(map.locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-map-open")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
+
+    await page.goto(`/events/${online.id}`);
+    await expect(page.getByTestId("event-detail-online-link")).toHaveAttribute("href", "https://meet.example.org/e2e-key-info-member", { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-location-map")).toHaveCount(0);
+    await page.goto(`/events/${tba.id}`);
+    await expect(page.getByTestId("event-detail-location-tba")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-location-map")).toHaveCount(0);
+
+    // A member whose saved language is Turkish (the profile language wins over the device).
+    const turkish = await pageAs(await freshUser({ language: "tr" }), { language: "tr" });
+    await turkish.goto(`/events/${event.id}`);
+    await expect(turkish.getByTestId("event-key-date")).toHaveText(fullDate(day, "tr-TR"), { timeout: APP_LOAD_TIMEOUT });
+    await expect(turkish.getByTestId("event-key-time")).toContainText("17:30 – 20:30");
+    await expect(turkish.getByTestId("event-map-open")).toContainText("Google Haritalar'da aç");
+  });
+});

@@ -1,0 +1,100 @@
+// The venue map of an event (loaded lazily, in the browser only): CARTO Positron tiles (OpenStreetMap without a key)
+// and one pin on the venue. With `onMove` the pin can be dragged (the event form's pin picker).
+import { useEffect, useRef } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import "@/components/regions/branch-map.css";
+import "./event-venue-map.css";
+import { pageBasemapTiles } from "@/lib/map-tiles";
+import type { VenuePoint } from "@/lib/event-key-info";
+
+const PIN = L.divIcon({
+  className: "event-venue-pin",
+  html: '<svg viewBox="0 0 24 32" width="32" height="42" aria-hidden="true"><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.4 12 32 12 32s12-11.6 12-20.3C24 5.2 18.6 0 12 0z"/><circle cx="12" cy="11.5" r="4.5" fill="#fff"/></svg>',
+  iconSize: [32, 42],
+  iconAnchor: [16, 42],
+});
+const ZOOM = 16;
+
+type Props = {
+  point: VenuePoint;
+  /** The marker's accessible name (the venue). */
+  label: string;
+  onMove?: ((point: VenuePoint) => void) | undefined;
+};
+
+export default function EventVenueMap({ point, label, onMove }: Props) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const marker = useRef<L.Marker | null>(null);
+  const move = useRef(onMove);
+  move.current = onMove;
+  const draggable = !!onMove;
+
+  useEffect(() => {
+    if (!el.current) return;
+    const tiles = pageBasemapTiles();
+    const m = L.map(el.current, {
+      scrollWheelZoom: false,
+      keyboard: true,
+      // A small map inside a scrolling page: on touch screens one finger scrolls the page (the picker drags the pin).
+      dragging: draggable || !L.Browser.mobile,
+    });
+    m.attributionControl.setPrefix(
+      '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
+    );
+    L.tileLayer(tiles.url, {
+      maxZoom: 19,
+      subdomains: tiles.subdomains,
+      attribution: tiles.attribution,
+      className: "branch-map-tiles",
+      detectRetina: false,
+    }).addTo(m);
+    el.current.dataset["basemap"] = tiles.provider;
+    const mk = L.marker([point.latitude, point.longitude], {
+      icon: PIN,
+      title: label,
+      alt: label,
+      keyboard: draggable,
+      draggable,
+      autoPan: true,
+    }).addTo(m);
+    mk.on("dragend", () => {
+      const p = mk.getLatLng();
+      move.current?.({ latitude: p.lat, longitude: p.lng });
+    });
+    m.setView([point.latitude, point.longitude], ZOOM);
+    map.current = m;
+    marker.current = mk;
+    const resize = new ResizeObserver(() => m.invalidateSize());
+    resize.observe(el.current);
+    return () => {
+      resize.disconnect();
+      m.remove();
+      map.current = null;
+      marker.current = null;
+    };
+    // The map is built once; later points move the pin below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A new point (another postcode): move the pin and the view.
+  useEffect(() => {
+    const m = map.current;
+    const mk = marker.current;
+    if (!m || !mk) return;
+    const current = mk.getLatLng();
+    if (current.lat === point.latitude && current.lng === point.longitude) return;
+    mk.setLatLng([point.latitude, point.longitude]);
+    m.setView([point.latitude, point.longitude], Math.max(m.getZoom(), ZOOM - 1));
+  }, [point.latitude, point.longitude]);
+
+  return (
+    <div
+      ref={el}
+      data-testid="event-venue-map-canvas"
+      data-draggable={draggable ? "true" : undefined}
+      className="branch-map event-venue-map h-full w-full"
+    />
+  );
+}
