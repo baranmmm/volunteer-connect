@@ -2,6 +2,7 @@
 import { test, expect, runId } from "../../fixtures/roles";
 import { TINY_PNG, createTempBranch, deleteTempBranch } from "../../api/eventRequests";
 import { AuthPage } from "../../pages/AuthPage";
+import { LanguageSwitcher } from "../../pages/components/LanguageSwitcher";
 import { BranchFilter } from "../../pages/components/BranchFilter";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
 import { userPassword } from "../../setup/env";
@@ -60,12 +61,35 @@ test.describe("Public events (signed out)", () => {
     await expect(detail).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await expect(page.getByTestId("public-event-online")).toBeVisible();
     await expect(page.locator("body")).not.toContainText("e2e-public-room");
-    await page.getByTestId("public-event-register").click();
+    await page.getByTestId("public-event-sign-in").click();
     await expect(page).toHaveURL(new RegExp(`/sign-in\\?redirect=%2Fevents%2F${online.id}`));
     await new AuthPage(page).signIn(seed.users.volunteerMedway.email, userPassword());
     await expect(page).toHaveURL(new RegExp(`/events/${online.id}$`), { timeout: APP_LOAD_TIMEOUT });
     await expect(page.getByTestId("event-public-badge")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await context.close();
+  });
+
+  test("the member box says Sign in / Giriş yap like Create account; the guest form has the only Register button", async ({ page, freshUser, freshEvent }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const event = await freshEvent(manager, { label: "public sign in", status: "published", startInMinutes: 4 * 24 * 60, audience: "public" });
+    await page.goto(`/events/${event.id}`);
+    const language = new LanguageSwitcher(page);
+    const signIn = page.getByTestId("public-event-sign-in"), create = page.getByTestId("public-event-create-account");
+    const detail = page.getByTestId("public-event-detail");
+    for (const [lang, signInText, registerText] of [["en", "Sign in", "Register"], ["tr", "Giriş yap", "Kaydol"]] as const) {
+      // Server-rendered: the switch answers once the page is interactive.
+      await expect(async () => {
+        await language.toggle(lang).click();
+        await language.expectLanguage(lang);
+      }).toPass({ timeout: APP_LOAD_TIMEOUT });
+      await expect(signIn).toHaveText(signInText);
+      expect(await signIn.getAttribute("class")).toBe(await create.getAttribute("class"));
+      await expect(page.getByTestId("guest-form-submit")).toHaveText(registerText);
+      await expect(detail.getByRole("button", { name: registerText, exact: true })).toHaveCount(1);
+      await expect(detail.getByRole("link", { name: registerText, exact: true })).toHaveCount(0);
+    }
+    await signIn.click();
+    await expect(page).toHaveURL(new RegExp(`/sign-in\\?redirect=%2Fevents%2F${event.id}`));
   });
 
   test("server-rendered HTML (no JavaScript) has the content and link previews, never the online link", async ({ request, freshUser, freshEvent }) => {
