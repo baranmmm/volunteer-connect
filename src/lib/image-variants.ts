@@ -76,3 +76,24 @@ export function buildSignedImage(input: {
     srcSet: entries.map(([url, w]) => `${url} ${w}w`).join(", "),
   };
 }
+
+/** An image whose original is not offered: the 640 and 1280 px copies only. */
+export function buildCopiesImage(input: {
+  w640: string;
+  w1280: string;
+  width: number | null;
+  height: number | null;
+}): SignedImage {
+  const { w640, w1280, width, height } = input;
+  const at = (side: number) =>
+    width && height ? imageVariantSize(width, height, side).width : side;
+  const small = at(640),
+    large = at(1280);
+  return {
+    width,
+    height,
+    src: w1280,
+    small: w640,
+    srcSet: small === large ? `${w1280} ${large}w` : `${w640} ${small}w, ${w1280} ${large}w`,
+  };
+}

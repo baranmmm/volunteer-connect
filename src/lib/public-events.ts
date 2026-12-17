@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { eventEnd, eventStart } from "@/lib/event-rules";
 import { questionsSchema } from "@/lib/event-questions";
+import type { SignedImage } from "@/lib/image-variants";
 
 /**
  * Public events (no sign-in). The database functions get_public_events / get_public_event return only these fields:
- * never online links, attendees, contacts, creators or files other than the first image (signed by the server).
+ * never online links, attendees, contacts, creators or files other than the first image (signed by the server). The
+ * photos an organiser opened to the public come from get_public_event_photos.
  */
 export const publicEventSchema = z.object({
   id: z.string().uuid(),
@@ -46,6 +48,19 @@ export const publicEventSchema = z.object({
 });
 export type PublicEvent = z.infer<typeof publicEventSchema>;
 export const publicEventsSchema = z.array(publicEventSchema);
+
+/** get_public_event_photos: paths of the two copies (for the server to sign), never of the original. */
+export const publicEventPhotosSchema = z.array(
+  z.object({
+    id: z.string().uuid(),
+    w640: z.string(),
+    w1280: z.string(),
+    width: z.number().int().nullable(),
+    height: z.number().int().nullable(),
+    cover: z.boolean(),
+  }),
+);
+export type PublicEventPhoto = SignedImage & { id: string };
 
 /** Branch names in URLs: lower case, spaces as hyphens (/events?branch=medway,brighton). */
 export function branchSlug(name: string) {
