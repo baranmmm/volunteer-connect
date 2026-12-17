@@ -43,11 +43,16 @@ describe("public page metadata", () => {
     const origin = "https://hub.test";
     const cover = { width: 2560, height: 1440, srcSet: "a 640w" };
     expect(eventPreview(origin, event, cover)).toEqual({
-      image: { url: `${origin}/api/public/event-image/${event.id}`, width: 1280, height: 720 },
+      image: { url: `${origin}/api/public/event-image/${event.id}.jpg`, width: 1280, height: 720 },
       alt: event.title,
     });
-    // Without the resized copies the original is served.
-    expect(eventPreview(origin, event, { ...cover, srcSet: null }).image.width).toBe(2560);
+    // Without the resized copies: the size of a small original; none for one that may be scaled down.
+    const original = (width: number, height: number) =>
+      eventPreview(origin, event, { width, height, srcSet: null }).image;
+    expect(original(800, 450)).toMatchObject({ width: 800, height: 450 });
+    expect(original(2560, 1440)).toEqual({
+      url: `${origin}/api/public/event-image/${event.id}.jpg`,
+    });
     const fallback = eventPreview(origin, { ...event, has_image: false }, null).image;
     expect(fallback).toEqual(defaultPreview(origin));
     const { meta } = pageMeta({ title: "T", description: "D", url: origin, image: fallback });

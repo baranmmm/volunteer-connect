@@ -14,13 +14,15 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: { queryKey: string[] }) => ({
+  useQuery: ({ queryKey, enabled }: { queryKey: string[]; enabled?: boolean }) => ({
     data:
-      queryKey[0] === "event-branches"
-        ? [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Branch" }]
-        : queryKey[0] === "event-ticket-settings"
-          ? { collect_names: false, max_places: 1, types: [] }
-          : [],
+      enabled === false
+        ? undefined
+        : queryKey[0] === "event-branches"
+          ? [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Branch" }]
+          : queryKey[0] === "event-ticket-settings"
+            ? { collect_names: false, max_places: 1, types: [] }
+            : [],
     isLoading: false,
     isSuccess: true,
   }),
@@ -73,6 +75,8 @@ vi.mock("@/components/events/EventDialog", () => ({
 }));
 import "@/lib/i18n";
 import { EventForm } from "@/components/events/EventForm";
+import { eventCopy } from "@/lib/event-duplicate";
+import type { HubEvent } from "@/lib/event-rules";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -393,5 +397,107 @@ describe("Meeting category", () => {
     );
     expect(onClose).toHaveBeenCalled();
     expect(mocks.save).not.toHaveBeenCalled();
+  });
+});
+describe("Duplicate", () => {
+  it("fills the form from the event without its dates, and saves a new draft with new questions and ticket types", async () => {
+    mocks.saveTickets.mockResolvedValue({ collect_names: true, max_places: 4, types: [] });
+    mocks.saveQuestions.mockResolvedValue([]);
+    const original = {
+      id: "00000000-0000-4000-8000-000000000001",
+      title: "Dialogue dinner",
+      description: "An evening of conversation.",
+      location: "Dialogue House",
+      organizer: "DS Medway",
+      category: "dinner",
+      status: "published",
+      scope: "region",
+      audience: "public",
+      capacity: 40,
+      max_places: 4,
+      registration_enabled: true,
+      all_day: false,
+      start_at: "2027-01-10T18:00:00Z",
+      end_at: "2027-01-10T20:00:00Z",
+      location_type: "in_person",
+      media: [],
+    } as unknown as HubEvent;
+    const copy = eventCopy(
+      original,
+      [
+        {
+          id: "00000000-0000-4000-8000-0000000000d1",
+          position: 0,
+          type: "short_text",
+          label: "Diet",
+          help: null,
+          required: true,
+          options: [],
+          allow_other: false,
+          per_person: false,
+        },
+      ],
+      {
+        collect_names: true,
+        max_places: 4,
+        types: [
+          {
+            id: "00000000-0000-4000-8000-0000000000e1",
+            position: 0,
+            name: "Adult",
+            description: null,
+            price_pence: 1000,
+            capacity: null,
+            counts_toward_capacity: true,
+            members_only: false,
+            max_per_booking: 4,
+            sales_start: null,
+            sales_end: null,
+            archived: false,
+            spots_left: null,
+            on_sale: true,
+          },
+        ],
+      },
+      { file: null, failed: true },
+    );
+    render(<EventForm copy={copy} onClose={vi.fn()} onSaved={mocks.saved} />);
+    const value = (id: string) => (screen.getByTestId(id) as HTMLInputElement).value;
+    expect(screen.getByTestId("event-form-duplicate-note")).toBeTruthy();
+    expect(value("event-form-title")).toBe("Dialogue dinner");
+    expect(value("event-form-start-date")).toBe("");
+    expect(value("event-form-end-date")).toBe("");
+    // The cover could not be read: the form says so instead of dropping it silently.
+    expect(screen.getByText(/cover image could not be copied/i)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("event-form-save-draft"));
+    await waitFor(() => expect(mocks.saved).toHaveBeenCalledWith("saved-draft"));
+    expect(mocks.save).toHaveBeenCalledWith({
+      data: {
+        id: null,
+        event: expect.objectContaining({
+          title: "Dialogue dinner",
+          description: "An evening of conversation.",
+          location: "Dialogue House",
+          organizer: "DS Medway",
+          category: "dinner",
+          scope: "region",
+          audience: "public",
+          capacity: 40,
+          max_places: 4,
+          start_at: null,
+          end_at: null,
+          status: "draft",
+        }),
+      },
+    });
+    expect(mocks.saveTickets.mock.calls[0]![0].data).toMatchObject({
+      eventId: "saved-draft",
+      collectNames: true,
+      types: [{ id: null, name: "Adult", price_pence: 1000 }],
+    });
+    expect(mocks.saveQuestions.mock.calls[0]![0].data).toMatchObject({
+      eventId: "saved-draft",
+      questions: [{ id: null, label: "Diet", required: true }],
+    });
   });
 });

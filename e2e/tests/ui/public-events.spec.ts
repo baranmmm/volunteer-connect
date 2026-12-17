@@ -9,7 +9,7 @@ import { EventFormDialog } from "../../pages/components/EventFormDialog";
 import { EVENT_TITLE_PREFIX, deleteEvents } from "../../api/events";
 import { MEETING_TITLE_PREFIX, createMeetingAs, inDays } from "../../api/work";
 import { adminClient } from "../../api/SupabaseClient";
-import { copyNames, solidPng, storedEventObjects } from "../../api/images";
+import { copyNames, jpegSize, solidPng, storedEventObjects } from "../../api/images";
 
 const londonDay = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(Date.now() + days * 86400000));
 
@@ -85,7 +85,7 @@ test.describe("Public events (signed out)", () => {
     expect(meta(html, "og:description")).toBeTruthy();
     expect(meta(html, "twitter:card")).toBe("summary_large_image");
     const image = meta(html, "og:image");
-    expect(image).toMatch(new RegExp(`^https?://[^/]+/api/public/event-image/${event.id}$`));
+    expect(image).toMatch(new RegExp(`^https?://[^/]+/api/public/event-image/${event.id}\\.jpg$`));
     expect(html).toMatch(/<link rel="canonical" href="[^"]+\/events\//);
     expect(html).toMatch(/<script type="application\/ld\+json">\{[^<]*"@type":"Event"/);
     expect(html, "the online link never reaches the HTML").not.toContain("e2e-ssr-room");
@@ -95,7 +95,8 @@ test.describe("Public events (signed out)", () => {
     expect(cover.status()).toBe(200);
     expect(cover.headers()["content-type"]).toMatch(/^image\//);
     expect(cover.headers()["cache-control"]).toMatch(/public, max-age=\d+/);
-    expect((await request.get(`/api/public/event-image/${members.id}`)).status()).toBe(404);
+    for (const path of [members.id, `${members.id}.jpg`, "not-an-id.jpg"])
+      expect((await request.get(`/api/public/event-image/${path}`)).status(), path).toBe(404);
 
     // /events: the list, the hero and the landing sections in the HTML, its own preview; signed links, so no-store.
     const list = await request.get("/events");
@@ -214,6 +215,16 @@ test.describe("Event audience", () => {
       const srcset = (await image.getAttribute("srcset"))!;
       expect(srcset).toContain("/storage/v1/object/sign/event-media/");
       expect(srcset).toContain(".w640.webp?token=");
+      // Link previews get that cover as a JPEG of the stated size; addresses shared before still serve the stored WebP.
+      const html = await (await anon.request.get(`/events/${id}`)).text();
+      const meta = (key: string) => new RegExp(`<meta property="${key}" content="([^"]*)"`).exec(html)?.[1];
+      expect([meta("og:image:width"), meta("og:image:height")]).toEqual(["1280", "720"]);
+      const preview = await anon.request.get(new URL(meta("og:image")!).pathname);
+      expect(preview.headers()["content-type"]).toBe("image/jpeg");
+      expect(preview.headers()["cache-control"]).toContain("max-age=86400");
+      expect(jpegSize(await preview.body())).toEqual({ width: 1280, height: 720 });
+      const stored = await anon.request.get(`/api/public/event-image/${id}`);
+      expect(stored.headers()["content-type"]).toBe("image/webp");
       await context.close();
     } finally {
       await deleteEvents([id]);

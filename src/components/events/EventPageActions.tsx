@@ -1,6 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { History, ListChecks, Plus, Send } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
 import { isFollowerRoles, isNationalCoordinator } from "@/lib/roles";
@@ -12,6 +14,12 @@ import {
   OverflowMenu,
   OverflowMenuItem,
 } from "@/components/app/CompactToolbar";
+import { offersAttendeeList } from "@/lib/attendee-list";
+import { offersDuplicate } from "@/lib/event-duplicate";
+import type { HubEvent } from "@/lib/event-rules";
+import { listMyWorkScopes } from "@/lib/work-scopes";
+import { DuplicateEventDialog } from "@/components/events/DuplicateEventDialog";
+import { EventCardActions } from "@/components/events/EventCardActions";
 import { EventForm } from "@/components/events/EventForm";
 import { PastEventDialog } from "@/components/events/PastEventDialog";
 import { RequestEventButton, RequestEventDialog } from "@/components/requests/RequestEventButton";
@@ -20,7 +28,8 @@ import { RequestEventButton, RequestEventDialog } from "@/components/requests/Re
  * The event actions of the Calendar and of /events, with the same buttons, dialogs and permission checks: Create event
  * and Add past event (managers and National Coordinators), Request an event and My requests (members, not followers or
  * National Coordinators). Wider screens: `buttons` in the page header. Phones (< 640px): `more` is the "More actions"
- * menu and Create event a floating button (in `overlays`, with the dialogs).
+ * menu and Create event a floating button (in `overlays`, with the dialogs). `cardActions`: what goes under an event's
+ * card (the attendee list, Duplicate), for the event's own managers.
  * Test ids start with the page: `calendar-create-event-button`, `events-create-event-button`...
  */
 export function useEventPageActions({
@@ -32,7 +41,7 @@ export function useEventPageActions({
   onCreated?: (id: string) => void;
 }) {
   const { t } = useTranslation();
-  const { roles, isManager } = useAuth();
+  const { session, profile, roles, isManager } = useAuth();
   const navigate = useNavigate();
   const narrow = useNarrowScreen();
   const follower = isFollowerRoles(roles),
@@ -42,6 +51,15 @@ export function useEventPageActions({
   const [creating, setCreating] = useState(false),
     [addingPast, setAddingPast] = useState(false),
     [requesting, setRequesting] = useState(false);
+  // "Duplicate" on a card: the create form filled from that event.
+  const [duplicating, setDuplicating] = useState<string | null>(null);
+  const scopesFn = useServerFn(listMyWorkScopes);
+  const scopes = useQuery({
+    queryKey: ["work-scopes", session?.user.id],
+    queryFn: () => scopesFn(),
+    enabled: canCreate && !!session,
+    staleTime: 60000,
+  });
   const created = useRef(onCreated);
   created.current = onCreated;
   // The open form is not re-rendered by the page (the Calendar's clock, list updates), so its lists and pickers stay
@@ -59,6 +77,33 @@ export function useEventPageActions({
         />
       ) : null,
     [creating, navigate],
+  );
+  const duplicateForm = useMemo(
+    () =>
+      duplicating ? (
+        <DuplicateEventDialog
+          eventId={duplicating}
+          onClose={() => setDuplicating(null)}
+          onSaved={(id) => {
+            setDuplicating(null);
+            if (created.current) created.current(id);
+            else void navigate({ to: "/events/$id", params: { id } });
+          }}
+        />
+      ) : null,
+    [duplicating, navigate],
+  );
+  /** The actions under an event's card (none for those who do not run the event). */
+  const cardActions = (event: HubEvent) => (
+    <EventCardActions
+      eventId={event.id}
+      attendees={offersAttendeeList(event, roles, profile?.branch_id)}
+      onDuplicate={
+        offersDuplicate(event, canCreate, scopes.data ?? [])
+          ? () => setDuplicating(event.id)
+          : undefined
+      }
+    />
   );
   // The dialogs opened from the menu unmount on close, so focus is put back on ⋯ by hand.
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -148,6 +193,7 @@ export function useEventPageActions({
         />
       )}
       {createForm}
+      {duplicateForm}
       {addingPast && (
         <PastEventDialog
           onClose={() => {
@@ -163,5 +209,5 @@ export function useEventPageActions({
       )}
     </>
   );
-  return { canCreate, buttons, more, overlays };
+  return { canCreate, buttons, more, overlays, cardActions };
 }

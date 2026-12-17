@@ -52,6 +52,7 @@ import { nonCoreInvitees, validateMeetingForm, type MeetingAudience } from "@/li
 import { createMeeting, listMeetingPeople } from "@/lib/meetings.functions";
 import { listMyWorkScopes } from "@/lib/work-scopes";
 import { translateError } from "@/lib/i18n";
+import type { EventCopy } from "@/lib/event-duplicate";
 import { refreshEventLists } from "@/lib/event-cache";
 import { isShareable } from "@/lib/event-share";
 import { setLiveEvent } from "@/lib/live-event";
@@ -132,16 +133,19 @@ type Item = {
  * Create or edit an event. Title, category, date/time and place are always visible; the rest sits in collapsed sections
  * that open on a validation error. With `series` + `seriesMode`, saves an occurrence of a recurring event ('this',
  * 'following' or 'all'). Creating with the category "Meeting" turns it into a meeting form (invitees, meeting repeat)
- * that saves through createMeeting and opens the meeting page.
+ * that saves through createMeeting and opens the meeting page. With `copy`, a new event filled from another one.
  */
 export function EventForm({
   event,
+  copy,
   series,
   seriesMode,
   onClose,
   onSaved,
 }: {
   event?: HubEvent;
+  /** "Duplicate": a new event filled from another one, without dates (DuplicateEventDialog). Never with `event`. */
+  copy?: EventCopy;
   series?: SeriesInfo | null;
   seriesMode?: SeriesMode;
   onClose: () => void;
@@ -149,6 +153,8 @@ export function EventForm({
 }) {
   const { t } = useTranslation();
   const { session, roles, profile } = useAuth();
+  // What fills the fields: the edited event, or the one being duplicated.
+  const source = event ?? copy?.event;
   const director = roles.includes("regional_director");
   // National Coordinators create national events only (no branch or region).
   const nc = roles.includes("national_coordinator");
@@ -170,7 +176,7 @@ export function EventForm({
   // Registration questions: loaded once when editing, saved after the event (only when they changed).
   const questionsFn = useServerFn(getEventQuestions),
     saveQuestionsFn = useServerFn(saveEventQuestions);
-  const [questions, setQuestions] = useState<DraftQuestion[]>([]);
+  const [questions, setQuestions] = useState<DraftQuestion[]>(copy?.questions ?? []);
   const loadedQuestions = useRef<DraftQuestion[]>([]);
   const [questionErrors, setQuestionErrors] = useState<Record<string, string>>({});
   const existingQuestions = useQuery({
@@ -192,8 +198,10 @@ export function EventForm({
   // Ticket types and "Collect each person's name" (a series: saved to its template and upcoming dates, as questions).
   const ticketSettingsFn = useServerFn(getTicketSettings),
     saveTicketsFn = useServerFn(saveTicketSettings);
-  const [ticketTypes, setTicketTypes] = useState<TicketTypeDraft[]>([]);
-  const [collectNames, setCollectNames] = useState(event?.collect_names ?? false);
+  const [ticketTypes, setTicketTypes] = useState<TicketTypeDraft[]>(copy?.ticketTypes ?? []);
+  const [collectNames, setCollectNames] = useState(
+    event?.collect_names ?? copy?.collectNames ?? false,
+  );
   const loadedTickets = useRef<{ collectNames: boolean; types: TicketTypeDraft[] }>({
     collectNames: event?.collect_names ?? false,
     types: [],
@@ -223,18 +231,20 @@ export function EventForm({
     setTicketTypes(types);
     setCollectNames(existingTickets.data.collect_names);
   }, [existingTickets.data]);
-  const [title, setTitle] = useState(event?.title ?? "");
-  const [description, setDescription] = useState(event?.description ?? "");
-  const [location, setLocation] = useState(event?.location ?? "");
-  const [organizer, setOrganizer] = useState(event?.organizer ?? "Dialogue Society");
+  const [title, setTitle] = useState(source?.title ?? "");
+  const [description, setDescription] = useState(source?.description ?? "");
+  const [location, setLocation] = useState(source?.location ?? "");
+  const [organizer, setOrganizer] = useState(source?.organizer ?? "Dialogue Society");
   // A meeting's calendar entry is edited through its meeting; an event never becomes a meeting (or back).
   const editingMeeting = !!event && isMeetingEvent(event);
   const categories = event
     ? editingMeeting
       ? CALENDAR_CATEGORIES
       : EVENT_CATEGORIES
-    : CALENDAR_CATEGORIES;
-  const initialCategory = CALENDAR_CATEGORIES.find((c) => c === event?.category) ?? "dialogue";
+    : copy
+      ? EVENT_CATEGORIES
+      : CALENDAR_CATEGORIES;
+  const initialCategory = CALENDAR_CATEGORIES.find((c) => c === source?.category) ?? "dialogue";
   const [category, setCategory] = useState<(typeof CALENDAR_CATEGORIES)[number]>(initialCategory);
   const meetingMode = !event && isMeetingEvent({ category });
   const navigate = useNavigate();
@@ -243,7 +253,7 @@ export function EventForm({
     peopleFn = useServerFn(listMeetingPeople);
   const [open, setOpen] = useState<Partial<Record<Section, boolean>>>({});
   const toggle = (name: Section) => setOpen((current) => ({ ...current, [name]: !current[name] }));
-  const [allDay, setAllDay] = useState(!!event?.all_day);
+  const [allDay, setAllDay] = useState(!!source?.all_day);
   // Timed events: a date input plus a quarter-hour time list per side; `start`/`end` are London "YYYY-MM-DDTHH:mm".
   const initialStart = event?.start_at ? londonInput(event.start_at) : "",
     initialEnd = event?.end_at ? londonInput(event.end_at) : "";
@@ -258,14 +268,14 @@ export function EventForm({
     event?.end_date && event.end_date !== event.start_date ? event.end_date : "",
   );
   const [locationType, setLocationType] = useState<"in_person" | "online">(
-    event?.location_type === "online" ? "online" : "in_person",
+    source?.location_type === "online" ? "online" : "in_person",
   );
-  const [onlineUrl, setOnlineUrl] = useState(event?.online_url ?? "");
+  const [onlineUrl, setOnlineUrl] = useState(source?.online_url ?? "");
   // "To be announced" (in-person, single events): the place is cleared and published later (update emails).
-  const [locationTba, setLocationTba] = useState(!!event?.location_tba);
-  const [maxPlaces, setMaxPlaces] = useState(String(event?.max_places ?? 1));
+  const [locationTba, setLocationTba] = useState(!!source?.location_tba);
+  const [maxPlaces, setMaxPlaces] = useState(String(source?.max_places ?? 1));
   // Optional venue postcode for the public map (in-person single events); without one the branch location is used.
-  const [postcode, setPostcode] = useState(event?.postcode ?? "");
+  const [postcode, setPostcode] = useState(source?.postcode ?? "");
   const savePostcode = useServerFn(saveEventPostcode);
   // End follows Start + 2 hours until the user edits End themselves.
   const endTouched = useRef(!!event?.end_at);
@@ -288,23 +298,23 @@ export function EventForm({
     setEndDay(day);
     setEndTime(time);
   }
-  const [capacity, setCapacity] = useState(event?.capacity?.toString() ?? "");
+  const [capacity, setCapacity] = useState(source?.capacity?.toString() ?? "");
   const [registrationEnabled, setRegistrationEnabled] = useState(
-    event?.registration_enabled ?? true,
+    source?.registration_enabled ?? true,
   );
   const [scope, setScope] = useState<"branch" | "region" | "national">(
-    nc || event?.scope === "national"
+    nc || source?.scope === "national"
       ? "national"
-      : event?.scope === "region"
+      : source?.scope === "region"
         ? "region"
         : "branch",
   );
   // Members only (default) or public: followers and the signed-out website.
   const [audience, setAudience] = useState<"members" | "public">(
-    event?.audience === "public" ? "public" : "members",
+    source?.audience === "public" ? "public" : "members",
   );
   const [branch, setBranch] = useState(
-    event?.branch_id ?? (director ? "" : (profile?.branch_id ?? "")),
+    source?.branch_id ?? (director ? "" : (profile?.branch_id ?? "")),
   );
   const [items, setItems] = useState<Item[]>(
     (event?.media ?? []).map((m) => ({
@@ -440,6 +450,16 @@ export function EventForm({
     setItems(next);
     setPreparing(false);
   }
+  // A duplicated event's cover: added once, like a chosen file (re-encoded, uploaded when the copy is saved).
+  const coverAdded = useRef(false);
+  useEffect(() => {
+    if (!copy || coverAdded.current) return;
+    coverAdded.current = true;
+    if (copy.cover) void addFiles([copy.cover], true);
+    else if (copy.coverFailed) setFileErrors([t("events.duplicateCoverFailed")]);
+    // Only when the form opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function move(index: number, delta: number) {
     const next = [...items],
       item = next[index],
@@ -1006,7 +1026,7 @@ export function EventForm({
       onClose={() => {
         if (!busy && !preparing) onClose();
       }}
-      title={event ? t("events.edit") : t("events.create")}
+      title={t(event ? "events.edit" : copy ? "events.duplicateTitle" : "events.create")}
     >
       <form
         ref={formRef}
@@ -1019,6 +1039,11 @@ export function EventForm({
           void submit(event?.status === "cancelled" ? "cancelled" : "published");
         }}
       >
+        {copy && (
+          <p data-testid="event-form-duplicate-note" className="text-sm text-muted-foreground">
+            {t("events.duplicateNote")}
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">{t("events.requiredNote")}</p>
         {field(t("events.titleLabel"), "event-form-title", title, setTitle, "text", true)}
         <div className="space-y-1.5">

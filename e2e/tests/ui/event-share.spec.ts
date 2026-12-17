@@ -193,7 +193,7 @@ test.describe("Share a public event", () => {
       expect(meta(html, "og:title"), agent).toContain("share preview");
       expect(meta(html, "og:description"), agent).toMatch(/\d{4}, \d{2}:\d{2}/);
       expect(meta(html, "og:url"), agent).toMatch(new RegExp(`/events/${event.id}$`));
-      expect(meta(html, "og:image"), agent).toMatch(new RegExp(`/api/public/event-image/${event.id}$`));
+      expect(meta(html, "og:image"), agent).toMatch(new RegExp(`/api/public/event-image/${event.id}\\.jpg$`));
       expect(meta(html, "twitter:card"), agent).toBe("summary_large_image");
       // The whole page is in the HTML, Share included (nothing on it needs the browser to render).
       expect(html, agent).toContain('data-testid="event-share-button"');

@@ -38,6 +38,8 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/events.functions", () => ({ listEvents: vi.fn(), getEventCovers: vi.fn() }));
 vi.mock("@/components/events/EventForm", () => ({ EventForm: () => null }));
+vi.mock("@/lib/work-scopes", () => ({ listMyWorkScopes: vi.fn() }));
+vi.mock("@/components/events/DuplicateEventDialog", () => ({ DuplicateEventDialog: () => null }));
 vi.mock("@/components/events/PastEventDialog", () => ({ PastEventDialog: () => null }));
 vi.mock("@/components/events/RecentlyDeletedEvents", () => ({ RecentlyDeletedEvents: () => null }));
 vi.mock("@/components/requests/RequestEventButton", () => ({ RequestEventButton: () => null }));

@@ -1,25 +1,23 @@
-import { EventAttendeesLink } from "@/components/events/EventAttendeesLink";
+import type { ReactNode } from "react";
 import { EventCard } from "@/components/events/EventCard";
 import type { HubEvent } from "@/lib/event-rules";
 
-/** A listed event of the Calendar and of "Manage events" on /events: its card, and the attendees link. */
+/** A listed event of the Calendar and of "Manage events" on /events: its card, and its actions below. */
 export function EventListItem({
   event,
   now,
   coverUrl,
-  attendees,
+  actions,
 }: {
   event: HubEvent;
   now: Date;
   coverUrl: string | undefined;
-  attendees: boolean;
+  actions: ReactNode;
 }) {
-  const card = <EventCard event={event} now={now} coverUrl={coverUrl} />;
-  if (!attendees) return card;
   return (
     <div className="space-y-1">
-      {card}
-      <EventAttendeesLink eventId={event.id} />
+      <EventCard event={event} now={now} coverUrl={coverUrl} />
+      {actions}
     </div>
   );
 }
