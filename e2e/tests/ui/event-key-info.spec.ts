@@ -4,6 +4,7 @@ import { test, expect } from "../../fixtures/roles";
 import { LanguageSwitcher } from "../../pages/components/LanguageSwitcher";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
 import { adminClient } from "../../api/SupabaseClient";
+import { CalendarPage } from "../../pages/CalendarPage";
 
 const VENUE = "E2E Community Hall";
 const ADDRESS = "402 Holloway Road, London N7 6PZ";
@@ -108,5 +109,34 @@ test.describe("Event key info and venue map", () => {
     await expect(turkish.getByTestId("event-key-date")).toHaveText(fullDate(day, "tr-TR"), { timeout: APP_LOAD_TIMEOUT });
     await expect(turkish.getByTestId("event-key-time")).toContainText("17:30 – 20:30");
     await expect(turkish.getByTestId("event-map-open")).toContainText("Google Haritalar'da aç");
+  });
+
+  test("Calendar month entries: a hover tooltip with date, time and venue on desktop; a tap or click opens the event page", async ({ pageAs, freshUser, freshEvent, isMobile }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const day = londonDay(1);
+    const event = await freshEvent(manager, { label: "key info month", status: "published", startLocal: `${day}T17:30`, durationMinutes: 180 });
+    await placeVenue(event.id);
+    const page = await pageAs("volunteerMedway", { language: "en" });
+    const calendar = new CalendarPage(page);
+    await calendar.goto("month");
+    // Tomorrow can be in the next month.
+    if (day.slice(0, 7) !== londonDay(0).slice(0, 7)) await page.getByTestId("calendar-month-next").click();
+    const entry = calendar.card("month", event.id);
+    await expect(entry).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    const tooltip = page.getByTestId("calendar-entry-tooltip");
+    if (!isMobile) {
+      await entry.hover();
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toContainText(fullDate(day, "en-GB"));
+      await expect(tooltip).toContainText("17:30 to 20:30");
+      await expect(tooltip).toContainText(VENUE);
+      await expect(tooltip).toContainText(ADDRESS);
+      await entry.click();
+    } else {
+      await entry.tap();
+    }
+    await expect(page).toHaveURL(new RegExp(`/events/${event.id}$`), { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-key-info")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(tooltip).toHaveCount(0);
   });
 });
