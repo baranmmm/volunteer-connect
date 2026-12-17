@@ -733,6 +733,27 @@
       "showAll": "Show all {{count}} photos",
       "choose": "Use photo {{n}} of {{count}} from {{title}} as the cover",
       "copying": "Copying the photo…"
+    },
+    "keyInfo": {
+      "date": "Date",
+      "time": "Time",
+      "location": "Location",
+      "range": "{{start}} to {{end}}",
+      "startsEnds": "Starts {{start}}, ends {{end}}",
+      "online": "Online",
+      "venueTba": "Venue to be confirmed",
+      "mapTitle": "Map of the venue",
+      "openInMaps": "Open in Google Maps",
+      "directions": "Directions",
+      "mapLoading": "Loading the map…"
+    },
+    "pin": {
+      "title": "Map pin",
+      "help": "Drag the pin if it is not on the venue. It is saved with the event.",
+      "fromAddress": "Using the postcode in the address: {{postcode}}",
+      "notFound": "This postcode could not be found on the map. The event page shows the Google Maps buttons only.",
+      "online": "Only in-person events have a map pin.",
+      "outsideUk": "The pin must be in the UK."
     }
   },
   "recycleBin": {

@@ -134,7 +134,9 @@ describe("event deletion UI permissions and confirmation", () => {
     const event = mocks.data["event"] as Record<string, unknown>;
     Object.assign(event, { status: "published", audience: "members" });
     const { unmount } = render(<Component />);
-    expect(screen.getByTestId("event-share-actions")).toBeTruthy();
+    // Add to calendar sits next to the date; the share row is only for shareable events.
+    expect(screen.getByTestId("event-add-to-calendar")).toBeTruthy();
+    expect(screen.queryByTestId("event-share-actions")).toBeNull();
     expect(screen.queryByTestId("event-share-button")).toBeNull();
     unmount();
     event["audience"] = "public";

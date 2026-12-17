@@ -733,6 +733,27 @@
       "showAll": "{{count}} fotoğrafın hepsini göster",
       "choose": "{{title}} içindeki {{count}} fotoğraftan {{n}}. fotoğrafı kapak yap",
       "copying": "Fotoğraf kopyalanıyor…"
+    },
+    "keyInfo": {
+      "date": "Tarih",
+      "time": "Saat",
+      "location": "Yer",
+      "range": "{{start}} – {{end}}",
+      "startsEnds": "Başlangıç {{start}}, bitiş {{end}}",
+      "online": "Çevrim içi",
+      "venueTba": "Mekân daha sonra bildirilecek",
+      "mapTitle": "Mekânın haritası",
+      "openInMaps": "Google Haritalar'da aç",
+      "directions": "Yol tarifi",
+      "mapLoading": "Harita yükleniyor…"
+    },
+    "pin": {
+      "title": "Harita iğnesi",
+      "help": "İğne mekânın üzerinde değilse sürükleyin. Etkinlikle birlikte kaydedilir.",
+      "fromAddress": "Adresteki posta kodu kullanılıyor: {{postcode}}",
+      "notFound": "Bu posta kodu haritada bulunamadı. Etkinlik sayfasında yalnızca Google Haritalar düğmeleri gösterilir.",
+      "online": "Yalnızca yüz yüze etkinliklerin harita iğnesi olur.",
+      "outsideUk": "İğne Birleşik Krallık içinde olmalı."
     }
   },
   "recycleBin": {

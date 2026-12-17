@@ -4416,6 +4416,10 @@ export type Database = {
         Args: { p_media: string };
         Returns: undefined;
       };
+      set_event_pin: {
+        Args: { p_event: string; p_lat: number; p_lng: number };
+        Returns: undefined;
+      };
       set_event_postcode: {
         Args: { p_event: string; p_postcode: string };
         Returns: string;

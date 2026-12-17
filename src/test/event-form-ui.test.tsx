@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   saveQuestions: vi.fn(),
   saveTickets: vi.fn(),
+  savePostcode: vi.fn(),
+  previewPostcode: vi.fn(),
+  savePin: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-query", () => ({
@@ -62,7 +65,28 @@ vi.mock("@/lib/tickets.functions", () => ({
   getTicketOptions: vi.fn(),
 }));
 vi.mock("@/lib/work-scopes", () => ({ listMyWorkScopes: vi.fn() }));
-vi.mock("@/lib/event-location.functions", () => ({ saveEventPostcode: vi.fn() }));
+vi.mock("@/lib/event-location.functions", () => ({
+  saveEventPostcode: mocks.savePostcode,
+  previewPostcode: mocks.previewPostcode,
+  saveEventPin: mocks.savePin,
+}));
+// The pin picker's Leaflet map: a stand-in with a "drag" button that moves the pin.
+vi.mock("@/components/events/EventVenueMap", () => ({
+  default: ({
+    point,
+    onMove,
+  }: {
+    point: { latitude: number; longitude: number };
+    onMove?: (p: { latitude: number; longitude: number }) => void;
+  }) => (
+    <button
+      type="button"
+      data-testid="pin-map-stub"
+      data-point={`${point.latitude},${point.longitude}`}
+      onClick={() => onMove?.({ latitude: 51.5501, longitude: -0.1102 })}
+    />
+  ),
+}));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
   useNavigate: () => mocks.navigate,
@@ -82,6 +106,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.save.mockResolvedValue("saved-draft");
   mocks.createMeeting.mockResolvedValue("new-meeting");
+  mocks.savePostcode.mockResolvedValue({ postcode: null, located: true });
+  mocks.previewPostcode.mockResolvedValue({ latitude: 51.55, longitude: -0.11 });
+  mocks.savePin.mockResolvedValue({ ok: true });
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 afterEach(cleanup);
@@ -499,5 +526,95 @@ describe("Duplicate", () => {
       eventId: "saved-draft",
       questions: [{ id: null, label: "Diet", required: true }],
     });
+  });
+});
+
+describe("venue pin", () => {
+  const saved = {
+    id: "e1",
+    title: "Dinner",
+    description: "",
+    location: "Dialogue House, 402 Holloway Road, London N7 6PZ",
+    location_type: "in_person",
+    location_tba: false,
+    online_url: null,
+    organizer: "Dialogue Society",
+    category: "dinner",
+    status: "draft",
+    all_day: false,
+    start_date: null,
+    end_date: null,
+    start_at: null,
+    end_at: null,
+    capacity: null,
+    scope: "branch",
+    branch_id: "b1",
+    media: [],
+    postcode: null,
+    latitude: null,
+    longitude: null,
+  };
+  it("uses the postcode in the address, shows the pin, and stores a dragged pin after the postcode", async () => {
+    mocks.save.mockResolvedValue("e1");
+    render(<EventForm event={saved as never} onClose={vi.fn()} onSaved={mocks.saved} />);
+    fireEvent.click(screen.getByTestId("event-form-section-location-toggle"));
+    expect(screen.getByTestId("event-form-pin-from-address").textContent).toContain("N7 6PZ");
+    await waitFor(() =>
+      expect(mocks.previewPostcode).toHaveBeenCalledWith({ data: { postcode: "N7 6PZ" } }),
+    );
+    const pin = await screen.findByTestId("pin-map-stub");
+    expect(pin.dataset["point"]).toBe("51.55,-0.11");
+    fireEvent.click(pin);
+    expect(screen.getByTestId("event-form-pin-map").dataset["moved"]).toBe("true");
+    fireEvent.click(screen.getByTestId("event-form-save-draft"));
+    await waitFor(() => expect(mocks.saved).toHaveBeenCalledWith("e1"));
+    expect(mocks.savePostcode).toHaveBeenCalledWith({
+      data: { eventId: "e1", postcode: "N7 6PZ" },
+    });
+    expect(mocks.savePin).toHaveBeenCalledWith({
+      data: { eventId: "e1", latitude: 51.5501, longitude: -0.1102 },
+    });
+    expect(mocks.savePostcode.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.savePin.mock.invocationCallOrder[0]!,
+    );
+  });
+  it("keeps a saved pin without looking it up again, and stores nothing when it was not moved", async () => {
+    mocks.save.mockResolvedValue("e1");
+    const located = { ...saved, postcode: "N7 6PZ", latitude: 51.56, longitude: -0.12 };
+    render(<EventForm event={located as never} onClose={vi.fn()} onSaved={mocks.saved} />);
+    fireEvent.click(screen.getByTestId("event-form-section-location-toggle"));
+    expect((await screen.findByTestId("pin-map-stub")).dataset["point"]).toBe("51.56,-0.12");
+    fireEvent.click(screen.getByTestId("event-form-save-draft"));
+    await waitFor(() => expect(mocks.saved).toHaveBeenCalledWith("e1"));
+    expect(mocks.previewPostcode).not.toHaveBeenCalled();
+    expect(mocks.savePostcode).not.toHaveBeenCalled();
+    expect(mocks.savePin).not.toHaveBeenCalled();
+  });
+  it("shows no pin when the postcode cannot be found, and none for online events", async () => {
+    mocks.previewPostcode.mockResolvedValue(null);
+    const { unmount } = render(
+      <EventForm event={saved as never} onClose={vi.fn()} onSaved={mocks.saved} />,
+    );
+    fireEvent.click(screen.getByTestId("event-form-section-location-toggle"));
+    expect(await screen.findByTestId("event-form-pin-not-found")).toBeTruthy();
+    expect(screen.queryByTestId("pin-map-stub")).toBeNull();
+    unmount();
+    mocks.previewPostcode.mockClear();
+    render(
+      <EventForm
+        event={
+          {
+            ...saved,
+            location_type: "online",
+            location: "",
+            online_url: "https://meet.example.org/x",
+          } as never
+        }
+        onClose={vi.fn()}
+        onSaved={mocks.saved}
+      />,
+    );
+    expect(screen.queryByTestId("event-form-section-location-toggle")).toBeNull();
+    expect(mocks.previewPostcode).not.toHaveBeenCalled();
   });
 });

@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  CalendarDays,
   Trash2,
   Repeat,
   Users,
@@ -25,13 +24,7 @@ import { useAuth } from "@/lib/auth";
 import { isFollowerRoles } from "@/lib/roles";
 import { getEvent, cancelEvent } from "@/lib/events.functions";
 import { deleteEvent, deleteSeries } from "@/lib/delete-event.functions";
-import {
-  eventStart,
-  eventTimeState,
-  eventWhen,
-  isMeetingEvent,
-  londonToIso,
-} from "@/lib/event-rules";
+import { eventStart, eventTimeState, isMeetingEvent, londonToIso } from "@/lib/event-rules";
 import { meetingPlacePending } from "@/lib/meetings";
 import { describeRule, type SeriesInfo } from "@/lib/recurrence";
 import { refreshEventLists } from "@/lib/event-cache";
@@ -39,6 +32,9 @@ import { isShareable } from "@/lib/event-share";
 import { eventsHome } from "@/lib/events-home";
 import { ShareEventMenu } from "@/components/events/ShareEvent";
 import { AddToCalendarMenu } from "@/components/events/AddToCalendarMenu";
+import { EventKeyInfo } from "@/components/events/EventKeyInfo";
+import { EventLocationMap } from "@/components/events/EventLocationMap";
+import { venuePoint } from "@/lib/event-key-info";
 import { dateLocale, translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -152,7 +148,6 @@ export function MemberEventDetail() {
   const images = event.media.filter((m) => m.kind === "image" && m.url),
     pdfs = event.media.filter((m) => m.kind === "pdf" && m.url),
     documents = event.media.filter((m) => m.kind === "document" && m.url);
-  const when = eventWhen(event, dateLocale());
   // A past-event record: photos and videos only (no registration, sharing or cancelling).
   const pastRecord = !!event.past_record;
   const typed = { ...event, meeting_core_only: !!query.data.meetingCoreOnly };
@@ -297,6 +292,74 @@ export function MemberEventDetail() {
             : event.organizer}
         </p>
       </header>
+      <EventKeyInfo
+        event={{
+          ...event,
+          location: event.location_type === "in_person" ? event.location : null,
+          location_tba: event.location_type !== "online" && !!event.location_tba,
+          is_online: event.location_type === "online",
+        }}
+        ids={{
+          when: "event-detail-when",
+          location: "event-detail-location-link",
+          tba: "event-detail-location-tba",
+          online: "event-detail-online",
+        }}
+        calendar={
+          event.status !== "cancelled" && !pastRecord ? (
+            <AddToCalendarMenu event={event} url={url} series={series} />
+          ) : undefined
+        }
+        online={
+          event.online_url ? (
+            <a
+              data-testid="event-detail-online-link"
+              href={event.online_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-4"
+            >
+              {t("events.joinOnline")}
+            </a>
+          ) : undefined
+        }
+        place={
+          isMeetingEvent(event) && meetingPlacePending(event) ? (
+            <p
+              data-testid="event-detail-place-pending"
+              data-pending={meetingPlacePending(event)}
+              className="flex items-start gap-3 text-lg font-semibold"
+            >
+              {event.location_type === "online" ? (
+                <Video className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+              ) : (
+                <MapPin className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+              )}
+              <span>{t(`meetings.place.pending.${meetingPlacePending(event)}`)}</span>
+            </p>
+          ) : undefined
+        }
+        note={
+          series && (
+            <p
+              data-testid="event-repeat-summary"
+              className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"
+            >
+              <Repeat className="size-4" aria-hidden />
+              {describeRule(
+                series.rule,
+                {
+                  date: series.dtstart_local.slice(0, 10),
+                  time: series.dtstart_local.slice(11, 16),
+                  allDay: series.all_day,
+                },
+                t,
+                dateLocale(),
+              )}
+            </p>
+          )
+        }
+      />
       {meetingEntry && (
         <section className="space-y-2 rounded-lg border bg-card p-4">
           <p className="text-sm text-muted-foreground">{t("events.meetingEntryHint")}</p>
@@ -385,80 +448,6 @@ export function MemberEventDetail() {
         </section>
       )}
       <div className="space-y-4 border-y py-5">
-        <div className="flex items-start gap-3">
-          <CalendarDays className="mt-1 size-5 shrink-0 text-primary" />
-          <div>
-            <p data-testid="event-detail-when" className="font-semibold">
-              {when ? when.text : t("events.unscheduled")}
-            </p>
-            {when?.allDay && <p className="text-muted-foreground">{t("events.allDay")}</p>}
-            {series && (
-              <p
-                data-testid="event-repeat-summary"
-                className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"
-              >
-                <Repeat className="size-4" aria-hidden />
-                {describeRule(
-                  series.rule,
-                  {
-                    date: series.dtstart_local.slice(0, 10),
-                    time: series.dtstart_local.slice(11, 16),
-                    allDay: series.all_day,
-                  },
-                  t,
-                  dateLocale(),
-                )}
-              </p>
-            )}
-          </div>
-        </div>
-        {isMeetingEvent(event) && meetingPlacePending(event) && (
-          <p
-            data-testid="event-detail-place-pending"
-            data-pending={meetingPlacePending(event)}
-            className="flex items-start gap-3 text-muted-foreground"
-          >
-            {event.location_type === "online" ? (
-              <Video className="mt-0.5 size-5 shrink-0" />
-            ) : (
-              <MapPin className="mt-0.5 size-5 shrink-0" />
-            )}
-            <span>{t(`meetings.place.pending.${meetingPlacePending(event)}`)}</span>
-          </p>
-        )}
-        {event.location_type === "online" && event.online_url && (
-          <a
-            data-testid="event-detail-online-link"
-            href={event.online_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-start gap-3 text-primary underline underline-offset-4"
-          >
-            <Video className="mt-0.5 size-5 shrink-0" />
-            <span className="break-all">{t("events.joinOnline")}</span>
-          </a>
-        )}
-        {event.location_type !== "online" && event.location_tba && (
-          <p
-            data-testid="event-detail-location-tba"
-            className="flex items-start gap-3 text-muted-foreground"
-          >
-            <MapPin className="mt-0.5 size-5 shrink-0" />
-            <span>{t("events.locationTba")}</span>
-          </p>
-        )}
-        {event.location_type !== "online" && !event.location_tba && event.location && (
-          <a
-            data-testid="event-detail-location-link"
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-start gap-3 text-primary underline underline-offset-4"
-          >
-            <MapPin className="mt-0.5 size-5 shrink-0" />
-            <span className="break-words">{event.location}</span>
-          </a>
-        )}
         {(() => {
           const facts = (
             <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
@@ -514,16 +503,21 @@ export function MemberEventDetail() {
       {event.description && (
         <p className="whitespace-pre-wrap break-words leading-relaxed">{event.description}</p>
       )}
+      {event.location_type === "in_person" && !event.location_tba && event.location.trim() && (
+        <EventLocationMap
+          location={event.location}
+          point={venuePoint(event.latitude, event.longitude)}
+        />
+      )}
       {publicEvent && (pastRecord || canManage) && (
         <EventVideos eventId={event.id} canManage={canManage} />
       )}
-      {event.status !== "cancelled" && !pastRecord && (
+      {event.status !== "cancelled" && !pastRecord && isShareable(event) && (
         <div
           data-testid="event-share-actions"
           className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
         >
-          <AddToCalendarMenu event={event} url={url} series={series} />
-          {isShareable(event) && <ShareEventMenu event={event} />}
+          <ShareEventMenu event={event} />
         </div>
       )}
       {!meetingEntry && !pastRecord && <RegistrationPanel event={event} now={now} />}

@@ -23,3 +23,39 @@ export const saveEventPostcode = createServerFn({ method: "POST" })
     const located = await locateEvent(supabaseAdmin, data.eventId, postcode);
     return { postcode, located };
   });
+
+/**
+ * Where a postcode is, for the event form's pin preview (nothing is saved on the event; the shared geocode cache may
+ * gain the postcode). Null when it cannot be found.
+ */
+export const previewPostcode = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(z.object({ postcode: z.string().trim().max(16) }))
+  .handler(async ({ data }) => {
+    const { normalisePostcode } = await import("@/lib/branch-map");
+    const postcode = normalisePostcode(data.postcode);
+    if (!postcode) return null;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { geocodePostcode, supabaseGeocodeCache } = await import("./geocode.server");
+    return geocodePostcode(postcode, { cache: supabaseGeocodeCache(supabaseAdmin) });
+  });
+
+/** Stores the pin an organiser dragged (set_event_pin checks that they manage the event; UK points only). */
+export const saveEventPin = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(
+    z.object({
+      eventId: z.string().uuid(),
+      latitude: z.number().min(49).max(61),
+      longitude: z.number().min(-9).max(3),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("set_event_pin", {
+      p_event: data.eventId,
+      p_lat: data.latitude,
+      p_lng: data.longitude,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

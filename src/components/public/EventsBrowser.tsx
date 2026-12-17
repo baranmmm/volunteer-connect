@@ -9,16 +9,7 @@ import {
   isSameMonth,
   startOfWeek,
 } from "date-fns";
-import {
-  CalendarPlus,
-  ChevronLeft,
-  ChevronRight,
-  List,
-  CalendarDays,
-  Lock,
-  MapPin,
-  Video,
-} from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, List, CalendarDays, Lock } from "lucide-react";
 import { BranchName } from "@/components/app/BranchName";
 import { ItemTypeChip } from "@/components/app/ItemType";
 import { eventItemType } from "@/lib/item-types";
@@ -27,9 +18,10 @@ import type { BranchPoint } from "@/lib/events-story";
 import type { BrowseEvent, EventsStructure } from "@/lib/browse-events";
 
 export type { BrowseEvent, EventsStructure };
-import { eventOccursOn, eventWhen } from "@/lib/event-rules";
+import { eventOccursOn } from "@/lib/event-rules";
 import { dateLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { DateBadge, EventCardFacts } from "@/components/events/EventCardFacts";
 import { Badge } from "@/components/ui/badge";
 import { EventsMapLayout } from "@/components/public/events-map/EventsMapLayout";
 import { BranchPicker } from "@/components/public/BranchPicker";
@@ -271,7 +263,7 @@ function PublicList({
   events: BrowseEvent[];
   cardActions?: ((eventId: string) => ReactNode) | undefined;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   if (!events.length)
     return (
       <p data-testid="public-events-empty" className="text-muted-foreground">
@@ -301,23 +293,21 @@ function PublicList({
               <Badge variant="secondary">{t(`events.categories.${e.category}`)}</Badge>
               {!e.registration_hidden && <PublicRegistrationState state={e.registration} />}
             </div>
-            <h3 className="text-lg font-semibold">{e.title}</h3>
-            <p className="text-sm">{eventWhen(e, dateLocale(i18n.language))?.text}</p>
-            <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              {publicWhere(e) && <BranchName name={publicWhere(e)} />}
-              {(e.location || e.location_tba) && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5" aria-hidden />
-                  {e.location_tba ? t("events.locationTba") : e.location}
-                </span>
-              )}
-              {e.is_online && (
-                <span className="inline-flex items-center gap-1">
-                  <Video className="size-3.5" aria-hidden />
-                  {t("publicEvents.online")}
-                </span>
-              )}
-            </p>
+            <div className="flex items-start gap-3">
+              <DateBadge event={e} />
+              <h3 className="min-w-0 flex-1 break-words text-lg font-semibold">{e.title}</h3>
+            </div>
+            <EventCardFacts
+              event={e}
+              location={e.location}
+              locationTba={!!e.location_tba}
+              online={e.is_online}
+            />
+            {publicWhere(e) && (
+              <p className="text-sm text-muted-foreground">
+                <BranchName name={publicWhere(e)} />
+              </p>
+            )}
           </Link>
           {cardActions?.(e.id)}
         </li>
