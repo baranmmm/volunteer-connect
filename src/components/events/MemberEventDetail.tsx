@@ -1,6 +1,5 @@
 // The signed-in view of an event (/events/:id). Loaded only for members, so the public page never downloads it.
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { BranchName } from "@/components/app/BranchName";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -33,6 +32,7 @@ import { eventsHome } from "@/lib/events-home";
 import { ShareEventMenu } from "@/components/events/ShareEvent";
 import { AddToCalendarMenu } from "@/components/events/AddToCalendarMenu";
 import { EventKeyInfo } from "@/components/events/EventKeyInfo";
+import { photoCell } from "@/lib/photo-grid";
 import { venuePoint } from "@/lib/event-key-info";
 import { dateLocale, translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
@@ -298,7 +298,7 @@ export function MemberEventDetail() {
           aria-label={t("events.gallery")}
           className="space-y-3"
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
             {images.map((m, i) => (
               <Button
                 key={m.id}
@@ -306,13 +306,18 @@ export function MemberEventDetail() {
                 data-testid="event-detail-image"
                 data-position={m.position}
                 aria-label={t("events.imageNumber", { position: i + 1, count: images.length })}
-                className={`h-auto overflow-hidden rounded-lg border bg-muted p-0 ${i === 0 ? "sm:col-span-2" : ""}`}
+                // The cover across the top, then the photos by count with no empty slot (as on the public page).
+                className={`h-auto overflow-hidden rounded-lg border bg-muted p-0 ${
+                  i === 0
+                    ? "col-span-2 h-56 sm:col-span-6 sm:h-80"
+                    : `${photoCell(images.length - 1, i - 1).cell} ${photoCell(images.length - 1, i - 1).shape}`
+                }`}
                 onClick={() => setImage(i)}
               >
                 <img
                   src={m.url ?? ""}
                   alt={event.title}
-                  className={`block w-full bg-muted object-cover ${i === 0 ? "h-56 sm:h-80" : "h-44 sm:h-48"}`}
+                  className="block size-full bg-muted object-cover"
                 />
               </Button>
             ))}
@@ -370,6 +375,17 @@ export function MemberEventDetail() {
           event.location_type === "in_person" && !event.location_tba
             ? venuePoint(event.latitude, event.longitude)
             : null
+        }
+        branch={{
+          text: [query.data.branchName, query.data.regionName].filter(Boolean).join(", "),
+          testId: "event-detail-branch",
+        }}
+        share={
+          event.status !== "cancelled" && !pastRecord && isShareable(event) ? (
+            <div data-testid="event-share-actions" className="flex flex-wrap gap-2">
+              <ShareEventMenu event={event} />
+            </div>
+          ) : null
         }
         note={
           series && (
@@ -463,18 +479,6 @@ export function MemberEventDetail() {
                 <dt className="text-muted-foreground">{t("events.scope")}</dt>
                 <dd>{t(`events.${event.scope}`)}</dd>
               </div>
-              {query.data.branchName && (
-                <div>
-                  <dt className="text-muted-foreground">{t("events.branch")}</dt>
-                  <dd>
-                    <BranchName name={query.data.branchName} />
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt className="text-muted-foreground">{t("events.region")}</dt>
-                <dd>{query.data.regionName ?? "—"}</dd>
-              </div>
               {!meetingEntry && (
                 <div>
                   <dt className="text-muted-foreground">{t("events.capacity")}</dt>
@@ -513,14 +517,6 @@ export function MemberEventDetail() {
       )}
       {publicEvent && (pastRecord || canManage) && (
         <EventVideos eventId={event.id} canManage={canManage} />
-      )}
-      {event.status !== "cancelled" && !pastRecord && isShareable(event) && (
-        <div
-          data-testid="event-share-actions"
-          className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
-        >
-          <ShareEventMenu event={event} />
-        </div>
       )}
       {!meetingEntry && !pastRecord && <RegistrationPanel event={event} now={now} />}
       {/* After the event: the feedback form for members who were checked in (the database decides). */}

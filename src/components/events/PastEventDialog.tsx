@@ -28,6 +28,7 @@ import { MAX_EVENT_VIDEOS, youtubeId } from "@/lib/youtube";
 import { translateError } from "@/lib/i18n";
 import { refreshEventLists } from "@/lib/event-cache";
 import { toast } from "@/lib/toast";
+import { canTickGallery } from "@/lib/gallery-limit";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -142,7 +143,8 @@ export function PastEventDialog({
           name: original.name,
           file,
           preview,
-          inGallery: true,
+          // On by default while there is room in the public gallery (the first photo is the cover).
+          inGallery: canTickGallery(next, next.length),
         });
       } catch (e) {
         rejected.push(t("events.fileRejected", { name: original.name, reason: translateError(e) }));
@@ -414,11 +416,15 @@ export function PastEventDialog({
                     data-testid="past-event-photo-gallery"
                     checked={p.inGallery}
                     disabled={busy}
-                    onCheckedChange={(v) =>
+                    onCheckedChange={(v) => {
+                      if (v === true && !canTickGallery(photos, i)) {
+                        toast.error(t("events.galleryLimit"));
+                        return;
+                      }
                       setPhotos((current) =>
                         current.map((x) => (x.key === p.key ? { ...x, inGallery: v === true } : x)),
-                      )
-                    }
+                      );
+                    }}
                   />
                   <Label htmlFor={`past-event-photo-gallery-${p.key}`} className="text-xs">
                     {t("events.showInGallery")}

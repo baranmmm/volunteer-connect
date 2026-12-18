@@ -745,7 +745,10 @@
       "mapTitle": "Mekânın haritası",
       "openInMaps": "Google Haritalar'da aç",
       "directions": "Yol tarifi",
-      "mapLoading": "Harita yükleniyor…"
+      "mapLoading": "Harita yükleniyor…",
+      "mapLayer": "Harita görünümü",
+      "layerMap": "Harita",
+      "layerSatellite": "Uydu"
     },
     "pin": {
       "title": "Harita iğnesi",
@@ -763,7 +766,8 @@
     },
     "venueName": "Mekânın adı",
     "address": "Adres",
-    "addressHint": "Sokak, şehir ve posta kodu."
+    "addressHint": "Sokak, şehir ve posta kodu.",
+    "galleryLimit": "Herkese açık galeride en fazla 6 fotoğraf gösterilebilir. Önce birinin işaretini kaldırın."
   },
   "recycleBin": {
     "note": "Öğeler 30 gün sonra kalıcı olarak silinir.",

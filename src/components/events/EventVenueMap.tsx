@@ -1,11 +1,14 @@
 // The venue map of an event (loaded lazily, in the browser only): CARTO Positron tiles (OpenStreetMap without a key)
-// and one pin on the venue. With `onMove` the pin can be dragged (the event form's pin picker).
+// and one pin on the venue. With `onMove` the pin can be dragged (the event form's pin picker). With `satellite` (the
+// ArcGIS key) Esri imagery and its labels replace the map tiles; an error before the first tile loads (a refused key)
+// calls `onSatelliteError`.
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "@/components/regions/branch-map.css";
 import "./event-venue-map.css";
 import { pageBasemapTiles } from "@/lib/map-tiles";
+import { satelliteTiles, type TileSpec } from "@/lib/satellite-tiles";
 import type { VenuePoint } from "@/lib/event-key-info";
 
 const PIN = L.divIcon({
@@ -24,14 +27,27 @@ type Props = {
   /** A still picture of the place (the key info card): no controls, no panning or zooming, no attribution (the card
    *  shows it under the map), the pin not focusable. */
   still?: boolean | undefined;
+  /** The ArcGIS key while Satellite is chosen; null or missing: the map tiles. */
+  satellite?: string | null | undefined;
+  onSatelliteError?: (() => void) | undefined;
 };
 
-export default function EventVenueMap({ point, label, onMove, still = false }: Props) {
+export default function EventVenueMap({
+  point,
+  label,
+  onMove,
+  still = false,
+  satellite = null,
+  onSatelliteError,
+}: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
+  const base = useRef<L.TileLayer | null>(null);
   const move = useRef(onMove);
   move.current = onMove;
+  const failed = useRef(onSatelliteError);
+  failed.current = onSatelliteError;
   const draggable = !!onMove;
 
   useEffect(() => {
@@ -61,7 +77,7 @@ export default function EventVenueMap({ point, label, onMove, still = false }: P
       m.attributionControl.setPrefix(
         '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
       );
-    L.tileLayer(tiles.url, {
+    base.current = L.tileLayer(tiles.url, {
       maxZoom: 19,
       subdomains: tiles.subdomains,
       attribution: tiles.attribution,
@@ -95,10 +111,53 @@ export default function EventVenueMap({ point, label, onMove, still = false }: P
       m.remove();
       map.current = null;
       marker.current = null;
+      base.current = null;
     };
     // The map is built once; later points move the pin below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Map or Satellite. The imagery and the labels come straight from ArcGIS (the key's referrer restriction needs the
+  // browser's own request); a layer that fails before any of its tiles loaded means the key was refused.
+  useEffect(() => {
+    const m = map.current;
+    const box = el.current;
+    if (!m || !box) return;
+    if (!satellite) {
+      if (base.current && !m.hasLayer(base.current)) base.current.addTo(m);
+      box.dataset["basemap"] = pageBasemapTiles().provider;
+      return;
+    }
+    const tiles = satelliteTiles(satellite);
+    const layer = (spec: TileSpec) => {
+      let loaded = false;
+      const t = L.tileLayer(spec.url, {
+        maxZoom: 19,
+        maxNativeZoom: spec.maxNativeZoom,
+        tileSize: spec.tileSize,
+        zoomOffset: spec.zoomOffset,
+        attribution: spec.attribution,
+        detectRetina: false,
+      });
+      t.on("tileload", () => {
+        loaded = true;
+      });
+      t.on("tileerror", () => {
+        if (!loaded) failed.current?.();
+      });
+      return t;
+    };
+    const imagery = layer(tiles.imagery);
+    const labels = layer(tiles.labels);
+    base.current?.remove();
+    imagery.addTo(m);
+    labels.addTo(m);
+    box.dataset["basemap"] = "satellite";
+    return () => {
+      imagery.remove();
+      labels.remove();
+    };
+  }, [satellite]);
 
   // A new point (another postcode): move the pin and the view.
   useEffect(() => {

@@ -29,7 +29,7 @@ async function placeVenue(id: string) {
   expect(error).toBeNull();
 }
 
-/** The small map is a square of about the given size (160 px on desktop, 120 px on phones), never full width. */
+/** The small map is a square of about the given size (240 px on desktop, 160 px on phones), never full width. */
 async function expectSmallSquare(map: Locator, size: number) {
   const box = (await map.boundingBox())!;
   expect(Math.abs(box.width - size)).toBeLessThanOrEqual(2);
@@ -50,6 +50,22 @@ async function expectAbove(upper: Locator, lower: Locator) {
   const a = (await upper.boundingBox())!;
   const b = (await lower.boundingBox())!;
   expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1);
+}
+
+/** Every row of the photos runs from the grid's left edge to its right edge: no empty slot. */
+async function expectFullRows(grid: Locator, photos: Locator, label: string) {
+  const box = (await grid.boundingBox())!;
+  const rows = new Map<number, { left: number; right: number }>();
+  for (const p of await photos.all()) {
+    const b = (await p.boundingBox())!;
+    const key = Math.round(b.y);
+    const row = rows.get(key) ?? { left: Infinity, right: -Infinity };
+    rows.set(key, { left: Math.min(row.left, b.x), right: Math.max(row.right, b.x + b.width) });
+  }
+  for (const row of rows.values()) {
+    expect(Math.abs(row.left - box.x), label).toBeLessThanOrEqual(2);
+    expect(Math.abs(row.right - (box.x + box.width)), label).toBeLessThanOrEqual(2);
+  }
 }
 
 /** A gallery photo of the event (service role) with its copies, ticked "Show in public gallery". */
@@ -86,13 +102,22 @@ test.describe("Event key info and venue map", () => {
     await expect(map.locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
     await expect(page.getByTestId("event-venue-map")).toHaveCount(1);
     await expect(map.locator(".leaflet-control-zoom")).toHaveCount(0);
-    await expectSmallSquare(map, isMobile ? 120 : 160);
+    await expectSmallSquare(map, isMobile ? 160 : 240);
     // Order: title, cover, key info card, then the rest (the description below the card).
     await expect(page.getByTestId("public-event-image")).toBeVisible();
     await expectAbove(page.getByRole("heading", { level: 1 }), page.getByTestId("public-event-image"));
     await expectAbove(page.getByTestId("public-event-image"), info);
     await expect(info.getByTestId("event-venue-map-link")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
     await expect(info.getByTestId("event-map-open")).toBeVisible();
+    // No ArcGIS key in e2e: no Map / Satellite toggle, the map tiles and their credit.
+    await expect(map.getByTestId("event-venue-map-layer")).toHaveCount(0);
+    await expect(map).toHaveAttribute("data-layer", "map");
+    // The branch line and Share are in the card, under the venue and its buttons.
+    await expect(info.getByTestId("public-event-branch")).toContainText("Medway");
+    await expect(info.getByTestId("event-share-button")).toBeVisible();
+    await expect(page.getByTestId("event-share-button")).toHaveCount(1);
+    await expectAbove(info.getByTestId("event-map-directions"), info.getByTestId("public-event-branch"));
+    await expectAbove(info.getByTestId("public-event-branch"), info.getByTestId("event-share-button"));
     await expect(page.getByTestId("event-map-open")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
     await expect(page.getByTestId("event-map-directions")).toHaveAttribute("href", `https://www.google.com/maps/dir/?api=1&destination=${QUERY}`);
     // Turkish.
@@ -146,7 +171,7 @@ test.describe("Event key info and venue map", () => {
     await expect(map.locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
     await expect(page.getByTestId("event-venue-map")).toHaveCount(1);
     await expect(map.locator(".leaflet-control-zoom")).toHaveCount(0);
-    await expectSmallSquare(map, isMobile ? 120 : 160);
+    await expectSmallSquare(map, isMobile ? 160 : 240);
     // No cover or photos: the card sits directly under the title block.
     await expect(page.getByTestId("event-detail-gallery")).toHaveCount(0);
     expect(await info.evaluate((el) => el.previousElementSibling?.tagName)).toBe("HEADER");
@@ -273,7 +298,9 @@ test.describe("Event key info and venue map", () => {
     await expectAbove(page.getByRole("heading", { level: 1 }), page.getByTestId("public-event-image"));
     await expectAbove(page.getByTestId("public-event-image"), page.getByTestId("public-event-photos"));
     await expectAbove(page.getByTestId("public-event-photos"), info);
-    await expectAbove(info, page.getByTestId("public-event-branch"));
+    await expect(info.getByTestId("public-event-branch")).toBeVisible();
+    await expect(info.getByTestId("event-share-button")).toBeVisible();
+    await expectAbove(info, page.getByTestId("public-event-sign-in"));
 
     const member = await pageAs(manager);
     await member.goto(`/events/${event.id}`);
@@ -283,5 +310,52 @@ test.describe("Event key info and venue map", () => {
     await expect(member.getByTestId("event-detail-image")).toHaveCount(4);
     await expectAbove(member.getByRole("heading", { level: 1 }), member.getByTestId("event-detail-gallery"));
     await expectAbove(member.getByTestId("event-detail-image").last(), card);
+    // Branch and Share in the member page's card too, nowhere else.
+    await expect(card.getByTestId("event-detail-branch")).toContainText("Medway");
+    await expect(card.getByTestId("event-share-actions")).toBeVisible();
+    await expect(member.getByTestId("event-share-button")).toHaveCount(1);
+  });
+
+  test("gallery grid: 1 to 6 photos fill their rows with no empty slot (public gallery and the member page)", async ({ page, pageAs, freshUser, freshEvent }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const event = await freshEvent(manager, { label: "gallery grid", status: "published", startInMinutes: 7 * 24 * 60, audience: "public" });
+    const member = await pageAs(manager);
+    for (let count = 1; count <= 6; count++) {
+      await addGalleryPhoto(event.id, count);
+      await page.goto(`/events/${event.id}`);
+      const photos = page.getByTestId("public-event-photo");
+      await expect(photos).toHaveCount(count, { timeout: APP_LOAD_TIMEOUT });
+      await expectFullRows(page.getByTestId("public-event-photos").locator("ul"), photos, `public ${count}`);
+      // The member page: the cover on top, then the same layout.
+      await member.goto(`/events/${event.id}`);
+      const images = member.getByTestId("event-detail-image");
+      await expect(images).toHaveCount(count + 1, { timeout: APP_LOAD_TIMEOUT });
+      await expectFullRows(member.getByTestId("event-detail-gallery").locator("> div"), images, `member ${count}`);
+    }
+  });
+
+  test("event form: at most 6 photos ticked for the public gallery besides the cover", async ({ pageAs, freshUser, freshEvent }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const event = await freshEvent(manager, { label: "gallery limit", status: "published", startInMinutes: 7 * 24 * 60, audience: "public" });
+    for (const position of [1, 2, 3, 4, 5, 6]) await addGalleryPhoto(event.id, position);
+    const { error } = await adminClient().from("event_media").update({ in_gallery: false }).eq("event_id", event.id).eq("position", 6);
+    expect(error).toBeNull();
+    await addGalleryPhoto(event.id, 7);
+    // Now: the cover, photos 1-5 and 7 ticked (6 besides the cover), photo 6 not.
+    const page = await pageAs(manager);
+    const detail = new EventPage(page);
+    await detail.goto(event.id);
+    await detail.editButton().click();
+    const form = detail.form();
+    await form.openSection("files");
+    await expect(form.fileItems()).toHaveCount(8);
+    const sixth = form.galleryTick(6);
+    await sixth.click();
+    await expect(page.getByTestId("toast-error")).toBeVisible();
+    await expect(sixth).toHaveAttribute("aria-checked", "false");
+    await form.galleryTick(1).click();
+    await expect(form.galleryTick(1)).toHaveAttribute("aria-checked", "false");
+    await sixth.click();
+    await expect(sixth).toHaveAttribute("aria-checked", "true");
   });
 });

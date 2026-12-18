@@ -745,7 +745,10 @@
       "mapTitle": "Map of the venue",
       "openInMaps": "Open in Google Maps",
       "directions": "Directions",
-      "mapLoading": "Loading the map…"
+      "mapLoading": "Loading the map…",
+      "mapLayer": "Map view",
+      "layerMap": "Map",
+      "layerSatellite": "Satellite"
     },
     "pin": {
       "title": "Map pin",
@@ -763,7 +766,8 @@
     },
     "venueName": "Venue name",
     "address": "Address",
-    "addressHint": "Street, town and postcode."
+    "addressHint": "Street, town and postcode.",
+    "galleryLimit": "Up to 6 gallery photos can be shown publicly. Untick one first."
   },
   "recycleBin": {
     "note": "Items are permanently deleted after 30 days.",

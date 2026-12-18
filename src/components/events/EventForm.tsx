@@ -57,6 +57,7 @@ import { refreshEventLists } from "@/lib/event-cache";
 import { isShareable } from "@/lib/event-share";
 import { setLiveEvent } from "@/lib/live-event";
 import { toast } from "@/lib/toast";
+import { canTickGallery } from "@/lib/gallery-limit";
 import { normalisePostcode } from "@/lib/branch-map";
 import { previewPostcode, saveEventPin, saveEventPostcode } from "@/lib/event-location.functions";
 import { findPostcode, splitVenue, venuePoint, type VenuePoint } from "@/lib/event-key-info";
@@ -1674,13 +1675,17 @@ export function EventForm({
                             data-testid="event-form-file-gallery"
                             checked={!!item.inGallery}
                             disabled={busy || preparing}
-                            onCheckedChange={(v) =>
+                            onCheckedChange={(v) => {
+                              if (v === true && !canTickGallery(items, i)) {
+                                toast.error(t("events.galleryLimit"));
+                                return;
+                              }
                               setItems((current) =>
                                 current.map((x) =>
                                   x.key === item.key ? { ...x, inGallery: v === true } : x,
                                 ),
-                              )
-                            }
+                              );
+                            }}
                           />
                           <Label
                             htmlFor={`event-form-file-gallery-${item.key}`}

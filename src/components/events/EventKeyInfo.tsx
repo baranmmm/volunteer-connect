@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarDays, Clock, MapPin, Video } from "lucide-react";
+import { Building2, CalendarDays, Clock, MapPin, Video } from "lucide-react";
+import { BranchName } from "@/components/app/BranchName";
 import type { EventTime } from "@/lib/event-rules";
 import { dateLocale } from "@/lib/i18n";
 import { keyInfoText, splitVenue, type VenuePoint } from "@/lib/event-key-info";
@@ -17,8 +18,8 @@ export type KeyInfoEvent = EventTime & {
 export type KeyInfoIds = { when: string; location: string; tba: string; online: string };
 
 /**
- * Date, time and place of an event, directly under the title of the member and public event pages: one step below
- * the title in size, full contrast. `calendar` (Add to calendar) sits next to the date; `online` replaces the plain
+ * Date, time and place of an event, under the title and the photos of the member and public event pages: one step
+ * below the title in size, full contrast; then the branch line and Share, and the small map on the right. `calendar` (Add to calendar) sits next to the date; `online` replaces the plain
  * "Online" line (the member page's join link); `place` replaces the whole location line (a meeting's pending place).
  */
 export function EventKeyInfo({
@@ -29,6 +30,8 @@ export function EventKeyInfo({
   place,
   note,
   point = null,
+  branch,
+  share,
 }: {
   event: KeyInfoEvent;
   ids: KeyInfoIds;
@@ -39,6 +42,10 @@ export function EventKeyInfo({
   note?: ReactNode;
   /** The venue's own point (never the branch's): the small map on the right. */
   point?: VenuePoint | null;
+  /** "Branch, Region" under the place (`testId` on the line). */
+  branch?: { text: string; testId: string } | null;
+  /** The Share button, last in the card. */
+  share?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const text = keyInfoText(event, dateLocale(i18n.language), t);
@@ -49,9 +56,9 @@ export function EventKeyInfo({
   return (
     <section
       data-testid="event-key-info"
-      className="flex flex-wrap items-start gap-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
+      className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
     >
-      <div className="min-w-[11rem] flex-1 space-y-4">
+      <div className="min-w-[14rem] flex-1 space-y-4">
         <div className="flex min-w-0 items-start gap-3">
           <CalendarDays className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0">
@@ -111,6 +118,19 @@ export function EventKeyInfo({
               </div>
             )
           ))}
+        {branch?.text && (
+          <p
+            data-testid={branch.testId}
+            className="flex min-w-0 items-center gap-3 text-sm text-muted-foreground"
+          >
+            <span className="flex w-6 shrink-0 justify-center">
+              <Building2 className="size-4" aria-hidden />
+            </span>
+            <span className="sr-only">{t("publicEvents.branch")}</span>
+            <BranchName name={branch.text} />
+          </p>
+        )}
+        {share && <div className="pl-9">{share}</div>}
       </div>
       {mapped && point && <EventLocationMap location={mapped} point={point} venue={venue!.venue} />}
     </section>
