@@ -59,7 +59,9 @@ import { setLiveEvent } from "@/lib/live-event";
 import { toast } from "@/lib/toast";
 import { normalisePostcode } from "@/lib/branch-map";
 import { previewPostcode, saveEventPin, saveEventPostcode } from "@/lib/event-location.functions";
-import { findPostcode, venuePoint, type VenuePoint } from "@/lib/event-key-info";
+import { findPostcode, splitVenue, venuePoint, type VenuePoint } from "@/lib/event-key-info";
+import { joinVenue, type PlaceSuggestion } from "@/lib/place-search";
+import { VenueSearch } from "./VenueSearch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -237,7 +239,17 @@ export function EventForm({
   }, [existingTickets.data]);
   const [title, setTitle] = useState(source?.title ?? "");
   const [description, setDescription] = useState(source?.description ?? "");
-  const [location, setLocation] = useState(source?.location ?? "");
+  // The place as two fields, stored as one text ("Venue, street, town, postcode"); an older event is split at its
+  // first line break or comma.
+  const sourceVenue = splitVenue(source?.location ?? "");
+  const [venueName, setVenueName] = useState(sourceVenue.venue);
+  const [venueAddress, setVenueAddress] = useState(sourceVenue.address ?? "");
+  const location = joinVenue(venueName, venueAddress);
+  const setLocation = (value: string) => {
+    const split = splitVenue(value);
+    setVenueName(split.venue);
+    setVenueAddress(split.address ?? "");
+  };
   const [organizer, setOrganizer] = useState(source?.organizer ?? "Dialogue Society");
   // A meeting's calendar entry is edited through its meeting; an event never becomes a meeting (or back).
   const editingMeeting = !!event && isMeetingEvent(event);
@@ -397,6 +409,19 @@ export function EventForm({
   const pinFrom = useRef(
     sourcePin ? (source?.postcode ?? findPostcode(source?.location ?? "") ?? "") : "",
   );
+  /** A picked search suggestion fills the venue, the address, the postcode and the pin in one go (all editable). */
+  function pickPlace(place: PlaceSuggestion) {
+    setVenueName(place.venue || place.address.split(",")[0]!.trim());
+    setVenueAddress(
+      place.venue ? place.address : place.address.split(",").slice(1).join(",").trim(),
+    );
+    setPostcode(place.postcode ?? "");
+    pinFrom.current = place.postcode ?? "";
+    setPin({ latitude: place.latitude, longitude: place.longitude });
+    setPinMoved(true);
+    setPinMissing(false);
+    if (pinEligible) setOpen((current) => ({ ...current, location: true }));
+  }
   const pinMovedRef = useRef(pinMoved);
   pinMovedRef.current = pinMoved;
   useEffect(() => {
@@ -1199,9 +1224,12 @@ export function EventForm({
           </div>
         ) : (
           <div className="space-y-2">
+            {!(singleEvent && locationTba) && (
+              <VenueSearch branchId={branch || null} disabled={busy} onPick={pickPlace} />
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="event-form-location">
-                {t("events.location")}
+                {t("events.venueName")}
                 {meetingMode
                   ? ` ${t("meetings.form.optional")}`
                   : !(singleEvent && locationTba) && " *"}
@@ -1209,8 +1237,8 @@ export function EventForm({
               <Input
                 id="event-form-location"
                 data-testid="event-form-location"
-                value={singleEvent && locationTba ? "" : location}
-                onChange={(e) => setLocation(e.target.value)}
+                value={singleEvent && locationTba ? "" : venueName}
+                onChange={(e) => setVenueName(e.target.value)}
                 aria-required={!meetingMode && !(singleEvent && locationTba)}
                 aria-invalid={!!fieldErrors["location"]}
                 aria-describedby={fieldErrors["location"] ? "event-form-location-error" : undefined}
@@ -1220,6 +1248,20 @@ export function EventForm({
               />
               {fieldError("location")}
             </div>
+            {!(singleEvent && locationTba) && (
+              <div className="space-y-1.5">
+                <Label htmlFor="event-form-address">{t("events.address")}</Label>
+                <Input
+                  id="event-form-address"
+                  data-testid="event-form-address"
+                  value={venueAddress}
+                  onChange={(e) => setVenueAddress(e.target.value)}
+                  disabled={busy}
+                  className="h-11 min-w-0"
+                />
+                <p className="text-xs text-muted-foreground">{t("events.addressHint")}</p>
+              </div>
+            )}
             {singleEvent && !meetingMode && (
               <div className="flex min-h-11 items-center gap-3">
                 <Checkbox

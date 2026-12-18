@@ -48,7 +48,7 @@ export function EventCardFacts({
 }) {
   const { t, i18n } = useTranslation();
   const when = cardWhen(event, dateLocale(i18n.language), t);
-  const venue = location?.trim() ? splitVenue(location).venue : null;
+  const spot = location?.trim() ? splitVenue(location) : null;
   return (
     <div className={cn("space-y-1 text-sm font-medium text-foreground", className)}>
       <p data-testid="event-card-when" className="flex items-start gap-2">
@@ -67,11 +67,23 @@ export function EventCardFacts({
             <span>{t("events.keyInfo.venueTba")}</span>
           </p>
         ) : (
-          venue && (
-            <p data-testid="event-card-location" className="flex items-start gap-2">
+          spot && (
+            <div className="flex items-start gap-2">
               <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-              <span className="min-w-0 break-words">{venue}</span>
-            </p>
+              <div className="min-w-0">
+                <p data-testid="event-card-location" className="break-words">
+                  {spot.venue}
+                </p>
+                {spot.address && (
+                  <p
+                    data-testid="event-card-address"
+                    className="break-words font-normal text-foreground/80"
+                  >
+                    {spot.address}
+                  </p>
+                )}
+              </div>
+            </div>
           )
         ))}
     </div>

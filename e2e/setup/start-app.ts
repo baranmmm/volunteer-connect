@@ -41,6 +41,8 @@ const env: NodeJS.ProcessEnv = {
   VITE_SUPABASE_PROJECT_ID: projectId,
   // Emails are rendered and stored on the outbox row instead of being sent (no Brevo key needed, nothing leaves).
   EMAIL_TRANSPORT: "capture",
+  // The venue search answers from a fixture (place-search.server.ts): no calls to Photon from tests.
+  PLACES_PROVIDER: "fixture",
   EMAIL_LINK_SECRET: process.env["EMAIL_LINK_SECRET"]?.trim() || E2E_EMAIL_LINK_SECRET,
   // The scheduled routes (task reminders, cleanup, the outbox tick) for tests that trigger them.
   SCHEDULED_JOBS_SECRET: e2eCronSecret(),

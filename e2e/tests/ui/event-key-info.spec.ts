@@ -4,6 +4,7 @@ import { test, expect } from "../../fixtures/roles";
 import { LanguageSwitcher } from "../../pages/components/LanguageSwitcher";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
 import { adminClient } from "../../api/SupabaseClient";
+import { EventPage } from "../../pages/EventPage";
 
 const VENUE = "E2E Community Hall";
 const ADDRESS = "402 Holloway Road, London N7 6PZ";
@@ -108,5 +109,46 @@ test.describe("Event key info and venue map", () => {
     await expect(turkish.getByTestId("event-key-date")).toHaveText(fullDate(day, "tr-TR"), { timeout: APP_LOAD_TIMEOUT });
     await expect(turkish.getByTestId("event-key-time")).toContainText("17:30 – 20:30");
     await expect(turkish.getByTestId("event-map-open")).toContainText("Google Haritalar'da aç");
+  });
+
+  test("event form: searching finds the venue; picking fills venue, address, postcode and pin; the pages show the full address (EN and TR)", async ({ browser, pageAs, freshUser, freshEvent }) => {
+    // The e2e app server answers the search from a fixture (PLACES_PROVIDER=fixture): no calls to Photon.
+    const manager = await freshUser({ role: "branch_manager" });
+    const event = await freshEvent(manager, { label: "venue search", status: "published", startInMinutes: 7 * 24 * 60, audience: "public" });
+    const page = await pageAs(manager);
+    const detail = new EventPage(page);
+    await detail.goto(event.id);
+    await detail.editButton().click();
+    const form = detail.form();
+    // No result: a hint, and the fields stay for typing by hand.
+    await form.venueSearch().fill("zznone hall");
+    await expect(form.venueSearchNone()).toBeVisible();
+    await form.venueSearch().fill("cathedral");
+    await expect(form.venueSuggestions()).toHaveCount(2);
+    await form.venueSuggestions().first().click();
+    await expect(form.location()).toHaveValue("Rochester Cathedral");
+    await expect(form.address()).toHaveValue("Boley Hill, Rochester, ME1 1SX");
+    await expect(form.postcode()).toHaveValue("ME1 1SX");
+    await expect(form.pinMap().locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
+    await form.publish();
+    await expect(page.getByTestId("event-key-venue")).toHaveText("Rochester Cathedral", { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-key-address")).toHaveText("Boley Hill, Rochester, ME1 1SX");
+    // The picked point is stored (not the postcode's centre).
+    const { data } = await adminClient().from("events").select("location, postcode, latitude, longitude").eq("id", event.id).single();
+    expect(data).toEqual({ location: "Rochester Cathedral, Boley Hill, Rochester, ME1 1SX", postcode: "ME1 1SX", latitude: 51.3891, longitude: 0.5034 });
+
+    const context = await browser.newContext();
+    const visitor = await context.newPage();
+    await visitor.goto(`/events/${event.id}`);
+    await expect(visitor.getByTestId("event-key-venue")).toHaveText("Rochester Cathedral", { timeout: APP_LOAD_TIMEOUT });
+    await expect(visitor.getByTestId("event-key-address")).toHaveText("Boley Hill, Rochester, ME1 1SX");
+    const language = new LanguageSwitcher(visitor);
+    await expect(async () => {
+      await language.toggle("tr").click();
+      await language.expectLanguage("tr");
+    }).toPass({ timeout: APP_LOAD_TIMEOUT });
+    await expect(visitor.getByTestId("event-map-open")).toContainText("Google Haritalar'da aç");
+    await expect(visitor.getByTestId("event-key-address")).toHaveText("Boley Hill, Rochester, ME1 1SX");
+    await context.close();
   });
 });

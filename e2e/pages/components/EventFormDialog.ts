@@ -20,6 +20,12 @@ export class EventFormDialog {
   }
   readonly title = () => this.root.getByTestId("event-form-title");
   readonly location = () => this.root.getByTestId("event-form-location");
+  readonly address = () => this.root.getByTestId("event-form-address");
+  readonly postcode = () => this.root.getByTestId("event-form-postcode");
+  readonly venueSearch = () => this.root.getByTestId("event-form-venue-search");
+  readonly venueSuggestions = () => this.root.getByTestId("event-form-venue-suggestion");
+  readonly venueSearchNone = () => this.root.getByTestId("event-form-venue-search-none");
+  readonly pinMap = () => this.root.getByTestId("event-form-pin-map");
   /** Timed Start/End: a date input plus a quarter-hour time list (London wall clock). */
   readonly startDate = () => this.root.getByTestId("event-form-start-date");
   readonly startTime = () => this.root.getByTestId("event-form-start-time");

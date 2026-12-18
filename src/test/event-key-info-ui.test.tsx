@@ -170,6 +170,8 @@ describe("member event page key info", () => {
     render(<MemberEventDetail />);
     expect(text("event-key-date")).toBe("15 Şubat 2099 Pazar");
     expect(text("event-key-time")).toContain("17:30 – 20:30");
+    expect(text("event-key-venue")).toBe("Dialogue House");
+    expect(text("event-key-address")).toBe("402 Holloway Road, London N7 6PZ");
     expect(screen.getByTestId("event-map-open").textContent).toContain("Google Haritalar'da aç");
     expect(screen.getByTestId("event-map-directions").textContent).toContain("Yol tarifi");
   });
@@ -216,6 +218,7 @@ describe("public event page key info", () => {
     await act(() => i18n.changeLanguage("tr"));
     render(<PublicEventDetail id="event-id" initial={setPublic()} />);
     expect(text("event-key-date")).toBe("15 Şubat 2099 Pazar");
+    expect(text("event-key-address")).toBe("402 Holloway Road, London N7 6PZ");
     expect(text("event-key-time")).toContain("17:30 – 20:30");
   });
   it("draws no map for a branch-level point, only the buttons", () => {
