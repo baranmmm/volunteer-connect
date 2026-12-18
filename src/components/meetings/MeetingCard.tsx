@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, Lock, MailOpen, MapPin, Repeat, Video } from "lucide-react";
+import { CalendarDays, Lock, MailOpen, MapPin, Repeat, UsersRound, Video } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BranchName } from "@/components/app/BranchName";
 import { Badge } from "@/components/ui/badge";
@@ -122,6 +122,18 @@ export function MeetingCard({
                 : t("meetings.series.recurring")}
             </span>
           </span>
+        )}
+        {/* Included by the audience rule, not invited by name: the audience instead of "Invited". */}
+        {meeting.included && !meeting.invited && (
+          <Badge
+            variant="secondary"
+            data-testid={`${testId}-included`}
+            data-audience={meeting.audience ?? ""}
+            className="shrink-0 gap-1"
+          >
+            <UsersRound className="size-3.5" aria-hidden />
+            {t(meeting.audience === "core" ? "meetings.included.core" : "meetings.included.all")}
+          </Badge>
         )}
         {meeting.invited && (
           <Badge variant="secondary" data-testid={`${testId}-invited`} className="shrink-0 gap-1">

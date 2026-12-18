@@ -131,6 +131,21 @@ export const listMeetingPeople = createServerFn({ method: "GET" })
     fail(result.error);
     return z.array(meetingPerson).parse(result.data ?? []);
   });
+/**
+ * How many people an All volunteers / Core team only branch meeting includes (the caller not counted), for the form's
+ * "will be invited" line. null when the caller cannot create branch meetings there or for other audiences.
+ */
+export const getMeetingAudienceCount = createServerFn({ method: "GET" })
+  .middleware([requireMember])
+  .inputValidator(z.object({ branchId: z.string().uuid(), audience: z.enum(["all", "core"]) }))
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("get_meeting_audience_count", {
+      p_branch: data.branchId,
+      p_audience: data.audience,
+    });
+    fail(result.error);
+    return typeof result.data === "number" ? result.data : null;
+  });
 /** core_ok: may join a Core team only meeting (only sent to callers who are core eligible in the branch). */
 const meetingPerson = person.extend({ core_ok: z.boolean().optional() });
 export type MeetingPerson = z.infer<typeof meetingPerson>;

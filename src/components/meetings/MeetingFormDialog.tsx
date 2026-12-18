@@ -56,6 +56,7 @@ import { MeetingCarryOver } from "./MeetingCarryOver";
 import { ConfirmStep, MeetingAudienceField, useCoreTeamAllowed } from "./CoreTeamParts";
 import { MeetingScopeDialog } from "./MeetingScopeDialog";
 import { inviteesHeader, meetingRecurrenceError } from "./meeting-ui";
+import { MeetingAudienceReach } from "./MeetingAudienceReach";
 import { uploadMeetingFiles } from "./meeting-upload";
 
 type Props = {
@@ -230,6 +231,10 @@ function MeetingForm({
   const [openAsk, setOpenAsk] = useState<MeetingInput | null>(null);
 
   const showPeople = mode !== "approve" && !!effectiveScope;
+  // All volunteers / Core team only (20270118090000): the rule includes the people, so the picker is hidden; invitees
+  // picked earlier are still sent, so saving keeps them.
+  const ruleAudience: "all" | "core" | null =
+    isBranch && (audience === "all" || audience === "core") ? audience : null;
   const people = useQuery({
     queryKey: ["meeting-people", uid, effectiveScope ? scopeKey(effectiveScope) : null],
     queryFn: () =>
@@ -856,7 +861,28 @@ function MeetingForm({
           error={errors.audience ? t(errors.audience) : undefined}
         />
       )}
-      {showPeople && (
+      {ruleAudience && effectiveScope?.branch_id && (
+        <div className="min-w-0 space-y-1">
+          <MeetingAudienceReach
+            testId={`${testId}-reach`}
+            branchId={effectiveScope.branch_id}
+            branchName={effectiveScope.label ?? null}
+            audience={ruleAudience}
+            verb={source && source.audience === ruleAudience ? "see" : "invite"}
+            count={source && source.audience === ruleAudience ? source.audience_count : undefined}
+          />
+          {invitees.length > 0 && (
+            <p
+              className="text-xs text-muted-foreground"
+              data-testid={`${testId}-invitees-kept`}
+              data-count={invitees.length}
+            >
+              {t("meetings.reach.kept", { count: invitees.length })}
+            </p>
+          )}
+        </div>
+      )}
+      {showPeople && !ruleAudience && (
         <Collapsible
           open={inviteesOpen}
           onOpenChange={setInviteesOpen}
@@ -897,14 +923,6 @@ function MeetingForm({
                 data-testid={`${testId}-invitees-none`}
               >
                 {t("meetings.inviteesNone")}
-              </p>
-            )}
-            {needsAudience && audience === "core" && (
-              <p
-                className="mt-2 text-xs text-muted-foreground"
-                data-testid={`${testId}-invitees-core-hint`}
-              >
-                {t("coreTeam.audience.pickerHint")}
               </p>
             )}
           </CollapsibleContent>

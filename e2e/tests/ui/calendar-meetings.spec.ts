@@ -78,8 +78,13 @@ test.describe("Meetings in the calendar", () => {
     await form.title().fill(title);
     await form.setStart(`${londonDay(6)}T18:00`);
     await form.location().fill("E2E Meeting Room");
+    // All volunteers hides the picker and says who is invited; an invitee picked under Only me stays invited by name.
+    await expect(form.root.getByTestId("event-form-meeting-reach")).toHaveAttribute("data-audience", "all", { timeout: APP_LOAD_TIMEOUT });
+    await expect(form.invitees()).toHaveCount(0);
+    await form.root.getByTestId("event-form-meeting-audience-private").check();
     await form.invite(invitee.id);
     await form.root.getByTestId("event-form-meeting-audience-all").check();
+    await expect(form.root.getByTestId("event-form-invitees-kept")).toHaveAttribute("data-count", "1");
     await expect(form.root).toBeVisible();
     await form.publishButton().click();
     await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });
