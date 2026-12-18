@@ -54,7 +54,7 @@ const SRC_RULES = [
   [/components\/landing\/|lib\/landing|image-variants|ResponsiveImage|lib\/email\/|public-guest|components\/public\/(Guest|Subscribe|form-protection|GuestLink|SubscriberLink)|past-events|PastEvent|event-videos|EventVideos|youtube|attendee|Attendee|check-in|CheckIn|ticket-qr|announce|Announce|event-emails|video-posters|routes\/index\.tsx|routes\/(e|updates)\.|routes\/privacy_\.attendees|routes\/api\/public\/unsubscribe|attendee-privacy|event-feedback|components\/feedback\//i, ["public"]],
   [/jpeg-preview|public-meta|api\/public\/event-image/, ["events", "roles"]],
   [/PublicEventPhotos|PhotoLightbox|lib\/public-events|PublicEventDetail/, ["public", "roles"]],
-  [/EventKeyInfo|EventHoverInfo|VenueSearch|place-search|MonthEvents|EventLocationMap|EventVenueMap|EventCardFacts|event-key-info|event-location\.functions/, ["public", "events", "roles"]],
+  [/EventKeyInfo|EventHoverInfo|satellite-tiles|map-keys|photo-grid|gallery-limit|PublicEventPhotos|VenueSearch|place-search|MonthEvents|EventLocationMap|EventVenueMap|EventCardFacts|event-key-info|event-location\.functions/, ["public", "events", "roles"]],
   [/event-share|ShareEvent|EventLive|live-event|event-cache|events-home|ManageEvents|MemberEventsBrowse|EventsBrowser|browse-events|event-duplicate|DuplicateEvent|EventCardActions|EventPageActions/, ["events", "roles"]],
   [/mailing|Mailing/, ["mailing"]],
   [/components\/messages\/|routes\/_app\/(messages|contact)|lib\/(messages|contact-messages)|MessageReports|ContactMessages/i, ["messages"]],

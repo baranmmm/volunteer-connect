@@ -100,6 +100,7 @@ vi.mock("@/components/events/EventDialog", () => ({
   EventDialog: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
 import "@/lib/i18n";
+import { toast } from "@/lib/toast";
 import { EventForm } from "@/components/events/EventForm";
 import { eventCopy } from "@/lib/event-duplicate";
 import type { HubEvent } from "@/lib/event-rules";
@@ -748,5 +749,71 @@ describe("venue and address search", () => {
     );
     expect(value("event-form-location")).toBe("Dialogue House");
     expect(value("event-form-address")).toBe("402 Holloway Road, London N7 6PZ");
+  });
+});
+
+describe("public gallery ticks", () => {
+  const image = (n: number, inGallery: boolean) => ({
+    id: `m${n}`,
+    event_id: "e3",
+    kind: "image",
+    storage_path: `e3/${n}.jpg`,
+    original_name: `${n}.jpg`,
+    position: n,
+    in_gallery: inGallery,
+    url: null,
+  });
+  const event = {
+    id: "e3",
+    title: "Gallery",
+    description: "",
+    location: "Dialogue House, 402 Holloway Road, London N7 6PZ",
+    location_type: "in_person",
+    location_tba: false,
+    online_url: null,
+    organizer: "Dialogue Society",
+    category: "dinner",
+    status: "draft",
+    audience: "public",
+    all_day: false,
+    start_date: null,
+    end_date: null,
+    start_at: null,
+    end_at: null,
+    capacity: null,
+    scope: "branch",
+    branch_id: "b1",
+    postcode: null,
+    latitude: null,
+    longitude: null,
+    // The cover (ticked, not counted), six ticked photos and two more.
+    media: [
+      image(0, true),
+      ...[1, 2, 3, 4, 5, 6].map((n) => image(n, true)),
+      image(7, false),
+      image(8, false),
+    ],
+  };
+  it("allows six ticked photos besides the cover: a 7th shows the limit and stays unticked; unticking one makes room", () => {
+    render(<EventForm event={event as never} onClose={vi.fn()} onSaved={mocks.saved} />);
+    fireEvent.click(screen.getByTestId("event-form-section-files-toggle"));
+    const boxes = () => screen.getAllByTestId("event-form-file-gallery");
+    expect(boxes()).toHaveLength(9);
+    fireEvent.click(boxes()[7]!);
+    expect(toast.error).toHaveBeenCalledWith(
+      "Up to 6 gallery photos can be shown publicly. Untick one first.",
+    );
+    expect(boxes()[7]!.getAttribute("aria-checked")).toBe("false");
+    // Unticking the cover makes no room (it never counts); unticking a photo does.
+    fireEvent.click(boxes()[1]!);
+    expect(boxes()[1]!.getAttribute("aria-checked")).toBe("false");
+    vi.mocked(toast.error).mockClear();
+    fireEvent.click(boxes()[7]!);
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(boxes()[7]!.getAttribute("aria-checked")).toBe("true");
+    // The cover can always be ticked again.
+    fireEvent.click(boxes()[0]!);
+    fireEvent.click(boxes()[0]!);
+    expect(boxes()[0]!.getAttribute("aria-checked")).toBe("true");
   });
 });

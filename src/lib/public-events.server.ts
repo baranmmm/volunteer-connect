@@ -2,6 +2,7 @@
 // get_public_* functions with the publishable key; only the first image (get_public_event_image) and the photos opened to
 // the public (get_public_event_photos) are signed with the service role, after those functions confirmed the event is
 // public.
+import { MAX_GALLERY_PHOTOS } from "@/lib/gallery-limit";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
@@ -140,7 +141,12 @@ export async function signedPublicPhotos(id: string): Promise<PublicEventPhoto[]
     console.error(`Public event photos: ${error.message}`);
     return [];
   }
-  const rows = publicEventPhotosSchema.parse(data).filter((p) => !p.cover);
+  // The cover is on top of the page already; at most 6 others, the first by position (events ticked before the limit
+  // keep their ticks).
+  const rows = publicEventPhotosSchema
+    .parse(data)
+    .filter((p) => !p.cover)
+    .slice(0, MAX_GALLERY_PHOTOS);
   const { signCopies } = await import("@/lib/image-variants.server");
   return signCopies(rows);
 }

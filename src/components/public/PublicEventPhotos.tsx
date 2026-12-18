@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PhotoLightbox } from "@/components/public/PhotoLightbox";
 import type { PublicEventPhoto } from "@/lib/public-events";
+import { photoCell } from "@/lib/photo-grid";
 
 /**
  * The photos of a public event that its organiser ticked "Show in public gallery" (get_public_event_photos), under the
@@ -35,15 +36,15 @@ export function PublicEventPhotos({
       <h2 id="public-event-photos-title" className="text-xl font-semibold">
         {t("publicEvents.photos")}
       </h2>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {shown.map((p) => (
-          <li key={p.id}>
+      <ul data-count={shown.length} className="grid grid-cols-2 gap-3 sm:grid-cols-6">
+        {shown.map((p, i) => (
+          <li key={p.id} className={photoCell(shown.length, i).cell}>
             <button
               type="button"
               data-testid="public-event-photo"
               data-photo-id={p.id}
               onClick={() => setOpenId(p.id)}
-              className="block aspect-[4/3] w-full overflow-hidden rounded-lg border bg-muted"
+              className={`block w-full overflow-hidden rounded-lg border bg-muted ${photoCell(shown.length, i).shape}`}
             >
               <img
                 src={p.small}

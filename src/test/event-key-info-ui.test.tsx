@@ -1,4 +1,4 @@
-import { render, screen, cleanup, act } from "@testing-library/react";
+import { render, screen, cleanup, act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
@@ -6,7 +6,9 @@ import type { ReactNode } from "react";
 const mocks = vi.hoisted(() => ({
   data: {} as Record<string, unknown>,
   publicData: null as Record<string, unknown> | null,
+  arcgis: null as string | null,
 }));
+vi.mock("@/lib/map-keys.functions", () => ({ getMapKeys: async () => ({ arcgis: mocks.arcgis }) }));
 vi.mock("@tanstack/react-router", () => ({
   getRouteApi: () => ({
     useParams: () => ({ id: "event-id" }),
@@ -75,11 +77,33 @@ vi.mock("@/components/public/PublicEventPhotos", () => ({
 }));
 // Leaflet itself never loads in jsdom: the lazy map module is a stand-in that shows its point.
 vi.mock("@/components/events/EventVenueMap", () => ({
-  default: ({ point }: { point: { latitude: number; longitude: number } }) => (
-    <div data-testid="venue-map-stub" data-point={`${point.latitude},${point.longitude}`} />
+  default: ({
+    point,
+    satellite,
+    onSatelliteError,
+  }: {
+    point: { latitude: number; longitude: number };
+    satellite?: string | null;
+    onSatelliteError?: () => void;
+  }) => (
+    <div
+      data-testid="venue-map-stub"
+      data-point={`${point.latitude},${point.longitude}`}
+      data-satellite={satellite ?? ""}
+    >
+      <button
+        type="button"
+        data-testid="venue-map-stub-refuse"
+        onClick={() => onSatelliteError?.()}
+      />
+    </div>
   ),
 }));
+vi.mock("@/components/events/ShareEvent", () => ({
+  ShareEventMenu: () => <button type="button" data-testid="event-share-button" />,
+}));
 import i18n from "@/lib/i18n";
+import { resetSatelliteForTests } from "@/lib/satellite-tiles";
 import { MemberEventDetail } from "@/components/events/MemberEventDetail";
 import { PublicEventDetail } from "@/components/public/PublicEventDetail";
 
@@ -343,5 +367,91 @@ describe("key info card position", () => {
     expect(screen.getByRole("heading", { level: 1 }).closest("header")?.nextElementSibling).toBe(
       screen.getByTestId("event-key-info"),
     );
+  });
+});
+
+describe("branch and Share in the key info card", () => {
+  it("member page: the branch line and Share sit in the card, under the venue and its buttons; none outside", () => {
+    mocks.data = {
+      ...mocks.data,
+      event: memberEvent({ audience: "public" }),
+      branchName: "Medway",
+      regionName: "South of England",
+    };
+    render(<MemberEventDetail />);
+    const card = screen.getByTestId("event-key-info");
+    expect(card.contains(screen.getByTestId("event-detail-branch"))).toBe(true);
+    expect(text("event-detail-branch")).toContain("Medway, South of England");
+    expect(card.contains(screen.getByTestId("event-share-actions"))).toBe(true);
+    const before = (a: Element, b: Element) =>
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      before(screen.getByTestId("event-map-directions"), screen.getByTestId("event-detail-branch")),
+    ).toBe(true);
+    expect(
+      before(screen.getByTestId("event-detail-branch"), screen.getByTestId("event-share-actions")),
+    ).toBe(true);
+    expect(screen.getAllByTestId("event-share-button")).toHaveLength(1);
+    // The details list keeps scope and capacity only.
+    expect(screen.queryByText("South of England", { selector: "dd" })).toBeNull();
+  });
+  it("public page: the branch line and Share sit in the card", () => {
+    render(<PublicEventDetail id="event-id" initial={setPublic()} />);
+    const card = screen.getByTestId("event-key-info");
+    expect(card.contains(screen.getByTestId("public-event-branch"))).toBe(true);
+    expect(text("public-event-branch")).toContain("Islington, London");
+    expect(card.contains(screen.getByTestId("event-share-button"))).toBe(true);
+    expect(screen.getAllByTestId("event-share-button")).toHaveLength(1);
+  });
+});
+
+describe("Map / Satellite toggle", () => {
+  beforeEach(() => {
+    resetSatelliteForTests();
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    mocks.arcgis = null;
+  });
+  it("is hidden without the ArcGIS key", async () => {
+    render(<PublicEventDetail id="event-id" initial={setPublic()} />);
+    expect((await screen.findByTestId("venue-map-stub")).dataset["satellite"]).toBe("");
+    await act(async () => {});
+    expect(screen.queryByTestId("event-venue-map-layer")).toBeNull();
+    expect(screen.getByTestId("event-venue-map-credit").textContent).toContain("OpenStreetMap");
+  });
+  it("with a key: Map by default, Satellite switches the layer and the credit, and the choice lasts for the session", async () => {
+    mocks.arcgis = "test-key";
+    const { unmount } = render(<PublicEventDetail id="event-id" initial={setPublic()} />);
+    const satellite = await screen.findByTestId("event-venue-map-layer-satellite");
+    expect(screen.getByTestId("event-venue-map-layer-map").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByTestId("venue-map-stub").dataset["satellite"]).toBe("");
+    fireEvent.click(satellite);
+    expect(satellite.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("venue-map-stub").dataset["satellite"]).toBe("test-key");
+    expect(screen.getByTestId("event-venue-map").dataset["layer"]).toBe("satellite");
+    expect(screen.getByTestId("event-venue-map-credit").textContent).toContain("Powered by Esri");
+    // The toggle is above the Google Maps link, so a click on it does not open Google Maps; the link stays.
+    expect(screen.getByTestId("event-venue-map-link").getAttribute("href")).toContain(
+      "google.com/maps",
+    );
+    unmount();
+    // Another event page in the same session opens on Satellite.
+    render(<MemberEventDetail />);
+    expect(
+      (await screen.findByTestId("event-venue-map-layer-satellite")).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByTestId("venue-map-stub").dataset["satellite"]).toBe("test-key");
+  });
+  it("a refused key hides the toggle and goes back to the map, quietly", async () => {
+    mocks.arcgis = "bad-key";
+    render(<PublicEventDetail id="event-id" initial={setPublic()} />);
+    fireEvent.click(await screen.findByTestId("event-venue-map-layer-satellite"));
+    fireEvent.click(screen.getByTestId("venue-map-stub-refuse"));
+    expect(screen.queryByTestId("event-venue-map-layer")).toBeNull();
+    expect(screen.getByTestId("venue-map-stub").dataset["satellite"]).toBe("");
+    expect(screen.getByTestId("event-venue-map-credit").textContent).not.toContain("Esri");
   });
 });

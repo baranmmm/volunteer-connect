@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getPublicEvent } from "@/lib/public-events.functions";
-import { BranchName } from "@/components/app/BranchName";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Building2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { isShareable } from "@/lib/event-share";
 import { ShareEventMenu } from "@/components/events/ShareEvent";
 import { EventKeyInfo } from "@/components/events/EventKeyInfo";
@@ -116,18 +115,11 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
           tba: "public-event-location",
           online: "public-event-online",
         }}
+        branch={{ text: publicWhere(event), testId: "public-event-branch" }}
+        share={
+          isShareable({ ...event, audience: "public" }) ? <ShareEventMenu event={event} /> : null
+        }
       />
-      {publicWhere(event) && (
-        <p
-          data-testid="public-event-branch"
-          className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Building2 className="size-4 shrink-0" aria-hidden />
-          <span className="sr-only">{t("publicEvents.branch")}</span>
-          <BranchName name={publicWhere(event)} />
-        </p>
-      )}
-      {isShareable({ ...event, audience: "public" }) && <ShareEventMenu event={event} />}
       {event.description && <p className="whitespace-pre-line">{event.description}</p>}
       {!cancelled && event.registration !== "closed" && <GuestRegistrationForm event={event} />}
       {!cancelled && event.registration !== "closed" && (
