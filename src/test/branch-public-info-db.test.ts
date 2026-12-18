@@ -104,7 +104,7 @@ describe("branch public info", () => {
         ["x_url", "https://fax.com/x"],
         ["youtube_url", "javascript:alert(1)"],
         ["linkedin_url", "https://linkedin.com/ x"],
-      ])
+      ] as [string, string][])
         await fails(
           "SELECT public.set_branch_public_info($1, $2::jsonb)",
           [ids.b1, JSON.stringify({ [k]: v })],
