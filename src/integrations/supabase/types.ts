@@ -1352,6 +1352,54 @@ export type Database = {
           },
         ];
       };
+      meeting_guests: {
+        Row: {
+          id: string;
+          meeting_id: string;
+          position: number;
+          name: string;
+          organisation: string | null;
+          email: string | null;
+          invited_at: string | null;
+          sent_starts_at: string | null;
+          sent_ends_at: string | null;
+          sent_place: string | null;
+          ics_sequence: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          meeting_id: string;
+          position?: number;
+          name: string;
+          organisation?: string | null;
+          email?: string | null;
+          invited_at?: string | null;
+          sent_starts_at?: string | null;
+          sent_ends_at?: string | null;
+          sent_place?: string | null;
+          ics_sequence?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          meeting_id?: string;
+          position?: number;
+          name?: string;
+          organisation?: string | null;
+          email?: string | null;
+          invited_at?: string | null;
+          sent_starts_at?: string | null;
+          sent_ends_at?: string | null;
+          sent_place?: string | null;
+          ics_sequence?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       meeting_invitees: {
         Row: {
           created_at: string;

@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, MailOpen, MapPin, Repeat, Video } from "lucide-react";
+import { CalendarDays, Lock, MailOpen, MapPin, Repeat, Video } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BranchName } from "@/components/app/BranchName";
 import { Badge } from "@/components/ui/badge";
 import { cancelledTitle } from "@/components/events/event-status-styles";
 import { useWorkScopes } from "@/components/work/use-work-scopes";
 import { cn } from "@/lib/utils";
-import { meetingCoreOnly, meetingPlacePending, type Meeting } from "@/lib/meetings";
+import { meetingCoreOnly, meetingPlacePending, meetingPrivate, type Meeting } from "@/lib/meetings";
 import { MeetingStatusBadge } from "./MeetingStatusBadge";
 import { ItemTypeChip } from "@/components/app/ItemType";
 import { meetingItemType } from "@/lib/item-types";
@@ -67,6 +67,12 @@ export function MeetingCard({
           </span>
         ) : (
           <ItemTypeChip type={type} />
+        )}
+        {meetingPrivate(meeting) && (
+          <span data-testid={`${testId}-private`} className="inline-flex items-center gap-1">
+            <Lock className="size-3.5" aria-hidden />
+            {t("meetings.audience.private")}
+          </span>
         )}
         {meetingPlacePending(meeting) ? (
           // No place yet: "Location to be confirmed" / "Link will be shared before the meeting".

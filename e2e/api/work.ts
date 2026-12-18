@@ -48,8 +48,8 @@ export type MeetingSpec = {
   location?: string;
   online_url?: string;
   invitee_ids?: string[];
-  /** Branch meetings: "Who is it for?" (required; defaults to "all" here). Ignored for region and national ones. */
-  audience?: "all" | "core";
+  /** "Who is it for?": branch meetings default to "all"; "private" (Only me) works for every scope. */
+  audience?: "all" | "core" | "private";
 };
 export async function createMeetingAs(who: Who, spec: MeetingSpec): Promise<string> {
   const { data, error } = await workRpc(who, "create_meeting", {

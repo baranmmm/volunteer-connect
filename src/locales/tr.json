@@ -462,7 +462,13 @@
     "meetingCoreInvitee": "Bu toplantıya yalnızca çekirdek ekip üyeleri davet edilebilir.",
     "meetingCoreInviteesLeft": "Bazı davetliler çekirdek ekipte değil. Önce onları çıkarın.",
     "coreTeamRoles": "Çekirdek ekipte yalnızca gönüllüler ve mütevelliler olabilir.",
-    "carryOpenToAllConfirm": "Bu kararların ve görevlerinin tüm gönüllülere görünür olacağını onaylayın."
+    "carryOpenToAllConfirm": "Bu kararların ve görevlerinin tüm gönüllülere görünür olacağını onaylayın.",
+    "meetingPrivateCreatorOnly": "Bu toplantıyı yalnızca onu oluşturan kişi özel yapabilir.",
+    "meetingPrivateNoGroup": "Özel bir toplantının görevleri tüm şubeye verilemez.",
+    "meetingGuestName": "Her misafirin bir adı olmalıdır.",
+    "meetingGuestEmail": "Bir misafirin e-posta adresi geçerli değil.",
+    "meetingGuestOrganisation": "Bir misafirin kurum adı çok uzun.",
+    "meetingGuestsTooMany": "Bir toplantıda en fazla 100 misafir olabilir."
   },
   "events": {
     "title": "Takvim ve Etkinlikler",
@@ -1628,7 +1634,8 @@
       "search": "Gündem maddelerinde ve kararlarda ara",
       "noMatch": "Aramanızla eşleşen gündem maddesi veya karar yok.",
       "more_one": "{{count}} toplantı daha göster",
-      "more_other": "{{count}} toplantı daha göster"
+      "more_other": "{{count}} toplantı daha göster",
+      "privateOnly": "Özel bir toplantının maddeleri yalnızca başka bir özel toplantıya aktarılabilir. Yalnızca ben seçeneğini seçin veya bu maddelerin işaretini kaldırın."
     },
     "carryIn": {
       "open": "Diğer toplantılardan ekle",
@@ -1638,6 +1645,31 @@
       "submitNone": "Ekle",
       "submit_one": "{{count}} gündem maddesini ekle",
       "submit_other": "{{count}} gündem maddesini ekle"
+    },
+    "inviteesNone": "Davetli yok. Bu toplantıyı yalnızca kendiniz için tutabilir veya kişileri daha sonra davet edebilirsiniz.",
+    "deletePrivateNote": "Bu özel toplantı geri yüklenemez.",
+    "audience": {
+      "private": "Yalnızca ben (özel)",
+      "privateHint": "Gündemi, kararları, dosyaları ve görevleriyle birlikte yalnızca siz ve davet ettiğiniz kişiler görür. Yöneticiler görmez.",
+      "scope": "Davetliler ve yöneticiler",
+      "scopeHint": "Davet ettiğiniz kişiler ile bu bölgenin veya tüm kuruluşun yöneticileri."
+    },
+    "guests": {
+      "add": "Dışarıdan bir kişi ekle",
+      "hint": "Hesabı olmayan kişiler. Oturum açamaz, toplantıyı göremez ve onlara görev verilemez.",
+      "name": "Ad",
+      "organisation": "Kurum",
+      "email": "E-posta",
+      "addButton": "Kişiyi ekle",
+      "remove": "{{name}} kişisini kaldır",
+      "sendInvite": "E-postayla davet gönder",
+      "invited": "Davet gönderildi",
+      "badge": "Misafir",
+      "errors": {
+        "name": "Kişinin adını girin.",
+        "tooLong": "Ad çok uzun.",
+        "email": "Geçerli bir e-posta adresi girin veya boş bırakın."
+      }
     }
   },
   "workRequests": {

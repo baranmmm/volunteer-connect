@@ -8,11 +8,12 @@ export const MEETING_STATUSES = ["scheduled", "completed", "cancelled"] as const
 export type MeetingStatus = (typeof MEETING_STATUSES)[number];
 export const LOCATION_TYPES = ["in_person", "online"] as const;
 /**
- * Who a branch meeting is for (20261226090100): "all" (All volunteers) or "core" (Core team only). Required for
- * branch meetings; region and national meetings have none. A branch meeting without one (made before the field
- * existed) counts as Core team only until a manager chooses.
+ * Who a meeting is for: "all" (All volunteers, the default of branch meetings) or "core" (Core team only), branch
+ * meetings only (20261226090100); "private" (Only me: the creator and the invitees, any scope, 20270115090000).
+ * Region and national meetings otherwise have none. A branch meeting saved before audiences existed (blank) still
+ * counts as Core team only.
  */
-export const MEETING_AUDIENCES = ["all", "core"] as const;
+export const MEETING_AUDIENCES = ["all", "core", "private"] as const;
 export type MeetingAudience = (typeof MEETING_AUDIENCES)[number];
 
 export const meeting = z.object({
@@ -44,20 +45,71 @@ export const meeting = z.object({
 });
 export type Meeting = z.infer<typeof meeting>;
 
-/** A branch meeting that is Core team only, or not decided yet (it then counts as Core team only). */
+/**
+ * A guest from outside (no account, 20270115090000): name, optional organisation and email. The email and invited_at
+ * come only to those who can edit the meeting. Guests are never task assignees.
+ */
+export const meetingGuest = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  organisation: z.string().nullable(),
+  email: z.string().nullable().optional(),
+  invited: z.boolean(),
+  invited_at: z.string().nullable().optional(),
+});
+export type MeetingGuest = z.infer<typeof meetingGuest>;
+export const MAX_MEETING_GUESTS = 100;
+/** What the form sends: the whole list (missing guests are removed). send_invite queues an invitation email. */
+export const meetingGuestInput = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1).max(120),
+  organisation: z.string().trim().max(120).nullable().optional(),
+  email: z.string().trim().max(254).nullable().optional(),
+  send_invite: z.boolean().optional(),
+});
+export type MeetingGuestInput = z.infer<typeof meetingGuestInput>;
+const GUEST_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/** null when the guest row may be added; otherwise an i18n key. */
+export function validateMeetingGuest(g: { name: string; email?: string | null | undefined }) {
+  if (!g.name.trim()) return "meetings.guests.errors.name";
+  if (g.name.trim().length > 120) return "meetings.guests.errors.tooLong";
+  const email = g.email?.trim() ?? "";
+  if (email && (email.length > 254 || !GUEST_EMAIL.test(email)))
+    return "meetings.guests.errors.email";
+  return null;
+}
+
+/** A branch meeting that is Core team only, or saved before audiences existed (blank: it counts as Core team only). */
 export function meetingCoreOnly(m: { scope: string; audience?: string | null | undefined }) {
-  return m.scope === "branch" && m.audience !== "all";
+  return m.scope === "branch" && (m.audience == null || m.audience === "core");
 }
-/** A branch meeting whose audience nobody has chosen yet (the Meetings page banner lists them for managers). */
-export function meetingNeedsAudience(m: {
-  scope: string;
-  audience?: MeetingAudience | null | undefined;
-}) {
-  return m.scope === "branch" && !m.audience;
+/** Only me (private): seen only by its creator and invitees. */
+export function meetingPrivate(m: { audience?: string | null | undefined }) {
+  return m.audience === "private";
 }
-/** list_meetings_needing_audience: the banner's quick list. */
-export const meetingNeedingAudience = meeting.extend({ task_count: z.number() });
-export type MeetingNeedingAudience = z.infer<typeof meetingNeedingAudience>;
+/**
+ * The form's starting choice: a new branch meeting is for All volunteers; a branch meeting saved with a blank audience
+ * shows Core team only (its current meaning); region and national meetings start with none (invitees and managers).
+ */
+export function initialMeetingAudience(
+  scope: string,
+  existing?: { audience?: MeetingAudience | null | undefined } | null,
+): MeetingAudience | null {
+  if (existing) {
+    if (existing.audience) return existing.audience;
+    return scope === "branch" ? "core" : null;
+  }
+  return scope === "branch" ? "all" : null;
+}
+/** The audience a form sends for its scope: region and national meetings keep only "private". */
+export function audienceForScope(
+  scope: string,
+  audience: MeetingAudience | null,
+): MeetingAudience | null {
+  if (audience === "private") return "private";
+  if (scope !== "branch") return null;
+  return audience ?? "all";
+}
 /** set_meeting_audience: done, or refused with the invitees who are not in the Core team (nothing changed). */
 export const meetingAudienceResult = z.object({
   ok: z.boolean(),
@@ -146,6 +198,7 @@ export const meetingDetail = meeting.extend({
   can_upload_files: z.boolean().optional(),
   series: meetingSeries.nullable(),
   from_last: fromLastMeeting.nullable(),
+  guests: z.array(meetingGuest).optional().default([]),
 });
 /** get_meeting_series_tasks: every task created from the series' decisions, with its occurrence. */
 export const meetingSeriesTask = seriesTask.extend({
@@ -170,7 +223,8 @@ export const meetingInput = z.object({
   location: z.string().max(300).nullable().optional(),
   online_url: z.string().max(500).nullable().optional(),
   invitee_ids: z.array(z.string().uuid()).max(100).optional(),
-  audience: z.enum(MEETING_AUDIENCES).optional(),
+  audience: z.enum(MEETING_AUDIENCES).nullable().optional(),
+  guests: z.array(meetingGuestInput).max(MAX_MEETING_GUESTS).optional(),
 });
 export type MeetingInput = z.infer<typeof meetingInput>;
 /** Create only: agenda titles of the form, and the repeat settings of a recurring meeting. */
@@ -201,6 +255,8 @@ export const carryOverMeeting = z.object({
   starts_at: z.string(),
   /** Core team only (or undecided): carrying it into an All volunteers meeting asks first. */
   core_only: z.boolean().optional(),
+  /** Only me: its items go only into private meetings (the database refuses the others). */
+  private: z.boolean().optional(),
   items: z.array(
     z.object({
       id: z.string().uuid(),
@@ -328,12 +384,8 @@ export function validateMeetingForm(v: {
   location_type: "in_person" | "online";
   location: string;
   online_url: string;
-  /** Branch meetings: who it is for (required, no default). Leave out for region and national meetings. */
-  audience?: MeetingAudience | null;
-  needsAudience?: boolean;
 }): MeetingFormErrors {
   const errors: MeetingFormErrors = {};
-  if (v.needsAudience && !v.audience) errors.audience = "meetings.errors.audience";
   if (!v.title.trim()) errors.title = "meetings.errors.title";
   if (!v.start) errors.start = "meetings.errors.start";
   if (!v.end) errors.end = "meetings.errors.end";

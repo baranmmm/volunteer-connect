@@ -8,7 +8,9 @@ import { historyChange } from "@/lib/history";
 import {
   carryNeedsConfirm,
   meetingCoreOnly,
-  meetingNeedsAudience,
+  audienceForScope,
+  initialMeetingAudience,
+  meetingPrivate,
   nonCoreInvitees,
   validateMeetingForm,
   type CarryOverMeeting,
@@ -19,17 +21,28 @@ import {
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 describe("meeting audience", () => {
-  it("counts undecided branch meetings as Core team only; region and national meetings never are", () => {
+  it("counts older blank branch meetings as Core team only; private, region and national meetings never are", () => {
     expect(meetingCoreOnly({ scope: "branch", audience: "core" })).toBe(true);
     expect(meetingCoreOnly({ scope: "branch", audience: null })).toBe(true);
     expect(meetingCoreOnly({ scope: "branch", audience: "all" })).toBe(false);
+    expect(meetingCoreOnly({ scope: "branch", audience: "private" })).toBe(false);
     expect(meetingCoreOnly({ scope: "region", audience: null })).toBe(false);
-    expect(meetingNeedsAudience({ scope: "branch", audience: null })).toBe(true);
-    expect(meetingNeedsAudience({ scope: "branch", audience: "all" })).toBe(false);
-    expect(meetingNeedsAudience({ scope: "national" })).toBe(false);
+    expect(meetingPrivate({ audience: "private" })).toBe(true);
+    expect(meetingPrivate({ audience: "all" })).toBe(false);
   });
 
-  it("requires a choice for branch meetings only", () => {
+  it("starts on All volunteers for new branch meetings and on Core team only for an older blank one", () => {
+    expect(initialMeetingAudience("branch")).toBe("all");
+    expect(initialMeetingAudience("region")).toBeNull();
+    expect(initialMeetingAudience("branch", { audience: null })).toBe("core");
+    expect(initialMeetingAudience("branch", { audience: "private" })).toBe("private");
+    expect(initialMeetingAudience("national", { audience: null })).toBeNull();
+    expect(audienceForScope("branch", null)).toBe("all");
+    expect(audienceForScope("region", "all")).toBeNull();
+    expect(audienceForScope("national", "private")).toBe("private");
+  });
+
+  it("never requires an audience", () => {
     const base = {
       title: "Weekly",
       start: new Date("2027-01-04T18:00:00Z"),
@@ -38,11 +51,7 @@ describe("meeting audience", () => {
       location: "Hall",
       online_url: "",
     };
-    expect(validateMeetingForm({ ...base, needsAudience: true, audience: null }).audience).toBe(
-      "meetings.errors.audience",
-    );
-    expect(validateMeetingForm({ ...base, needsAudience: true, audience: "core" })).toEqual({});
-    expect(validateMeetingForm({ ...base, needsAudience: false, audience: null })).toEqual({});
+    expect(validateMeetingForm(base)).toEqual({});
   });
 
   it("lists invitees who are not marked core_ok, including people the picker no longer lists", () => {

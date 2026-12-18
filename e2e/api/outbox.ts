@@ -19,7 +19,9 @@ export type EmailTemplate =
   | "event_announcement_test"
   | "task_reminder"
   | "daily_digest"
-  | "notice";
+  | "notice"
+  | "meeting_guest_invite"
+  | "meeting_guest_cancelled";
 
 export type CapturedEmail = {
   to: string;

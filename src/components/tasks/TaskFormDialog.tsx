@@ -46,6 +46,11 @@ type Initial = {
   region_id: string | null;
   title?: string;
   decision_id?: string;
+  /**
+   * From a private (Only me) meeting's decision: assigned to the creator by default (managers too), and never "@all"
+   * (the database refuses groups there).
+   */
+  private?: boolean;
   /** A task from an event page: linked to this event (the scope above is the event's). */
   event_id?: string;
   event_title?: string;
@@ -176,12 +181,17 @@ function TaskForm({
   const handsOut = roles.some((r) => MANAGER_ROLES.includes(r));
   const branchVolunteer =
     roles.includes("volunteer") && !!profile?.branch_id && profile.branch_id === scope?.branch_id;
+  const fromPrivate = !task && !!initial?.private;
   const canAll =
-    !task && (handsOut || branchVolunteer) && scope?.scope === "branch" && !!scope.branch_id;
+    !task &&
+    !fromPrivate &&
+    (handsOut || branchVolunteer) &&
+    scope?.scope === "branch" &&
+    !!scope.branch_id;
   useEffect(() => {
-    if (editing || handsOut || !people.data || !uid) return;
+    if (editing || (handsOut && !fromPrivate) || !people.data || !uid) return;
     if (people.data.some((p) => p.id === uid)) setAssignees((cur) => (cur.length ? cur : [uid]));
-  }, [editing, handsOut, people.data, uid]);
+  }, [editing, handsOut, fromPrivate, people.data, uid]);
   // Keep assignees from an earlier state of the list in edit mode (they may no longer be assignable but stay shown).
   const peopleList = useMemo(() => {
     const list = [...(people.data ?? [])];

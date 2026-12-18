@@ -348,7 +348,99 @@ async function prepare(
     row.template === "notice"
   )
     return prepareMemberNotice(admin, row, origin, base);
+  if (row.template === "meeting_guest_invite" || row.template === "meeting_guest_cancelled")
+    return prepareMeetingGuest(admin, row, base);
   return { ok: false, skip: "unknown_template" };
+}
+
+/**
+ * A meeting guest's email (20270115090000): the invitation ("Updated" after a date, time or place change) is read at
+ * send time from the guest and the meeting, and skipped when either is gone or the meeting was cancelled; the
+ * cancellation carries its own copy of the details (the meeting may be deleted by then). The online link is included
+ * for guests (they have no account to open the meeting page).
+ */
+async function prepareMeetingGuest(
+  admin: Admin,
+  row: ClaimedRow,
+  base: RenderContext,
+): Promise<Prepared> {
+  const payload = base.payload ?? {};
+  const str = (v: unknown) => (typeof v === "string" ? v : null);
+  const guestId = str(payload["guest_id"]);
+  if (!guestId) return { ok: false, skip: "no_context" };
+  if (row.template === "meeting_guest_cancelled") {
+    const startsAt = str(payload["starts_at"]),
+      endsAt = str(payload["ends_at"]);
+    if (!startsAt || !endsAt) return { ok: false, skip: "no_context" };
+    return {
+      ok: true,
+      ctx: {
+        ...base,
+        language: "en",
+        meetingGuest: {
+          guestId,
+          name: str(payload["name"]),
+          updated: false,
+          title: str(payload["title"]) ?? "",
+          startsAt,
+          endsAt,
+          locationType: "in_person",
+          location: null,
+          onlineUrl: null,
+          host: str(payload["branch"]) ?? str(payload["region"]),
+          sequence: typeof payload["sequence"] === "number" ? payload["sequence"] : 1,
+        },
+      },
+    };
+  }
+  const guest = await admin
+    .from("meeting_guests")
+    .select("id, meeting_id, name, email, invited_at, ics_sequence")
+    .eq("id", guestId)
+    .maybeSingle();
+  if (guest.error) throw new Error("context_unavailable");
+  if (!guest.data || !guest.data.email || !guest.data.invited_at)
+    return { ok: false, skip: "no_longer_applies" };
+  const meeting = await admin
+    .from("meetings")
+    .select(
+      "title, starts_at, ends_at, location_type, location, online_url, status, deleted_at, scope, branch_id, region_id",
+    )
+    .eq("id", guest.data.meeting_id)
+    .maybeSingle();
+  if (meeting.error) throw new Error("context_unavailable");
+  const m = meeting.data;
+  if (!m || m.deleted_at || m.status === "cancelled") return { ok: false, skip: "event_closed" };
+  const host =
+    m.scope === "branch" && m.branch_id
+      ? (await admin.from("branches").select("name").eq("id", m.branch_id).maybeSingle()).data?.name
+      : m.scope === "region" && m.region_id
+        ? (await admin.from("regions").select("name").eq("id", m.region_id).maybeSingle()).data
+            ?.name
+        : null;
+  return {
+    ok: true,
+    ctx: {
+      ...base,
+      language: "en",
+      meetingGuest: {
+        guestId,
+        name: guest.data.name,
+        updated: payload["updated"] === true,
+        title: m.title,
+        startsAt: m.starts_at,
+        endsAt: m.ends_at,
+        locationType: m.location_type === "online" ? "online" : "in_person",
+        location: m.location,
+        onlineUrl:
+          m.location_type === "online" && m.online_url && /^https:\/\//.test(m.online_url)
+            ? m.online_url
+            : null,
+        host: host ?? null,
+        sequence: guest.data.ics_sequence,
+      },
+    },
+  };
 }
 
 /**
