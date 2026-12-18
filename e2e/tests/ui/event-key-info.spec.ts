@@ -5,6 +5,8 @@ import { test, expect } from "../../fixtures/roles";
 import { LanguageSwitcher } from "../../pages/components/LanguageSwitcher";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
 import { adminClient } from "../../api/SupabaseClient";
+import { copyNames, solidPng } from "../../api/images";
+import { randomUUID } from "node:crypto";
 import { EventPage } from "../../pages/EventPage";
 import { CalendarPage } from "../../pages/CalendarPage";
 
@@ -43,6 +45,28 @@ async function topTestIdAt(page: Page, target: Locator) {
   );
 }
 
+/** `upper` ends above where `lower` starts on the page. */
+async function expectAbove(upper: Locator, lower: Locator) {
+  const a = (await upper.boundingBox())!;
+  const b = (await lower.boundingBox())!;
+  expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1);
+}
+
+/** A gallery photo of the event (service role) with its copies, ticked "Show in public gallery". */
+async function addGalleryPhoto(eventId: string, position: number) {
+  const db = adminClient(), name = `${randomUUID()}.png`;
+  for (const file of [name, ...copyNames(name)]) {
+    const up = await db.storage.from("event-media").upload(`${eventId}/${file}`, solidPng(160, 120, [40 * position, 109, 156]), {
+      contentType: file.endsWith(".webp") ? "image/webp" : "image/png",
+    });
+    expect(up.error).toBeNull();
+  }
+  const { error } = await db
+    .from("event_media")
+    .insert({ event_id: eventId, storage_path: `${eventId}/${name}`, kind: "image", position, in_gallery: true, has_variants: true, width: 1600, height: 1200 });
+  expect(error).toBeNull();
+}
+
 test.describe("Event key info and venue map", () => {
   test("public page: date, time and venue under the title in EN and TR, the map and the Google Maps buttons; cards show the date and venue", async ({ page, freshUser, freshEvent, isMobile }) => {
     const manager = await freshUser({ role: "branch_manager" });
@@ -63,6 +87,10 @@ test.describe("Event key info and venue map", () => {
     await expect(page.getByTestId("event-venue-map")).toHaveCount(1);
     await expect(map.locator(".leaflet-control-zoom")).toHaveCount(0);
     await expectSmallSquare(map, isMobile ? 120 : 160);
+    // Order: title, cover, key info card, then the rest (the description below the card).
+    await expect(page.getByTestId("public-event-image")).toBeVisible();
+    await expectAbove(page.getByRole("heading", { level: 1 }), page.getByTestId("public-event-image"));
+    await expectAbove(page.getByTestId("public-event-image"), info);
     await expect(info.getByTestId("event-venue-map-link")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
     await expect(info.getByTestId("event-map-open")).toBeVisible();
     await expect(page.getByTestId("event-map-open")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
@@ -119,6 +147,9 @@ test.describe("Event key info and venue map", () => {
     await expect(page.getByTestId("event-venue-map")).toHaveCount(1);
     await expect(map.locator(".leaflet-control-zoom")).toHaveCount(0);
     await expectSmallSquare(map, isMobile ? 120 : 160);
+    // No cover or photos: the card sits directly under the title block.
+    await expect(page.getByTestId("event-detail-gallery")).toHaveCount(0);
+    expect(await info.evaluate((el) => el.previousElementSibling?.tagName)).toBe("HEADER");
     await expect(info.getByTestId("event-map-open")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
 
     await page.goto(`/events/${online.id}`);
@@ -147,6 +178,8 @@ test.describe("Event key info and venue map", () => {
     await detail.goto(event.id);
     const pageMap = page.getByTestId("event-venue-map");
     await expect(pageMap.locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
+    // With a cover, the member page shows the photos first, then the key info card.
+    await expectAbove(page.getByTestId("event-detail-gallery"), page.getByTestId("event-key-info"));
     await detail.editButton().click();
     const form = detail.form();
     await expect(form.venueSearch()).toBeVisible();
@@ -225,5 +258,30 @@ test.describe("Event key info and venue map", () => {
     await expect(page).toHaveURL(new RegExp(`/events/${event.id}$`), { timeout: APP_LOAD_TIMEOUT });
     await expect(page.getByTestId("event-key-info")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await expect(tooltip).toHaveCount(0);
+  });
+
+  test("order with a cover and gallery photos: title, cover, photos, key info card, then the rest (public and member pages)", async ({ page, pageAs, freshUser, freshEvent }) => {
+    const manager = await freshUser({ role: "branch_manager" });
+    const event = await freshEvent(manager, { label: "key info order", status: "published", startInMinutes: 7 * 24 * 60, audience: "public" });
+    await placeVenue(event.id);
+    for (const position of [1, 2, 3]) await addGalleryPhoto(event.id, position);
+
+    await page.goto(`/events/${event.id}`);
+    const info = page.getByTestId("event-key-info");
+    await expect(info).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("public-event-photo")).toHaveCount(3);
+    await expectAbove(page.getByRole("heading", { level: 1 }), page.getByTestId("public-event-image"));
+    await expectAbove(page.getByTestId("public-event-image"), page.getByTestId("public-event-photos"));
+    await expectAbove(page.getByTestId("public-event-photos"), info);
+    await expectAbove(info, page.getByTestId("public-event-branch"));
+
+    const member = await pageAs(manager);
+    await member.goto(`/events/${event.id}`);
+    const card = member.getByTestId("event-key-info");
+    await expect(card).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    // The cover and the three photos, all in the gallery above the card.
+    await expect(member.getByTestId("event-detail-image")).toHaveCount(4);
+    await expectAbove(member.getByRole("heading", { level: 1 }), member.getByTestId("event-detail-gallery"));
+    await expectAbove(member.getByTestId("event-detail-image").last(), card);
   });
 });

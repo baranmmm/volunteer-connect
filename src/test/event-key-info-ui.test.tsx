@@ -69,7 +69,10 @@ vi.mock("@/components/events/EventRegistration", () => ({
   CapacityWarning: () => null,
 }));
 vi.mock("@/components/public/GuestRegistrationForm", () => ({ GuestRegistrationForm: () => null }));
-vi.mock("@/components/public/PublicEventPhotos", () => ({ PublicEventPhotos: () => null }));
+vi.mock("@/components/public/PublicEventPhotos", () => ({
+  PublicEventPhotos: ({ photos }: { photos: unknown[] }) =>
+    photos.length ? <div data-testid="public-event-photos-stub" /> : null,
+}));
 // Leaflet itself never loads in jsdom: the lazy map module is a stand-in that shows its point.
 vi.mock("@/components/events/EventVenueMap", () => ({
   default: ({ point }: { point: { latitude: number; longitude: number } }) => (
@@ -262,5 +265,83 @@ describe("public event page key info", () => {
     );
     expect(text("public-event-location")).toContain("Venue to be confirmed");
     expect(screen.queryByTestId("event-location-map")).toBeNull();
+  });
+});
+
+describe("key info card position", () => {
+  const before = (a: HTMLElement, b: HTMLElement) =>
+    !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const image = {
+    src: "https://img.example/c.jpg",
+    small: "https://img.example/c.jpg",
+    srcSet: null,
+    width: 1280,
+    height: 720,
+  };
+  it("member page: title, photos, key info card, then the rest; directly under the title without photos", () => {
+    mocks.data = {
+      ...mocks.data,
+      event: memberEvent({
+        media: [
+          {
+            id: "m1",
+            kind: "image",
+            url: "https://img.example/1.jpg",
+            position: 0,
+            original_name: "1.jpg",
+            storage_path: "e/1.jpg",
+          },
+          {
+            id: "m2",
+            kind: "document",
+            url: "https://img.example/a.docx",
+            position: 1,
+            original_name: "a.docx",
+            storage_path: "e/a.docx",
+          },
+        ],
+      }),
+    };
+    const { unmount } = render(<MemberEventDetail />);
+    const card = screen.getByTestId("event-key-info");
+    expect(
+      before(screen.getByRole("heading", { level: 1 }), screen.getByTestId("event-detail-gallery")),
+    ).toBe(true);
+    expect(before(screen.getByTestId("event-detail-gallery"), card)).toBe(true);
+    expect(before(card, screen.getByTestId("event-media-document"))).toBe(true);
+    unmount();
+    mocks.data = { ...mocks.data, event: memberEvent({ media: [] }) };
+    render(<MemberEventDetail />);
+    expect(screen.queryByTestId("event-detail-gallery")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.nextElementSibling).toBe(
+      screen.getByTestId("event-key-info"),
+    );
+  });
+  it("public page: title, cover and photos, key info card; directly under the title without them", () => {
+    mocks.publicData = {
+      event: publicEvent({ has_image: true }),
+      image,
+      photos: [{ id: "p1" }],
+      signedAt: 0,
+    };
+    const { unmount } = render(
+      <PublicEventDetail id="event-id" initial={mocks.publicData as never} />,
+    );
+    const card = screen.getByTestId("event-key-info");
+    expect(
+      before(screen.getByRole("heading", { level: 1 }), screen.getByTestId("public-event-image")),
+    ).toBe(true);
+    expect(
+      before(
+        screen.getByTestId("public-event-image"),
+        screen.getByTestId("public-event-photos-stub"),
+      ),
+    ).toBe(true);
+    expect(before(screen.getByTestId("public-event-photos-stub"), card)).toBe(true);
+    unmount();
+    render(<PublicEventDetail id="event-id" initial={setPublic()} />);
+    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.nextElementSibling).toBe(
+      screen.getByTestId("event-key-info"),
+    );
   });
 });

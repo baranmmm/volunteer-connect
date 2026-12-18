@@ -291,6 +291,34 @@ export function MemberEventDetail() {
             : event.organizer}
         </p>
       </header>
+      {/* Photos first, then the key info card (directly under the title when there are none). */}
+      {!meetingEntry && images.length > 0 && (
+        <section
+          data-testid="event-detail-gallery"
+          aria-label={t("events.gallery")}
+          className="space-y-3"
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            {images.map((m, i) => (
+              <Button
+                key={m.id}
+                variant="ghost"
+                data-testid="event-detail-image"
+                data-position={m.position}
+                aria-label={t("events.imageNumber", { position: i + 1, count: images.length })}
+                className={`h-auto overflow-hidden rounded-lg border bg-muted p-0 ${i === 0 ? "sm:col-span-2" : ""}`}
+                onClick={() => setImage(i)}
+              >
+                <img
+                  src={m.url ?? ""}
+                  alt={event.title}
+                  className={`block w-full bg-muted object-cover ${i === 0 ? "h-56 sm:h-80" : "h-44 sm:h-48"}`}
+                />
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
       <EventKeyInfo
         event={{
           ...event,
@@ -377,33 +405,9 @@ export function MemberEventDetail() {
           )}
         </section>
       )}
-      {!meetingEntry && (
-        <section
-          data-testid="event-detail-gallery"
-          aria-label={t("events.gallery")}
-          className="space-y-3"
-        >
-          {images.length ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {images.map((m, i) => (
-                <Button
-                  key={m.id}
-                  variant="ghost"
-                  data-testid="event-detail-image"
-                  data-position={m.position}
-                  aria-label={t("events.imageNumber", { position: i + 1, count: images.length })}
-                  className={`h-auto overflow-hidden rounded-lg border bg-muted p-0 ${i === 0 ? "sm:col-span-2" : ""}`}
-                  onClick={() => setImage(i)}
-                >
-                  <img
-                    src={m.url ?? ""}
-                    alt={event.title}
-                    className={`block w-full bg-muted object-cover ${i === 0 ? "h-56 sm:h-80" : "h-44 sm:h-48"}`}
-                  />
-                </Button>
-              ))}
-            </div>
-          ) : (
+      {!meetingEntry && (images.length === 0 || documents.length > 0 || pdfs.length > 0) && (
+        <section className="space-y-3">
+          {images.length === 0 && (
             <div className="flex h-36 items-center justify-center border-y bg-secondary text-secondary-foreground">
               <CategoryIcon category={event.category} className="size-14" />
             </div>

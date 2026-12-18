@@ -93,6 +93,16 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
           </p>
         )}
       </header>
+      {/* Photos first, then the key info card (directly under the title when there are none). */}
+      {image && (
+        <ResponsiveImage
+          data-testid="public-event-image"
+          image={image}
+          sizes="(min-width: 1024px) 944px, 100vw"
+          className="h-auto max-h-96 w-full rounded-2xl object-cover"
+        />
+      )}
+      <PublicEventPhotos title={event.title} photos={photos} />
       <EventKeyInfo
         event={{ ...event, location_tba: !!event.location_tba }}
         point={
@@ -107,14 +117,6 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
           online: "public-event-online",
         }}
       />
-      {image && (
-        <ResponsiveImage
-          data-testid="public-event-image"
-          image={image}
-          sizes="(min-width: 1024px) 944px, 100vw"
-          className="h-auto max-h-96 w-full rounded-2xl object-cover"
-        />
-      )}
       {publicWhere(event) && (
         <p
           data-testid="public-event-branch"
@@ -127,7 +129,6 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
       )}
       {isShareable({ ...event, audience: "public" }) && <ShareEventMenu event={event} />}
       {event.description && <p className="whitespace-pre-line">{event.description}</p>}
-      <PublicEventPhotos title={event.title} photos={photos} />
       {!cancelled && event.registration !== "closed" && <GuestRegistrationForm event={event} />}
       {!cancelled && event.registration !== "closed" && (
         <section className="space-y-3 rounded-2xl border bg-card p-5">
