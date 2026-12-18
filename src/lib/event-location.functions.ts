@@ -59,3 +59,31 @@ export const saveEventPin = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+/**
+ * Venue and address suggestions for the event form (Photon through place-search.server.ts: UK only, biased towards
+ * the branch, cached). Empty when the provider fails or finds nothing.
+ */
+export const searchPlaces = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator(
+    z.object({ query: z.string().trim().min(3).max(120), branchId: z.string().uuid().nullish() }),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const places = await import("./place-search.server");
+    let bias: { latitude: number; longitude: number } | null = null;
+    if (data.branchId) {
+      const { data: b } = await supabaseAdmin
+        .from("branches")
+        .select("latitude, longitude")
+        .eq("id", data.branchId)
+        .maybeSingle();
+      if (b?.latitude != null && b.longitude != null)
+        bias = { latitude: b.latitude, longitude: b.longitude };
+    }
+    return places.searchPlaces(data.query, bias, {
+      cache: places.supabasePlaceCache(supabaseAdmin),
+      provider: process.env["PLACES_PROVIDER"]?.trim(),
+    });
+  });

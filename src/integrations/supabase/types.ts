@@ -1795,6 +1795,12 @@ export type Database = {
           },
         ];
       };
+      place_search_cache: {
+        Row: { fetched_at: string; key: string; results: Json };
+        Insert: { fetched_at?: string; key: string; results: Json };
+        Update: { fetched_at?: string; key?: string; results?: Json };
+        Relationships: [];
+      };
       postcode_geocodes: {
         Row: {
           fetched_at: string;

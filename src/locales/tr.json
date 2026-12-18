@@ -754,7 +754,15 @@
       "notFound": "Bu posta kodu haritada bulunamadı. Etkinlik sayfasında yalnızca Google Haritalar düğmeleri gösterilir.",
       "online": "Yalnızca yüz yüze etkinliklerin harita iğnesi olur.",
       "outsideUk": "İğne Birleşik Krallık içinde olmalı."
-    }
+    },
+    "venueSearch": {
+      "label": "Mekânı veya adresi arayın",
+      "placeholder": "Örneğin Rochester Cathedral veya 12 High Street, Gillingham",
+      "none": "Sonuç yok. Mekânı ve adresi aşağıya yazın; iğneyi posta kodu yerleştirir."
+    },
+    "venueName": "Mekânın adı",
+    "address": "Adres",
+    "addressHint": "Sokak, şehir ve posta kodu."
   },
   "recycleBin": {
     "note": "Öğeler 30 gün sonra kalıcı olarak silinir.",

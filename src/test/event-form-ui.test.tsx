@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   savePostcode: vi.fn(),
   previewPostcode: vi.fn(),
   savePin: vi.fn(),
+  searchPlaces: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-query", () => ({
@@ -69,6 +70,7 @@ vi.mock("@/lib/event-location.functions", () => ({
   saveEventPostcode: mocks.savePostcode,
   previewPostcode: mocks.previewPostcode,
   saveEventPin: mocks.savePin,
+  searchPlaces: mocks.searchPlaces,
 }));
 // The pin picker's Leaflet map: a stand-in with a "drag" button that moves the pin.
 vi.mock("@/components/events/EventVenueMap", () => ({
@@ -109,6 +111,7 @@ beforeEach(() => {
   mocks.savePostcode.mockResolvedValue({ postcode: null, located: true });
   mocks.previewPostcode.mockResolvedValue({ latitude: 51.55, longitude: -0.11 });
   mocks.savePin.mockResolvedValue({ ok: true });
+  mocks.searchPlaces.mockResolvedValue([]);
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 afterEach(cleanup);
@@ -616,5 +619,125 @@ describe("venue pin", () => {
     );
     expect(screen.queryByTestId("event-form-section-location-toggle")).toBeNull();
     expect(mocks.previewPostcode).not.toHaveBeenCalled();
+  });
+});
+
+describe("venue and address search", () => {
+  const draft = {
+    id: "e2",
+    title: "Talk",
+    description: "",
+    location: "",
+    location_type: "in_person",
+    location_tba: false,
+    online_url: null,
+    organizer: "Dialogue Society",
+    category: "dialogue",
+    status: "draft",
+    all_day: false,
+    start_date: null,
+    end_date: null,
+    start_at: null,
+    end_at: null,
+    capacity: null,
+    scope: "branch",
+    branch_id: "00000000-0000-4000-8000-0000000000b1",
+    media: [],
+    postcode: null,
+    latitude: null,
+    longitude: null,
+  };
+  const cathedral = {
+    id: "W1",
+    venue: "Rochester Cathedral",
+    address: "Boley Hill, Rochester, ME1 1SX",
+    postcode: "ME1 1SX",
+    latitude: 51.3891,
+    longitude: 0.5034,
+  };
+  const value = (id: string) => (screen.getByTestId(id) as HTMLInputElement).value;
+
+  it("suggests places as you type; picking one fills venue, address, postcode and pin, saved in that order", async () => {
+    mocks.save.mockResolvedValue("e2");
+    mocks.searchPlaces.mockResolvedValue([cathedral]);
+    render(<EventForm event={draft as never} onClose={vi.fn()} onSaved={mocks.saved} />);
+    const search = screen.getByTestId("event-form-venue-search");
+    fireEvent.change(search, { target: { value: "ro" } });
+    fireEvent.change(search, { target: { value: "roch" } });
+    const option = await screen.findByTestId("event-form-venue-suggestion");
+    // One call for the last text only (debounced; nothing under three characters).
+    expect(mocks.searchPlaces).toHaveBeenCalledTimes(1);
+    expect(mocks.searchPlaces).toHaveBeenCalledWith({
+      data: { query: "roch", branchId: expect.any(String) },
+    });
+    expect(option.textContent).toContain("Rochester Cathedral");
+    fireEvent.mouseDown(option);
+    expect(value("event-form-location")).toBe("Rochester Cathedral");
+    expect(value("event-form-address")).toBe("Boley Hill, Rochester, ME1 1SX");
+    expect(value("event-form-postcode")).toBe("ME1 1SX");
+    // The location section opens on the picked pin; no postcode lookup replaces it.
+    expect((await screen.findByTestId("pin-map-stub")).dataset["point"]).toBe("51.3891,0.5034");
+    // Everything stays editable.
+    fireEvent.change(screen.getByTestId("event-form-location"), {
+      target: { value: "Rochester Cathedral (Crypt)" },
+    });
+    fireEvent.click(screen.getByTestId("event-form-save-draft"));
+    await waitFor(() => expect(mocks.saved).toHaveBeenCalledWith("e2"));
+    expect(mocks.save).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        event: expect.objectContaining({
+          location: "Rochester Cathedral (Crypt), Boley Hill, Rochester, ME1 1SX",
+        }),
+      }),
+    });
+    expect(mocks.previewPostcode).not.toHaveBeenCalled();
+    expect(mocks.savePostcode).toHaveBeenCalledWith({
+      data: { eventId: "e2", postcode: "ME1 1SX" },
+    });
+    expect(mocks.savePin).toHaveBeenCalledWith({
+      data: { eventId: "e2", latitude: 51.3891, longitude: 0.5034 },
+    });
+    expect(mocks.savePostcode.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.savePin.mock.invocationCallOrder[0]!,
+    );
+  });
+  it("without results (or a failing provider) the venue is typed by hand and the postcode places the pin", async () => {
+    mocks.save.mockResolvedValue("e2");
+    mocks.searchPlaces.mockRejectedValueOnce(new Error("down"));
+    render(<EventForm event={draft as never} onClose={vi.fn()} onSaved={mocks.saved} />);
+    fireEvent.change(screen.getByTestId("event-form-venue-search"), {
+      target: { value: "Nowhere Hall" },
+    });
+    expect(await screen.findByTestId("event-form-venue-search-none")).toBeTruthy();
+    expect(screen.queryByTestId("event-form-venue-suggestion")).toBeNull();
+    fireEvent.change(screen.getByTestId("event-form-location"), { target: { value: "Town Hall" } });
+    fireEvent.change(screen.getByTestId("event-form-address"), {
+      target: { value: "Eastgate, Rochester ME1 1EW" },
+    });
+    await waitFor(() =>
+      expect(mocks.previewPostcode).toHaveBeenCalledWith({ data: { postcode: "ME1 1EW" } }),
+    );
+    fireEvent.click(screen.getByTestId("event-form-save-draft"));
+    await waitFor(() => expect(mocks.saved).toHaveBeenCalledWith("e2"));
+    expect(mocks.save).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        event: expect.objectContaining({ location: "Town Hall, Eastgate, Rochester ME1 1EW" }),
+      }),
+    });
+    expect(mocks.savePostcode).toHaveBeenCalledWith({
+      data: { eventId: "e2", postcode: "ME1 1EW" },
+    });
+    expect(mocks.savePin).not.toHaveBeenCalled();
+  });
+  it("splits an older event's location into venue and address", () => {
+    render(
+      <EventForm
+        event={{ ...draft, location: "Dialogue House, 402 Holloway Road, London N7 6PZ" } as never}
+        onClose={vi.fn()}
+        onSaved={mocks.saved}
+      />,
+    );
+    expect(value("event-form-location")).toBe("Dialogue House");
+    expect(value("event-form-address")).toBe("402 Holloway Road, London N7 6PZ");
   });
 });

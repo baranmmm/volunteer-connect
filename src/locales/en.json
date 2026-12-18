@@ -754,7 +754,15 @@
       "notFound": "This postcode could not be found on the map. The event page shows the Google Maps buttons only.",
       "online": "Only in-person events have a map pin.",
       "outsideUk": "The pin must be in the UK."
-    }
+    },
+    "venueSearch": {
+      "label": "Search for the venue or address",
+      "placeholder": "For example Rochester Cathedral or 12 High Street, Gillingham",
+      "none": "No matches. Type the venue and address below; the postcode places the pin."
+    },
+    "venueName": "Venue name",
+    "address": "Address",
+    "addressHint": "Street, town and postcode."
   },
   "recycleBin": {
     "note": "Items are permanently deleted after 30 days.",
