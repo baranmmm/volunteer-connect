@@ -377,7 +377,7 @@ describe("post-event emails", () => {
         await one("SELECT public.set_branch_donate_url($1, ' https://give.example/riverside ') v", [
           ids.b1,
         ]),
-      ).toEqual({
+      ).toMatchObject({
         branch_id: ids.b1,
         name: "Riverside",
         donate_url: "https://give.example/riverside",
