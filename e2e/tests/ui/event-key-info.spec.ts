@@ -1,5 +1,6 @@
 // Date, time and place under the title (member and public event pages, EN and TR), the venue map with its Google
 // Maps buttons, and the date line and badge on the /events cards.
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../../fixtures/roles";
 import { LanguageSwitcher } from "../../pages/components/LanguageSwitcher";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
@@ -26,8 +27,24 @@ async function placeVenue(id: string) {
   expect(error).toBeNull();
 }
 
+/** The small map is a square of about the given size (160 px on desktop, 120 px on phones), never full width. */
+async function expectSmallSquare(map: Locator, size: number) {
+  const box = (await map.boundingBox())!;
+  expect(Math.abs(box.width - size)).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.height - size)).toBeLessThanOrEqual(2);
+}
+
+/** The test id of the nearest element carrying one, at the centre of the locator's box: what the user would tap. */
+async function topTestIdAt(page: Page, target: Locator) {
+  const box = (await target.boundingBox())!;
+  return page.evaluate(
+    ([x, y]) => document.elementFromPoint(x!, y!)?.closest("[data-testid]")?.getAttribute("data-testid") ?? null,
+    [box.x + box.width / 2, box.y + box.height / 2],
+  );
+}
+
 test.describe("Event key info and venue map", () => {
-  test("public page: date, time and venue under the title in EN and TR, the map and the Google Maps buttons; cards show the date and venue", async ({ page, freshUser, freshEvent }) => {
+  test("public page: date, time and venue under the title in EN and TR, the map and the Google Maps buttons; cards show the date and venue", async ({ page, freshUser, freshEvent, isMobile }) => {
     const manager = await freshUser({ role: "branch_manager" });
     const day = londonDay(9);
     const event = await freshEvent(manager, { label: "key info public", status: "published", startLocal: `${day}T17:30`, durationMinutes: 180, audience: "public" });
@@ -39,10 +56,15 @@ test.describe("Event key info and venue map", () => {
     await expect(info.getByTestId("event-key-time")).toContainText("17:30 to 20:30");
     await expect(info.getByTestId("event-key-venue")).toHaveText(VENUE);
     await expect(info.getByTestId("event-key-address")).toHaveText(ADDRESS);
-    // The map loads lazily with one pin; the buttons carry the encoded address.
-    const map = page.getByTestId("event-venue-map");
-    await map.scrollIntoViewIfNeeded();
+    // One small square map inside the key info card (none further down), loaded lazily with one pin and no zoom
+    // buttons; a tap on it opens Google Maps. The buttons sit in the card too and carry the encoded address.
+    const map = info.getByTestId("event-venue-map");
     await expect(map.locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("event-venue-map")).toHaveCount(1);
+    await expect(map.locator(".leaflet-control-zoom")).toHaveCount(0);
+    await expectSmallSquare(map, isMobile ? 120 : 160);
+    await expect(info.getByTestId("event-venue-map-link")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
+    await expect(info.getByTestId("event-map-open")).toBeVisible();
     await expect(page.getByTestId("event-map-open")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
     await expect(page.getByTestId("event-map-directions")).toHaveAttribute("href", `https://www.google.com/maps/dir/?api=1&destination=${QUERY}`);
     // Turkish.
@@ -77,7 +99,7 @@ test.describe("Event key info and venue map", () => {
     await expect(page.getByTestId("event-map-open")).toHaveCount(0);
   });
 
-  test("member page: key info with Add to calendar next to the date, the map and buttons; Turkish; online and TBA without a map", async ({ pageAs, freshUser, freshEvent }) => {
+  test("member page: key info with Add to calendar next to the date, the map and buttons; Turkish; online and TBA without a map", async ({ pageAs, freshUser, freshEvent, isMobile }) => {
     const manager = await freshUser({ role: "branch_manager" });
     const day = londonDay(8);
     const event = await freshEvent(manager, { label: "key info member", status: "published", startLocal: `${day}T17:30`, durationMinutes: 180 });
@@ -92,10 +114,12 @@ test.describe("Event key info and venue map", () => {
     await expect(info.getByTestId("event-key-time")).toContainText("17:30 to 20:30");
     await expect(info.getByTestId("event-detail-location-link")).toContainText(VENUE);
     await expect(info.getByTestId("event-add-to-calendar-button")).toBeVisible();
-    const map = page.getByTestId("event-venue-map");
-    await map.scrollIntoViewIfNeeded();
+    const map = info.getByTestId("event-venue-map");
     await expect(map.locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
-    await expect(page.getByTestId("event-map-open")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
+    await expect(page.getByTestId("event-venue-map")).toHaveCount(1);
+    await expect(map.locator(".leaflet-control-zoom")).toHaveCount(0);
+    await expectSmallSquare(map, isMobile ? 120 : 160);
+    await expect(info.getByTestId("event-map-open")).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${QUERY}`);
 
     await page.goto(`/events/${online.id}`);
     await expect(page.getByTestId("event-detail-online-link")).toHaveAttribute("href", "https://meet.example.org/e2e-key-info-member", { timeout: APP_LOAD_TIMEOUT });
@@ -116,14 +140,23 @@ test.describe("Event key info and venue map", () => {
     // The e2e app server answers the search from a fixture (PLACES_PROVIDER=fixture): no calls to Photon.
     const manager = await freshUser({ role: "branch_manager" });
     const event = await freshEvent(manager, { label: "venue search", status: "published", startInMinutes: 7 * 24 * 60, audience: "public" });
+    // A located venue, so the page's own map is drawn under the dialog.
+    await placeVenue(event.id);
     const page = await pageAs(manager);
     const detail = new EventPage(page);
     await detail.goto(event.id);
+    const pageMap = page.getByTestId("event-venue-map");
+    await expect(pageMap.locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
     await detail.editButton().click();
     const form = detail.form();
-    // No result: a hint, and the fields stay for typing by hand.
+    await expect(form.venueSearch()).toBeVisible();
+    // The page's map stays under the open dialog.
+    expect(await topTestIdAt(page, pageMap)).not.toBe("event-venue-map");
+    // No result: a hint, and the fields stay for typing by hand; a failing provider says search is unavailable.
     await form.venueSearch().fill("zznone hall");
-    await expect(form.venueSearchNone()).toBeVisible();
+    await expect(form.venueSearchNone()).toHaveAttribute("data-reason", "none");
+    await form.venueSearch().fill("zzfail hall");
+    await expect(form.venueSearchNone()).toHaveAttribute("data-reason", "unavailable");
     await form.venueSearch().fill("cathedral");
     await expect(form.venueSuggestions()).toHaveCount(2);
     await form.venueSuggestions().first().click();
@@ -131,6 +164,18 @@ test.describe("Event key info and venue map", () => {
     await expect(form.address()).toHaveValue("Boley Hill, Rochester, ME1 1SX");
     await expect(form.postcode()).toHaveValue("ME1 1SX");
     await expect(form.pinMap().locator(".leaflet-marker-icon")).toHaveCount(1, { timeout: APP_LOAD_TIMEOUT });
+    // The form's map stays inside the dialog's width, and the suggestions open over it.
+    await form.pinMap().scrollIntoViewIfNeeded();
+    const dialogBox = (await form.root.boundingBox())!;
+    const pinBox = (await form.pinMap().boundingBox())!;
+    expect(pinBox.x).toBeGreaterThanOrEqual(dialogBox.x - 1);
+    expect(pinBox.x + pinBox.width).toBeLessThanOrEqual(dialogBox.x + dialogBox.width + 1);
+    await form.venueSearch().scrollIntoViewIfNeeded();
+    await form.venueSearch().fill("cathedra");
+    await expect(form.venueSuggestions()).toHaveCount(2);
+    expect(await topTestIdAt(page, form.venueSuggestions().last())).toBe("event-form-venue-suggestion");
+    await form.venueSuggestions().first().click();
+    await expect(form.venueSuggestions()).toHaveCount(0);
     await form.publish();
     await expect(page.getByTestId("event-key-venue")).toHaveText("Rochester Cathedral", { timeout: APP_LOAD_TIMEOUT });
     await expect(page.getByTestId("event-key-address")).toHaveText("Boley Hill, Rochester, ME1 1SX");

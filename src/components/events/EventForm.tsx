@@ -411,10 +411,9 @@ export function EventForm({
   );
   /** A picked search suggestion fills the venue, the address, the postcode and the pin in one go (all editable). */
   function pickPlace(place: PlaceSuggestion) {
-    setVenueName(place.venue || place.address.split(",")[0]!.trim());
-    setVenueAddress(
-      place.venue ? place.address : place.address.split(",").slice(1).join(",").trim(),
-    );
+    // A plain address or a postcode keeps the venue name already typed.
+    if (place.venue) setVenueName(place.venue);
+    setVenueAddress(place.address);
     setPostcode(place.postcode ?? "");
     pinFrom.current = place.postcode ?? "";
     setPin({ latitude: place.latitude, longitude: place.longitude });

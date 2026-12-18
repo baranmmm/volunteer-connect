@@ -77,9 +77,30 @@ export function dateBadge(event: EventTime, locale: string) {
   };
 }
 
+const comparable = (v: string) =>
+  v
+    .toLowerCase()
+    .replace(/[’'`.]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** The address without a repeated venue name at its start (older events stored "Venue, Venue, street..."). */
+export function addressWithoutVenue(venue: string, address: string): string | null {
+  let rest = address.trim();
+  const name = comparable(venue);
+  if (name) {
+    for (;;) {
+      const parts = rest.split(/\s*[,\n]\s*/);
+      if (parts.length && comparable(parts[0]!) === name) rest = parts.slice(1).join(", ").trim();
+      else break;
+    }
+  }
+  return rest && comparable(rest) !== name ? rest : null;
+}
+
 /**
  * The venue name and the address from the one location field: the first line, else the text before the first comma,
- * is the venue; the rest is the address (null when there is nothing more).
+ * is the venue; the rest is the address (null when there is nothing more, or when it only repeats the venue).
  */
 export function splitVenue(location: string): { venue: string; address: string | null } {
   const text = location.trim();
@@ -87,12 +108,17 @@ export function splitVenue(location: string): { venue: string; address: string |
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  if (lines.length > 1)
-    return { venue: lines[0]!, address: lines.slice(1).join(", ").replace(/,\s*,/g, ",") };
+  if (lines.length > 1) {
+    const venue = lines[0]!;
+    return {
+      venue,
+      address: addressWithoutVenue(venue, lines.slice(1).join(", ").replace(/,\s*,/g, ",")),
+    };
+  }
   const comma = text.indexOf(",");
   if (comma > 0) {
-    const address = text.slice(comma + 1).trim();
-    return { venue: text.slice(0, comma).trim(), address: address || null };
+    const venue = text.slice(0, comma).trim();
+    return { venue, address: addressWithoutVenue(venue, text.slice(comma + 1)) };
   }
   return { venue: text, address: null };
 }

@@ -111,7 +111,7 @@ beforeEach(() => {
   mocks.savePostcode.mockResolvedValue({ postcode: null, located: true });
   mocks.previewPostcode.mockResolvedValue({ latitude: 51.55, longitude: -0.11 });
   mocks.savePin.mockResolvedValue({ ok: true });
-  mocks.searchPlaces.mockResolvedValue([]);
+  mocks.searchPlaces.mockResolvedValue({ places: [], unavailable: false });
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 afterEach(cleanup);
@@ -659,7 +659,7 @@ describe("venue and address search", () => {
 
   it("suggests places as you type; picking one fills venue, address, postcode and pin, saved in that order", async () => {
     mocks.save.mockResolvedValue("e2");
-    mocks.searchPlaces.mockResolvedValue([cathedral]);
+    mocks.searchPlaces.mockResolvedValue({ places: [cathedral], unavailable: false });
     render(<EventForm event={draft as never} onClose={vi.fn()} onSaved={mocks.saved} />);
     const search = screen.getByTestId("event-form-venue-search");
     fireEvent.change(search, { target: { value: "ro" } });
@@ -708,8 +708,17 @@ describe("venue and address search", () => {
     fireEvent.change(screen.getByTestId("event-form-venue-search"), {
       target: { value: "Nowhere Hall" },
     });
-    expect(await screen.findByTestId("event-form-venue-search-none")).toBeTruthy();
+    // A failure says search is unavailable; an empty answer says nothing was found.
+    expect((await screen.findByTestId("event-form-venue-search-none")).dataset["reason"]).toBe(
+      "unavailable",
+    );
     expect(screen.queryByTestId("event-form-venue-suggestion")).toBeNull();
+    fireEvent.change(screen.getByTestId("event-form-venue-search"), {
+      target: { value: "Nowhere Hall Rochester" },
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("event-form-venue-search-none").dataset["reason"]).toBe("none"),
+    );
     fireEvent.change(screen.getByTestId("event-form-location"), { target: { value: "Town Hall" } });
     fireEvent.change(screen.getByTestId("event-form-address"), {
       target: { value: "Eastgate, Rochester ME1 1EW" },

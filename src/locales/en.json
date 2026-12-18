@@ -758,7 +758,8 @@
     "venueSearch": {
       "label": "Search for the venue or address",
       "placeholder": "For example Rochester Cathedral or 12 High Street, Gillingham",
-      "none": "No matches. Type the venue and address below; the postcode places the pin."
+      "none": "No matches. Type the venue and address below; the postcode places the pin.",
+      "unavailable": "Search is not available right now. Type the venue and address below; the postcode places the pin."
     },
     "venueName": "Venue name",
     "address": "Address",

@@ -31,10 +31,13 @@ export function AddToCalendarMenu({
   event: shown,
   url,
   series,
+  compact = false,
 }: {
   event: HubEvent;
   url: string;
   series?: SeriesInfo | null;
+  /** A small button (inside the event's key info card). */
+  compact?: boolean;
 }) {
   const { t } = useTranslation();
   // A meeting with no place yet: the calendar entry says so ("Location to be confirmed" / "Link will be shared
@@ -101,7 +104,8 @@ export function AddToCalendarMenu({
             data-testid="event-add-to-calendar-button"
             disabled={!scheduled}
             variant="outline"
-            className="h-11 w-full sm:w-auto"
+            size={compact ? "sm" : "default"}
+            className={compact ? "h-9" : "h-11 w-full sm:w-auto"}
           >
             <CalendarPlus />
             {t("events.addToCalendar")}

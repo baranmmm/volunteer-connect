@@ -21,9 +21,12 @@ type Props = {
   /** The marker's accessible name (the venue). */
   label: string;
   onMove?: ((point: VenuePoint) => void) | undefined;
+  /** A still picture of the place (the key info card): no controls, no panning or zooming, no attribution (the card
+   *  shows it under the map), the pin not focusable. */
+  still?: boolean | undefined;
 };
 
-export default function EventVenueMap({ point, label, onMove }: Props) {
+export default function EventVenueMap({ point, label, onMove, still = false }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
@@ -34,15 +37,30 @@ export default function EventVenueMap({ point, label, onMove }: Props) {
   useEffect(() => {
     if (!el.current) return;
     const tiles = pageBasemapTiles();
-    const m = L.map(el.current, {
-      scrollWheelZoom: false,
-      keyboard: true,
-      // A small map inside a scrolling page: on touch screens one finger scrolls the page (the picker drags the pin).
-      dragging: draggable || !L.Browser.mobile,
-    });
-    m.attributionControl.setPrefix(
-      '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
+    const m = L.map(
+      el.current,
+      still
+        ? {
+            zoomControl: false,
+            attributionControl: false,
+            dragging: false,
+            touchZoom: false,
+            doubleClickZoom: false,
+            scrollWheelZoom: false,
+            boxZoom: false,
+            keyboard: false,
+          }
+        : {
+            scrollWheelZoom: false,
+            keyboard: true,
+            // On touch screens one finger scrolls the page (the picker drags the pin).
+            dragging: draggable || !L.Browser.mobile,
+          },
     );
+    if (!still)
+      m.attributionControl.setPrefix(
+        '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
+      );
     L.tileLayer(tiles.url, {
       maxZoom: 19,
       subdomains: tiles.subdomains,
@@ -56,6 +74,7 @@ export default function EventVenueMap({ point, label, onMove }: Props) {
       title: label,
       alt: label,
       keyboard: draggable,
+      interactive: !still,
       draggable,
       autoPan: true,
     }).addTo(m);
@@ -66,9 +85,12 @@ export default function EventVenueMap({ point, label, onMove }: Props) {
     m.setView([point.latitude, point.longitude], ZOOM);
     map.current = m;
     marker.current = mk;
+    // The container can get its size after the first layout (a dialog or a section opening): measure again then.
     const resize = new ResizeObserver(() => m.invalidateSize());
     resize.observe(el.current);
+    const frame = requestAnimationFrame(() => m.invalidateSize());
     return () => {
+      cancelAnimationFrame(frame);
       resize.disconnect();
       m.remove();
       map.current = null;
@@ -94,7 +116,8 @@ export default function EventVenueMap({ point, label, onMove }: Props) {
       ref={el}
       data-testid="event-venue-map-canvas"
       data-draggable={draggable ? "true" : undefined}
-      className="branch-map event-venue-map h-full w-full"
+      // isolate: Leaflet's layers (z-index 400-1000) stay inside the map, under dialogs, menus and suggestions.
+      className="branch-map event-venue-map relative isolate z-0 h-full w-full"
     />
   );
 }

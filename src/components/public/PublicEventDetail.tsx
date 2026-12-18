@@ -7,7 +7,6 @@ import { ArrowLeft, Building2 } from "lucide-react";
 import { isShareable } from "@/lib/event-share";
 import { ShareEventMenu } from "@/components/events/ShareEvent";
 import { EventKeyInfo } from "@/components/events/EventKeyInfo";
-import { EventLocationMap } from "@/components/events/EventLocationMap";
 import { venuePoint } from "@/lib/event-key-info";
 import type { PublicEvent, PublicEventPhoto } from "@/lib/public-events";
 import type { SignedImage } from "@/lib/image-variants";
@@ -96,6 +95,11 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
       </header>
       <EventKeyInfo
         event={{ ...event, location_tba: !!event.location_tba }}
+        point={
+          event.map?.precision === "venue"
+            ? venuePoint(event.map.latitude, event.map.longitude)
+            : null
+        }
         ids={{
           when: "public-event-when",
           location: "public-event-location",
@@ -123,16 +127,6 @@ export function PublicEventDetail({ id, initial }: { id: string; initial: Public
       )}
       {isShareable({ ...event, audience: "public" }) && <ShareEventMenu event={event} />}
       {event.description && <p className="whitespace-pre-line">{event.description}</p>}
-      {!event.is_online && !event.location_tba && event.location && (
-        <EventLocationMap
-          location={event.location}
-          point={
-            event.map?.precision === "venue"
-              ? venuePoint(event.map.latitude, event.map.longitude)
-              : null
-          }
-        />
-      )}
       <PublicEventPhotos title={event.title} photos={photos} />
       {!cancelled && event.registration !== "closed" && <GuestRegistrationForm event={event} />}
       {!cancelled && event.registration !== "closed" && (
