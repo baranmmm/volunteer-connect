@@ -1,7 +1,7 @@
 // Core team and meeting audience (20261226090100): a Branch Manager marks volunteers as Core team (badge, filter,
 // notice); "Who is it for?" on branch meetings; a Core team only meeting, its decisions and tasks stay with invited
 // Core team members, trustees and managers, while a directly assigned volunteer outside it sees only "From a team
-// meeting"; the banner sets meetings made before the choice existed; carrying Core team items into an All volunteers
+// meeting"; meetings made before the choice existed stay Core team only (no banner since 20270115090000); carrying Core team items into an All volunteers
 // meeting asks first. The database enforces all of it (src/test/core-team-db.test.ts); these check the screens.
 import type { Page } from "@playwright/test";
 import { test, expect, runId, type TestUser } from "../../fixtures/roles";
@@ -138,34 +138,28 @@ test.describe("Core team", () => {
     await expect(out.locator(`[data-task-id="${forCore.task}"]`)).toHaveCount(0);
   });
 
-  test("meetings made before 'Who is it for?': the banner sets each one; Core team only asks before removing outsiders", async ({ freshUser, freshBranch, pageAs }) => {
+  test("meetings made before 'Who is it for?': no banner any more; they stay Core team only", async ({ freshUser, freshBranch, pageAs }) => {
     const { branch, manager, core, other } = await team(freshBranch, freshUser, "core-banner");
     await markCore(manager, core);
     const meeting = await createMeetingAs(manager, {
       scope: "branch", branch_id: branch, title: title("legacy"), starts_at: inDays(4), ends_at: inDays(4, 1), invitee_ids: [core.id, other.id],
     });
     const db = adminClient();
-    // As after the migration: no audience yet.
+    // As after the 20261226090100 migration: no audience yet.
     expect((await db.from("meetings").update({ audience: null }).eq("id", meeting)).error).toBeNull();
 
+    // 20270115090000: nothing asks the manager to choose; the blank audience keeps its Core team only meaning.
     const page = await pageAs(manager);
     await openMeetings(page);
-    const banner = page.getByTestId("meetings-audience-banner");
-    await expect(banner).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-    await page.getByTestId("meetings-audience-toggle").click();
-    const row = page.locator(`[data-testid="meetings-audience-row"][data-meeting-id="${meeting}"]`);
-    await row.getByTestId("meetings-audience-row-core").click();
-    const ask = page.getByTestId("meetings-audience-remove");
-    await expect(ask).toBeVisible();
-    await expect(ask.getByTestId("meetings-audience-remove-names")).toContainText(other.fullName);
-    await expect(ask.getByTestId("meetings-audience-remove-names")).not.toContainText(core.fullName);
-    await ask.getByTestId("meetings-audience-remove-confirm").click();
-    await expect(page.getByTestId("toast-success")).toBeVisible();
-    await expect(row).toHaveCount(0);
-
-    expect((await db.from("meetings").select("audience").eq("id", meeting).single()).data?.audience).toBe("core");
-    const invited = await db.from("meeting_invitees").select("user_id").eq("meeting_id", meeting);
-    expect((invited.data ?? []).map((r) => r.user_id)).toEqual([core.id]);
+    await expect(meetingCard(page, meeting)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("meetings-audience-banner")).toHaveCount(0);
+    const outsider = await pageAs(other);
+    await openMeetings(outsider);
+    await expect(meetingCard(outsider, meeting)).toHaveCount(0);
+    const insider = await pageAs(core);
+    await openMeetings(insider);
+    await expect(meetingCard(insider, meeting)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    expect((await db.from("meetings").select("audience").eq("id", meeting).single()).data?.audience).toBeNull();
   });
 
   test("carrying a Core team only decision into an All volunteers meeting asks first, then its task opens to the branch", async ({ freshUser, freshBranch, pageAs }) => {

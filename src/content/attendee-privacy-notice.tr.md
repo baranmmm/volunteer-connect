@@ -1,8 +1,10 @@
 # Etkinlik katılımcıları gizlilik bildirimi
 
-Sürüm 1.3 · 12 Aralık 2026
+Sürüm 1.4 · 18 Aralık 2026
 
 Bu bildirim, herkese açık etkinliklerimizden birine hesap açmadan kaydolduğunuzda veya etkinliklerimizle ilgili e-posta almak için kaydolduğunuzda ("Etkinlik duyurularını al") Dialogue Society'nin kişisel bilgilerinizi nasıl kullandığını açıklar. Dialogue Society Platform hesabınız varsa, hesabınız ve oturum açıkken kaydolduğunuz etkinlikler ana gizlilik bildirimimizin kapsamındadır. Bu metin İngilizce bildirimin çevirisidir; aralarında bir fark olursa İngilizce sürüm geçerlidir.
+
+Üyelerimizden biri sizi bir toplantıya dışarıdan misafir olarak eklerse adınızı ve verdiyseniz kurumunuzu ve e-posta adresinizi yalnızca sizi toplantının katılımcıları arasında göstermek ve size o toplantının davetini ve güncellemelerini göndermek için saklarız. Adınızı yalnızca toplantıyı görebilenler, e-posta adresinizi yalnızca toplantıyı düzenleyenler görür. Bu bilgileri toplantı silindiğinde sileriz.
 
 ## Biz kimiz
 

@@ -251,14 +251,18 @@ describe("the Core team flag", () => {
 });
 
 describe("meeting audience", () => {
-  it("is required for branch meetings; only the Core team holds a Core team only meeting", () =>
+  it("defaults to All volunteers for branch meetings; only the Core team holds a Core team only meeting", () =>
     tx(async () => {
       await as(ids.bm);
-      await fails(
-        "SELECT public.create_meeting($1::jsonb)",
-        [meetingIn({ audience: null })],
-        "Choose who the meeting is for",
-      );
+      // No audience (or a blank one): saved as All volunteers, never refused (20270115090000).
+      const plain = await createMeeting({ audience: null });
+      expect(await getMeeting(plain)).toMatchObject({ audience: "all" });
+      const { audience: _omit, ...withoutAudience } = JSON.parse(meetingIn()) as Row;
+      void _omit;
+      const unset = await one<string>("SELECT public.create_meeting($1::jsonb) v", [
+        json(withoutAudience),
+      ]);
+      expect(await getMeeting(unset)).toMatchObject({ audience: "all" });
       await fails(
         "SELECT public.create_meeting($1::jsonb)",
         [meetingIn({ audience: "friends" })],
@@ -542,7 +546,7 @@ describe("tasks and groups from a Core team only meeting", () => {
 });
 
 describe("meetings without an audience yet (made before this change)", () => {
-  it("count as Core team only until a manager chooses; managers get the list; notices go to who can see", () =>
+  it("still count as Core team only; no list to choose from; notices go to who can see", () =>
     tx(async () => {
       await as(ids.bm);
       const meeting = await createMeeting({ audience: "all", invitee_ids: [ids.plain, ids.core] });
@@ -561,15 +565,17 @@ describe("meetings without an audience yet (made before this change)", () => {
       expect(await getMeeting(meeting)).not.toBeNull();
       expect(await one("SELECT public.list_meetings_needing_audience() v")).toEqual([]);
       await as(ids.bm);
-      expect(await one("SELECT public.list_meetings_needing_audience() v")).toEqual([
-        expect.objectContaining({ id: meeting, audience: null, task_count: 1, invitee_count: 2 }),
+      // The banner list is gone (20270115090000).
+      expect(await one("SELECT public.list_meetings_needing_audience() v")).toEqual([]);
+      // Editing without sending an audience keeps the blank one (and its Core team only meaning).
+      await db.query("SELECT public.update_meeting($1, $2::jsonb)", [
+        meeting,
+        json({ title: "Committee (moved)" }),
       ]);
-      // Editing requires the choice.
-      await fails(
-        "SELECT public.update_meeting($1, $2::jsonb)",
-        [meeting, json({ title: "Committee (moved)" })],
-        "Choose who the meeting is for",
-      );
+      expect(await getMeeting(meeting)).toMatchObject({
+        audience: null,
+        title: "Committee (moved)",
+      });
       // Cancelling notifies only the invitees who can see it.
       await db.query("SELECT public.set_meeting_status($1, 'cancelled')", [meeting]);
       await as(null);

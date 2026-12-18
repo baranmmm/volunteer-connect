@@ -1,8 +1,10 @@
 # Event attendee privacy notice
 
-Version 1.3 · 12 December 2026
+Version 1.4 · 18 December 2026
 
 This notice explains how the Dialogue Society uses your personal information when you register for one of our public events without an account, or when you sign up to receive emails about our events ("Get event updates"). If you have a Dialogue Society Platform account, our main privacy notice covers your account and the events you register for while signed in.
+
+If one of our members adds you to a meeting as a guest from outside, we keep your name and, if given, your organisation and email address, only to list you among the meeting's attendees and to send you the invitation and updates about that meeting. Only the people who can see the meeting see your name, and only those who organise it see your email address. We delete these details when the meeting is deleted.
 
 ## Who we are
 
