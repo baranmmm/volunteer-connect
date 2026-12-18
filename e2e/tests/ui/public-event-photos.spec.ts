@@ -1,5 +1,5 @@
 // Photos on the public event page (signed out): the ones the organiser ticked "Show in public gallery", under the
-// description, as their 640/1280 px copies; lightbox with arrows, Escape and swipe. What the database function returns
+// cover, as their 640/1280 px copies; lightbox with arrows, Escape and swipe. What the database function returns
 // for drafts, members-only, cancelled and deleted events is covered by public-event-photos-db.test.ts.
 import { randomUUID } from "node:crypto";
 import { test, expect } from "../../fixtures/roles";
@@ -30,7 +30,7 @@ async function addPhoto(eventId: string, position: number, { ticked = true, copi
 }
 
 test.describe("Photos on the public event page", () => {
-  test("only the ticked photos, as copies, under the description; lightbox with arrows, swipe and Escape", async ({ page, request, isMobile, freshUser, freshEvent, pageAs }) => {
+  test("only the ticked photos, as copies, under the cover; lightbox with arrows, swipe and Escape", async ({ page, request, isMobile, freshUser, freshEvent, pageAs }) => {
     const manager = await freshUser({ role: "branch_manager" });
     const event = await freshEvent(manager, { label: "public photos", status: "published", startInMinutes: IN_FOUR_DAYS, audience: "public" });
     // Position 1 is not ticked; position 4 has no copies, so only its original could be shown.

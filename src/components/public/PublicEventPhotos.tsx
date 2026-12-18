@@ -5,7 +5,7 @@ import type { PublicEventPhoto } from "@/lib/public-events";
 
 /**
  * The photos of a public event that its organiser ticked "Show in public gallery" (get_public_event_photos), under the
- * description. The cover is already on top of the page. Only the 640 and 1280 px copies; thumbnails load lazily.
+ * cover and above the key info card. Only the 640 and 1280 px copies; thumbnails load lazily.
  */
 export function PublicEventPhotos({
   title,
