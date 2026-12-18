@@ -307,17 +307,18 @@ describe("meeting audience", () => {
       ).toEqual([{ audience: "all" }]);
     }));
 
-  it("a Core team only meeting: core invitees and creator, managers and every trustee of the branch; nobody else", () =>
+  it("a Core team only meeting: the whole Core team (invited or not), managers and every trustee of the branch; nobody else", () =>
     tx(async () => {
       const { meeting } = await coreFixture();
       const event = await one<string>("SELECT event_id v FROM meetings WHERE id=$1", [meeting]);
-      for (const who of [ids.bm, ids.rd, ids.tr, ids.core2]) {
+      // Since 20270118090000 the audience is a rule: the Core team member who is not invited sees it too.
+      for (const who of [ids.bm, ids.rd, ids.tr, ids.core2, ids.core]) {
         await as(who);
         expect(await getMeeting(meeting), who).not.toBeNull();
         expect(await canView("can_view_event", event), who).toBe(true);
       }
-      // Core team, not invited; not core; another branch: nothing (decisions, files, invitees, calendar entry).
-      for (const who of [ids.core, ids.plain, ids.other, ids.bm2]) {
+      // Not core; another branch: nothing (decisions, files, invitees, calendar entry).
+      for (const who of [ids.plain, ids.other, ids.bm2]) {
         await as(who);
         expect(await getMeeting(meeting), who).toBeNull();
         expect(await canView("can_view_event", event), who).toBe(false);
@@ -354,14 +355,14 @@ describe("meeting audience", () => {
       expect(await canView("can_edit_meeting", own)).toBe(false);
     }));
 
-  it("an All volunteers meeting stays as before: creator, invitees, managers, trustees", () =>
+  it("an All volunteers meeting: the whole branch (Core team or not, invited or not), trustees; not another branch", () =>
     tx(async () => {
       await as(ids.bm);
       const meeting = await createMeeting({ audience: "all", invitee_ids: [ids.plain] });
       for (const [who, sees] of [
         [ids.plain, true],
         [ids.tr, true],
-        [ids.core, false],
+        [ids.core, true],
         [ids.other, false],
       ] as const) {
         await as(who);
@@ -464,7 +465,7 @@ describe("tasks and groups from a Core team only meeting", () => {
           (t) => t.id,
         ),
       ).toEqual([forPlain]);
-      // The Core team (not invited): every task, the meeting's title and the decision text, no link.
+      // The Core team (not invited, but included by the audience): every task, the meeting and the decision, with the link.
       await as(ids.core);
       expect(await taskIds()).toEqual(expect.arrayContaining([forCore, forPlain]));
       expect(await one("SELECT public.get_task($1) v", [forPlain])).toMatchObject({
@@ -473,10 +474,10 @@ describe("tasks and groups from a Core team only meeting", () => {
         decision_id: d,
         meeting_title: "Committee",
         decision_text: "Book a caterer",
-        meeting_can_view: false,
+        meeting_can_view: true,
       });
       expect((await sources()).decisions.map((x) => [x.text, x.can_view])).toEqual([
-        ["Book a caterer", false],
+        ["Book a caterer", true],
       ]);
       // A trustee and the Branch Manager: everything, with the link.
       for (const who of [ids.tr, ids.bm, ids.rd]) {

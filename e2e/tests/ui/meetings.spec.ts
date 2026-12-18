@@ -84,10 +84,10 @@ const meetingAt = (branch: string, label: string, extra: Partial<Parameters<type
 });
 
 test.describe("Meetings", () => {
-  test("a volunteer creates a meeting inviting a colleague; the invitee reads it; an uninvited member cannot see it", async ({ freshUser, freshBranch, pageAs }) => {
+  test("a volunteer creates a meeting inviting a colleague; the invitee reads it; a member of another branch cannot see it", async ({ freshUser, freshBranch, pageAs }) => {
     const { volunteer: creator, branch } = await branchTeam(freshBranch, freshUser, "meetings-create");
     const invitee = await freshUser({ role: "volunteer", branch });
-    const outsider = await freshUser({ role: "volunteer", branch });
+    const outsider = await freshUser({ role: "volunteer", branch: await freshBranch("meetings-create-other") });
     const name = title("create");
     const day = londonDay(6);
 
@@ -177,7 +177,7 @@ test.describe("Meetings", () => {
     await expect(asInvitee.getByTestId("meeting-agenda-add")).toHaveCount(0);
     await expect(asInvitee.getByTestId("meeting-delete")).toHaveCount(0);
 
-    // A member of the same branch who is not invited gets neither the card nor the page.
+    // A member of another branch gets neither the card nor the page.
     const asOutsider = await pageAs(outsider);
     await openMeetings(asOutsider);
     await expect(meetingCard(asOutsider, id)).toHaveCount(0);

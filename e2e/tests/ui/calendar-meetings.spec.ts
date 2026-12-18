@@ -20,11 +20,12 @@ async function eventOfMeeting(meetingId: string) {
 }
 
 test.describe("Meetings in the calendar", () => {
-  test("an invited member sees the meeting in the calendar with the Meeting badge and opens the meeting; an uninvited member does not", { tag: "@smoke" }, async ({ freshUser, freshBranch, pageAs }) => {
+  test("an invited member sees the meeting in the calendar with the Meeting badge and opens the meeting; the whole branch sees it (All volunteers); another branch does not", { tag: "@smoke" }, async ({ freshUser, freshBranch, pageAs }) => {
     const branch = await freshBranch("cal-meeting");
     const manager = await freshUser({ role: "branch_manager", branch });
     const invitee = await freshUser({ role: "volunteer", branch });
-    const outsider = await freshUser({ role: "volunteer", branch });
+    const colleague = await freshUser({ role: "volunteer", branch });
+    const outsider = await freshUser({ role: "volunteer", branch: await freshBranch("cal-meeting-other") });
     const meetingId = await createMeetingAs(manager, { scope: "branch", branch_id: branch, title: meetingTitle("invite-only"), starts_at: inDays(5), ends_at: inDays(5, 1), invitee_ids: [invitee.id] });
     const eventId = await eventOfMeeting(meetingId);
 
@@ -44,7 +45,13 @@ test.describe("Meetings in the calendar", () => {
     await expect(page).toHaveURL(new RegExp(`/meetings/${meetingId}$`));
     await expect(page.getByTestId("meeting-detail")).toHaveAttribute("data-meeting-id", meetingId, { timeout: APP_LOAD_TIMEOUT });
 
-    // A member of the same branch who is not invited: not in the calendar, not by id.
+    // A volunteer of the branch who is not invited: All volunteers includes them (20270118090000).
+    const colleaguePage = await pageAs(colleague);
+    const colleagueCalendar = new CalendarPage(colleaguePage);
+    await colleagueCalendar.goto("list");
+    await expect(colleagueCalendar.card("list", eventId)).toBeVisible();
+
+    // A member of another branch: not in the calendar, not by id.
     const other = await pageAs(outsider);
     const otherCalendar = new CalendarPage(other);
     await otherCalendar.goto("list");

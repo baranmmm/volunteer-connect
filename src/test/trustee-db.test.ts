@@ -217,8 +217,9 @@ describe("a trustee reads what a volunteer of the branch reads", () => {
 
   it("an uninvited branch meeting: hidden from a volunteer, readable by the branch's trustee", () =>
     tx(async () => {
+      // Core team only (All volunteers would include the volunteer, 20270118090000).
       await as(ids.bm1);
-      const meeting = await createMeeting({ invitee_ids: [] });
+      const meeting = await createMeeting({ audience: "core", invitee_ids: [] });
       await as(ids.vol1);
       expect(await one("SELECT public.get_meeting($1) v", [meeting])).toBeNull();
       await as(ids.tr1);
@@ -230,7 +231,11 @@ describe("a trustee sees every meeting of their branch, read only (2026121009030
   it("an uninvited branch meeting: readable by the branch's trustee, not by a volunteer or another branch's trustee", () =>
     tx(async () => {
       await as(ids.bm1);
-      const meeting = await createMeeting({ title: "Board only", invitee_ids: [ids.bm1] });
+      const meeting = await createMeeting({
+        title: "Board only",
+        audience: "core",
+        invitee_ids: [ids.bm1],
+      });
       const item = await one<string>("SELECT public.add_agenda_item($1,'Budget','Notes') v", [
         meeting,
       ]);

@@ -91,7 +91,7 @@ async function setup(
 }
 
 test.describe("Tasks: grouping and compact rows", () => {
-  test("a volunteer who is not invited still sees their task under its meeting (title, date) and the decision, without a link; the manager gets the link", async ({ freshUser, freshBranch, pageAs, isMobile }) => {
+  test("a volunteer who is not invited sees their task under its All volunteers meeting (title, date, link) and the decision; so does the manager", async ({ freshUser, freshBranch, pageAs, isMobile }) => {
     const branch = await freshBranch("grpby-noinv");
     const manager = await freshUser({ role: "branch_manager", branch });
     const volunteer = await freshUser({ role: "volunteer", branch });
@@ -107,17 +107,18 @@ test.describe("Tasks: grouping and compact rows", () => {
     await expect(sec.locator(`[data-task-id="${task}"]`)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await expect(sec.getByTestId("tasks-section-label").first()).toContainText(meetingTitle);
     await expect(sec.getByTestId("tasks-section-date").first()).toBeVisible();
-    await expect(sec.getByTestId("tasks-section-meeting-link")).toHaveCount(0);
+    // All volunteers includes the whole branch (20270118090000): the meeting is linked.
+    await expect(sec.getByTestId("tasks-section-meeting-link").first()).toHaveAttribute("href", `/meetings/${meeting}`);
     await expect(section(page, "other")).toHaveCount(0);
-    // The decision icon shows the decision; the panel names the meeting without linking to it.
+    // The decision icon shows the decision; the panel names and links the meeting.
     const info = page.getByTestId("tasks-list-item").filter({ has: listRow(page, task) }).getByTestId("tasks-row-decision-info");
     if (isMobile) await info.click();
     else await info.hover();
     await expect(page.getByTestId("tasks-row-decision-text")).toHaveText("Decision: Book a caterer");
     await page.keyboard.press("Escape");
     await listRow(page, task).click();
-    await expect(page.getByTestId("task-panel-meeting-title")).toHaveText(meetingTitle, { timeout: APP_LOAD_TIMEOUT });
-    await expect(page.getByTestId("task-panel-meeting-link")).toHaveCount(0);
+    await expect(page.getByTestId("task-panel-meeting-link")).toHaveText(meetingTitle, { timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("task-panel-meeting-title")).toHaveCount(0);
     await expect(page.getByTestId("task-panel-decision")).toContainText("Book a caterer");
 
     const managerPage = await pageAs(manager);
