@@ -1670,6 +1670,27 @@
         "tooLong": "Ad çok uzun.",
         "email": "Geçerli bir e-posta adresi girin veya boş bırakın."
       }
+    },
+    "reach": {
+      "invite_all_one": "{{branch}} şubesinin {{count}} gönüllüsü davet edilecek.",
+      "invite_all_other": "{{branch}} şubesinin {{count}} gönüllüsünün tümü davet edilecek.",
+      "invite_core_one": "{{branch}} çekirdek ekibinden {{count}} kişi (mütevelliler ve yöneticilerle birlikte) davet edilecek.",
+      "invite_core_other": "{{branch}} çekirdek ekibi, mütevellileri ve yöneticilerinden {{count}} kişinin tümü davet edilecek.",
+      "see_all_one": "{{branch}} şubesinin {{count}} gönüllüsü bunu görebilir.",
+      "see_all_other": "{{branch}} şubesinin {{count}} gönüllüsünün tümü bunu görebilir.",
+      "see_core_one": "{{branch}} çekirdek ekibinden {{count}} kişi (mütevelliler ve yöneticilerle birlikte) bunu görebilir.",
+      "see_core_other": "{{branch}} çekirdek ekibi, mütevellileri ve yöneticilerinden {{count}} kişinin tümü bunu görebilir.",
+      "none": "{{branch}} şubesinden henüz başka kimse dahil değil.",
+      "kept_one": "Adıyla davet edilen {{count}} kişi davetli kalır.",
+      "kept_other": "Adıyla davet edilen {{count}} kişi davetli kalır."
+    },
+    "included": {
+      "all": "Tüm gönüllüler",
+      "core": "Çekirdek ekip"
+    },
+    "includedText": {
+      "all": "Şubenin tüm gönüllülerine açık.",
+      "core": "Şubenin çekirdek ekibine açık."
     }
   },
   "workRequests": {
@@ -3024,11 +3045,10 @@
     "audience": {
       "label": "Kimin için?",
       "all": "Tüm gönüllüler",
-      "allHint": "Tüm şubeden davetliler. Kararları ve görevleri şubenin gönüllüleri tarafından görülebilir.",
+      "allHint": "Şubenin her gönüllüsü görebilir ve davet edilir. Kararları ve görevleri şubenin gönüllüleri tarafından görülebilir.",
       "core": "Yalnızca çekirdek ekip",
-      "coreHint": "Yalnızca çekirdek ekip üyeleri davet edilebilir. Kararları ve görevleri çekirdek ekipte, şubenin mütevellilerinde ve yöneticilerde kalır.",
+      "coreHint": "Çekirdek ekip, şubenin mütevellileri ve yöneticileri görebilir ve davet edilir. Kararları ve görevleri onlarda kalır.",
       "coreNotAllowed": "Yalnızca çekirdek ekip üyeleri ve yöneticiler yalnızca çekirdek ekibe açık toplantı düzenleyebilir.",
-      "pickerHint": "Yalnızca çekirdek ekibe açık bir toplantıya yalnızca çekirdek ekip üyeleri, mütevelliler ve yöneticiler davet edilebilir.",
       "info": "Bu seçenekler hakkında"
     },
     "removeInvitees": {

@@ -3609,6 +3609,10 @@ export type Database = {
       get_event_video_for_removal: { Args: { p_id: string }; Returns: string };
       get_followed_branches: { Args: never; Returns: Json };
       get_meeting: { Args: { p_id: string }; Returns: Json };
+      get_meeting_audience_count: {
+        Args: { p_audience: string; p_branch: string };
+        Returns: number;
+      };
       get_meeting_series_tasks: { Args: { p_id: string }; Returns: Json };
       get_media_chapter: {
         Args: { p_id: string; p_kind: string };

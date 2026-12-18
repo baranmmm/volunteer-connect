@@ -1670,6 +1670,27 @@
         "tooLong": "The name is too long.",
         "email": "Enter a valid email address, or leave it empty."
       }
+    },
+    "reach": {
+      "invite_all_one": "{{count}} volunteer of {{branch}} will be invited.",
+      "invite_all_other": "All {{count}} volunteers of {{branch}} will be invited.",
+      "invite_core_one": "{{count}} member of the {{branch}} Core team (with trustees and managers) will be invited.",
+      "invite_core_other": "All {{count}} members of the {{branch}} Core team, trustees and managers will be invited.",
+      "see_all_one": "{{count}} volunteer of {{branch}} can see it.",
+      "see_all_other": "All {{count}} volunteers of {{branch}} can see it.",
+      "see_core_one": "{{count}} member of the {{branch}} Core team (with trustees and managers) can see it.",
+      "see_core_other": "All {{count}} members of the {{branch}} Core team, trustees and managers can see it.",
+      "none": "Nobody else in {{branch}} is included yet.",
+      "kept_one": "{{count}} person invited by name stays invited.",
+      "kept_other": "{{count}} people invited by name stay invited."
+    },
+    "included": {
+      "all": "All volunteers",
+      "core": "Core team"
+    },
+    "includedText": {
+      "all": "Open to all volunteers of the branch.",
+      "core": "Open to the branch's Core team."
     }
   },
   "workRequests": {
@@ -3024,11 +3045,10 @@
     "audience": {
       "label": "Who is it for?",
       "all": "All volunteers",
-      "allHint": "Invitees from the whole branch. Its decisions and tasks are visible to the branch's volunteers.",
+      "allHint": "Every volunteer of the branch can see it and is invited. Its decisions and tasks are visible to the branch's volunteers.",
       "core": "Core team only",
-      "coreHint": "Only Core team members can be invited. Its decisions and tasks stay with the Core team, the branch's trustees and managers.",
+      "coreHint": "The Core team, the branch's trustees and managers can see it and are invited. Its decisions and tasks stay with them.",
       "coreNotAllowed": "Only Core team members and managers can hold a Core team only meeting.",
-      "pickerHint": "Only Core team members, trustees and managers can be invited to a Core team only meeting.",
       "info": "About these options"
     },
     "removeInvitees": {

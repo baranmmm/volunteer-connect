@@ -115,6 +115,7 @@ import {
 } from "@/lib/event-meeting-repeat";
 import { PeopleCombobox } from "@/components/work/PeopleCombobox";
 import { MeetingAudienceField, useCoreTeamAllowed } from "@/components/meetings/CoreTeamParts";
+import { MeetingAudienceReach } from "@/components/meetings/MeetingAudienceReach";
 import {
   MeetingGuestsField,
   guestsInput,
@@ -384,6 +385,11 @@ export function EventForm({
     chosenAudience !== undefined
       ? chosenAudience
       : initialMeetingAudience(meetingScope.scope, null);
+  // All volunteers / Core team only (20270118090000): the rule includes the people, so the picker is hidden.
+  const meetingRule: "all" | "core" | null =
+    meetingScope.scope === "branch" && (meetingAudience === "all" || meetingAudience === "core")
+      ? meetingAudience
+      : null;
   const people = useQuery({
     queryKey: [
       "meeting-people",
@@ -1374,7 +1380,31 @@ export function EventForm({
             error={fieldErrors["meeting-audience"] ? t(fieldErrors["meeting-audience"]) : undefined}
           />
         )}
-        {meetingMode && (
+        {meetingMode && meetingRule && (
+          <div className="min-w-0 space-y-1">
+            <MeetingAudienceReach
+              testId="event-form-meeting-reach"
+              branchId={meetingScope.branch_id}
+              branchName={
+                (branches.data ?? []).find((b) => b.id === meetingScope.branch_id)?.name ??
+                profile?.branches?.name ??
+                null
+              }
+              audience={meetingRule}
+              verb="invite"
+            />
+            {invitees.length > 0 && (
+              <p
+                className="text-xs text-muted-foreground"
+                data-testid="event-form-invitees-kept"
+                data-count={invitees.length}
+              >
+                {t("meetings.reach.kept", { count: invitees.length })}
+              </p>
+            )}
+          </div>
+        )}
+        {meetingMode && !meetingRule && (
           <PeopleCombobox
             testId="event-form-invitees"
             label={t("events.meetingForm.invitees")}
@@ -1392,7 +1422,7 @@ export function EventForm({
             }
           />
         )}
-        {meetingMode && invitees.length === 0 && (
+        {meetingMode && !meetingRule && invitees.length === 0 && (
           <p className="text-xs text-muted-foreground" data-testid="event-form-invitees-none">
             {t("meetings.inviteesNone")}
           </p>

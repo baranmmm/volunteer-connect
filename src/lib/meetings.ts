@@ -42,6 +42,11 @@ export const meeting = z.object({
   series_position: z.number().nullable(),
   series_count: z.number().nullable(),
   audience: z.enum(MEETING_AUDIENCES).nullable().optional(),
+  /**
+   * Included by the audience rule (20270118090000): an All volunteers or Core team only branch meeting the viewer sees
+   * without being its creator or an explicit invitee. Cards show the audience marker instead of "Invited".
+   */
+  included: z.boolean().optional(),
 });
 export type Meeting = z.infer<typeof meeting>;
 
@@ -199,6 +204,8 @@ export const meetingDetail = meeting.extend({
   series: meetingSeries.nullable(),
   from_last: fromLastMeeting.nullable(),
   guests: z.array(meetingGuest).optional().default([]),
+  /** How many people the All volunteers / Core team only rule includes (null for other audiences). */
+  audience_count: z.number().nullable().optional(),
 });
 /** get_meeting_series_tasks: every task created from the series' decisions, with its occurrence. */
 export const meetingSeriesTask = seriesTask.extend({

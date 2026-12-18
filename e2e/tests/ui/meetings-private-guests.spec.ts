@@ -77,8 +77,9 @@ test.describe("Meetings: no required audience, private meetings and guests", () 
     const page = await pageAs(volunteer);
     const form = await newMeeting(page, name, 6);
     await expect(form.getByTestId("meeting-form-audience")).toHaveAttribute("data-value", "all");
-    await form.getByTestId("meeting-form-invitees-toggle").click();
-    await expect(form.getByTestId("meeting-form-invitees-none")).toBeVisible();
+    // All volunteers: no picker; the branch is included (20270118090000).
+    await expect(form.getByTestId("meeting-form-invitees-toggle")).toHaveCount(0);
+    await expect(form.getByTestId("meeting-form-reach")).toHaveAttribute("data-audience", "all", { timeout: APP_LOAD_TIMEOUT });
 
     // Enter in any guest field adds the row; a row can be removed; an email is checked before it is added.
     await form.getByTestId("meeting-form-guests-name").fill("E2E Typo");

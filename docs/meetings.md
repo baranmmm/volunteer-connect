@@ -21,6 +21,7 @@ Every meeting is also a calendar entry: `meetings.event_id` links it to an event
 Only these people can see a meeting:
 - the **creator**;
 - the **invitees**;
+- for a branch meeting for **All volunteers** or **Core team only**, the people that audience includes (below);
 - for a branch meeting, the branch's **trustees** (read only);
 - the **managers of its scope**:
   - branch meeting: the branch's Branch Manager and the region's Regional Director;
@@ -49,8 +50,8 @@ optional for every role. Recurring occurrences copy it. Region and national meet
   seen by the creator and invitees only while they are Core team eligible (`core_eligible`: a volunteer with the flag,
   any trustee or BM of the branch, the region's RD), the branch's trustees, and the managers of its scope. Someone
   taken out of the Core team keeps the invitee row but loses the meeting.
-- Only Core team eligible people may create or keep a Core team only meeting, and its picker lists only them
-  (`list_meeting_people.core_ok`). New invitees who are not eligible are refused ("Only Core team members can be
+- Only Core team eligible people may create or keep a Core team only meeting (`list_meeting_people.core_ok`; the
+  form hides the picker for it since `20270118090000`). New invitees who are not eligible are refused ("Only Core team members can be
   invited to this meeting"). Switching to Core team only with outsiders invited is refused by `update_meeting`
   ("Some invitees are not in the Core team"); the form lists them and removes them after confirmation.
 - **Decisions and tasks** of a Core team only meeting follow the meeting (`work_core_only`, `work_source_open_to`):
@@ -65,11 +66,40 @@ optional for every role. Recurring occurrences copy it. Region and national meet
   nothing; `set_meeting_audience` is unused).
 - Test ids: `<form>-audience` (fieldset, data-value) with `-audience-all|core|private`, and `-audience-none|private`
   for region and national meetings (`meeting-form`, `event-form-meeting`), `<form>-invitees-none`,
-  `meeting-form-invitees-core-hint`, `meeting-form-core-remove` (+ `-names`),
+  `meeting-form-core-remove` (+ `-names`),
   `meeting-form-carry-open`, `meeting-add-from-open-all`, `meeting-card-core`, `meeting-core`,
   `meeting-form-carry-meeting-core`; users
   `users-row-core-badge`, `users-filter-core`, `user-details-core-team-button` (data-core), `user-details-core-team`,
   `user-details-core-badge`; tasks `task-panel-team-meeting`, section kind `team`.
+
+### The audience includes the people
+
+Migration `20270118090000_meetings_audience_includes_people.sql`. An All volunteers or Core team only branch meeting
+is seen by everyone it is for, invited by name or not (`meeting_rule_includes`, added to `can_view_meeting`, so lists,
+counts, the calendar, tasks and files follow):
+- `all`: every active member of the branch from Volunteer up (trustees and managers included) and the region's RDs;
+- `core`: every Core team eligible person (`core_eligible`).
+A branch meeting with a blank audience (`NULL`, saved before audiences) and `private` meetings are unchanged. Edit
+rights and file uploads stay with the creator, the managers and the invitees named in the meeting.
+
+- **Invitations:** when the meeting is created, or its audience is switched so that it includes more people, everyone
+  the rule newly includes gets one `meeting_invited` (one per recurring series; never for past meetings; nothing to
+  people who lose access). People who join the branch later just see upcoming meetings, without an invitation.
+- **Changes** (time, place, link) reach the people included only by the rule in the app only
+  (`payload.in_app_only`: no email, no daily summary line, no push). **Cancellations** reach them as usual. Invitees
+  named in the meeting and guests keep the behaviour below.
+- **Email budget:** invitation emails to people included by the rule are `bulk` (priority 3) and wait while fewer than
+  `email_bulk_reserve()` (60) of the day's emails are left, so registration and other emails go first; they are sent
+  by the every-minute flush, or the next London day.
+- **The form** hides the invitee picker for All volunteers and Core team only and says who is included
+  (`get_meeting_audience_count`, the caller not counted): "All 14 volunteers of Medway will be invited" (new meeting
+  or changed audience) or "... can see it" (unchanged). Invitees named earlier stay invited ("2 people invited by
+  name stay invited"). The meeting page shows the same line from `get_meeting.audience_count`.
+- **Cards** show "Invited" only to invitees named in the meeting; people included by the rule see an "All volunteers"
+  or "Core team" marker instead (`meeting_json.included`), and the meeting page says "Open to all volunteers of the
+  branch" / "Open to the branch's Core team".
+- Test ids: `<form>-reach` (data-count, data-audience; `meeting-form-reach`, `event-form-meeting-reach`),
+  `<form>-invitees-kept` (data-count), `meeting-reach`, `meeting-card-included` (data-audience), `meeting-included`.
 
 ### Only me (private)
 
@@ -300,9 +330,9 @@ For meetings in short:
 
 | Event | Who is notified | Notice |
 |---|---|---|
-| Invited (on create or when added; once for a recurring meeting) | The invitee | `meeting_invited` |
-| Time or place changed | Every invitee | `meeting_changed` |
-| Cancelled | Every invitee | `meeting_cancelled` |
+| Invited (on create or when added; once for a recurring meeting) | The invitee, and everyone an All volunteers / Core team only meeting newly includes | `meeting_invited` |
+| Time or place changed | Every invitee (people included only by the audience: in the app only) | `meeting_changed` |
+| Cancelled | Every invitee and everyone the audience includes | `meeting_cancelled` |
 | Meeting request waits for review | The target, in one grouped notice | `review_waiting` (always on) |
 | Meeting request approved or declined | The requester | `meeting_request_approved` / `meeting_request_declined` |
 

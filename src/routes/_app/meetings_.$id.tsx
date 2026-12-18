@@ -37,6 +37,7 @@ import {
 import { MeetingSeriesPanel } from "@/components/meetings/MeetingSeriesPanel";
 import { MeetingStatusBadge } from "@/components/meetings/MeetingStatusBadge";
 import { inviteesHeader, meetingWhen } from "@/components/meetings/meeting-ui";
+import { MeetingAudienceReach } from "@/components/meetings/MeetingAudienceReach";
 import { useWorkScopes } from "@/components/work/use-work-scopes";
 import { Button } from "@/components/ui/button";
 import { isNationalCoordinator, useAuth } from "@/lib/auth";
@@ -298,6 +299,19 @@ function MeetingDetailPage() {
               {t("meetings.invitedText")}
             </span>
           )}
+          {meeting.included && !meeting.invited && (
+            <span
+              data-testid="meeting-included"
+              data-audience={meeting.audience ?? ""}
+              className="text-sm text-muted-foreground"
+            >
+              {t(
+                meeting.audience === "core"
+                  ? "meetings.includedText.core"
+                  : "meetings.includedText.all",
+              )}
+            </span>
+          )}
         </div>
         <h1
           data-testid="meeting-title"
@@ -535,10 +549,24 @@ function MeetingDetailPage() {
             </span>
           </button>
         </h2>
+        {meeting.audience_count != null &&
+          (meeting.audience === "all" || meeting.audience === "core") && (
+            <div className="mt-2">
+              <MeetingAudienceReach
+                testId="meeting-reach"
+                branchId={meeting.branch_id}
+                branchName={meeting.branch}
+                audience={meeting.audience}
+                verb="see"
+                count={meeting.audience_count}
+              />
+            </div>
+          )}
         <div id="meeting-invitees-body" hidden={!inviteesOpen}>
           {inviteesOpen &&
             (meeting.invitees.length === 0 ? (
-              meeting.guests.length === 0 && (
+              meeting.guests.length === 0 &&
+              meeting.audience_count == null && (
                 <p data-testid="meeting-invitees-empty" className="mt-3 text-muted-foreground">
                   {t("meetings.inviteesNone")}
                 </p>

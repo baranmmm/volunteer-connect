@@ -26,7 +26,9 @@ vi.mock("@tanstack/react-query", () => ({
           ? [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Branch" }]
           : queryKey[0] === "event-ticket-settings"
             ? { collect_names: false, max_places: 1, types: [] }
-            : [],
+            : queryKey[0] === "meeting-audience-count"
+              ? 12
+              : [],
     isLoading: false,
     isSuccess: true,
   }),
@@ -54,6 +56,7 @@ vi.mock("@/lib/events.functions", () => ({
 vi.mock("@/lib/meetings.functions", () => ({
   createMeeting: mocks.createMeeting,
   listMeetingPeople: vi.fn(),
+  getMeetingAudienceCount: vi.fn(),
 }));
 vi.mock("@/lib/event-questions.functions", () => ({
   getEventQuestions: vi.fn(),
@@ -359,11 +362,20 @@ describe("simpler event form", () => {
   });
 });
 describe("Meeting category", () => {
-  it("turns the form into a meeting form: invitees and meeting repeat, no registration, audience, files or draft", () => {
+  it("turns the form into a meeting form: invitees and meeting repeat, no registration, audience, files or draft", async () => {
     render(<EventForm onClose={vi.fn()} onSaved={mocks.saved} />);
     pick("event-form-category", "meeting");
     expect(screen.getByTestId("event-form").getAttribute("data-mode")).toBe("meeting");
+    // All volunteers (the default of a branch meeting): no picker; the form says how many will be invited.
+    expect(screen.queryByTestId("event-form-invitees")).toBeNull();
+    pick("event-form-branch", "00000000-0000-4000-8000-0000000000b1");
+    const reach = await screen.findByTestId("event-form-meeting-reach");
+    expect(reach.getAttribute("data-count")).toBe("12");
+    expect(reach.getAttribute("data-audience")).toBe("all");
+    // Only me: the picker is back.
+    fireEvent.click(screen.getByTestId("event-form-meeting-audience-private"));
     expect(screen.getByTestId("event-form-invitees")).toBeTruthy();
+    expect(screen.queryByTestId("event-form-meeting-reach")).toBeNull();
     expect(screen.getByTestId("event-form-meeting-repeat-freq")).toBeTruthy();
     expect(screen.queryByTestId("event-form-repeat")).toBeNull();
     for (const name of ["registration", "audience", "files"])

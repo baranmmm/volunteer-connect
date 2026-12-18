@@ -84,7 +84,7 @@ const meetingAt = (branch: string, label: string, extra: Partial<Parameters<type
 });
 
 test.describe("Meetings", () => {
-  test("a volunteer creates a meeting inviting a colleague; the invitee reads it; a member of another branch cannot see it", async ({ freshUser, freshBranch, pageAs }) => {
+  test("a volunteer creates an All volunteers meeting; the form says who is invited; a colleague is invited by the rule and reads it; a member of another branch cannot see it", async ({ freshUser, freshBranch, pageAs }) => {
     const { volunteer: creator, branch } = await branchTeam(freshBranch, freshUser, "meetings-create");
     const invitee = await freshUser({ role: "volunteer", branch });
     const outsider = await freshUser({ role: "volunteer", branch: await freshBranch("meetings-create-other") });
@@ -111,13 +111,12 @@ test.describe("Meetings", () => {
     // More options stay collapsed: title, date, time and place are enough.
     await expect(form.getByTestId("meeting-form-more")).toHaveAttribute("data-state", "closed");
     await expect(form.getByTestId("meeting-form-description")).toHaveCount(0);
-    // Invitees are collapsed: the header counts them; the picker is inside.
-    await expect(form.getByTestId("meeting-form-invitees-toggle")).toHaveAttribute("data-count", "0");
-    await expect(form.getByTestId("meeting-form-invitees")).toHaveCount(0);
-    await expandInvitees(page, "meeting-form-invitees-toggle");
-    await pickPerson(page, "meeting-form-invitees", invitee.id);
-    await expect(form.getByTestId("meeting-form-invitees")).toHaveAttribute("data-count", "1");
-    await expect(form.getByTestId("meeting-form-invitees-toggle")).toHaveAttribute("data-count", "1");
+    // All volunteers (20270118090000): no invitee picker; the form says how many of the branch will be invited (the
+    // creator not counted: at least the manager and the colleague).
+    await expect(form.getByTestId("meeting-form-invitees-toggle")).toHaveCount(0);
+    const reach = form.getByTestId("meeting-form-reach");
+    await expect(reach).toHaveAttribute("data-audience", "all", { timeout: APP_LOAD_TIMEOUT });
+    expect(Number(await reach.getAttribute("data-count"))).toBeGreaterThanOrEqual(2);
     // A file chosen in More options is uploaded once the meeting exists.
     await form.getByTestId("meeting-form-more").click();
     await form.getByTestId("meeting-form-files-input").setInputFiles({
@@ -155,23 +154,29 @@ test.describe("Meetings", () => {
     // One possible scope: the page shows no scope label.
     await expect(page.getByTestId("meeting-creator")).toBeVisible();
     await expect(page.getByTestId("meeting-scope")).toHaveCount(0);
+    // Nobody is invited by name; the colleague is invited by the rule (one in-app notice).
     const invited = await adminClient().from("meeting_invitees").select("user_id").eq("meeting_id", id);
-    expect((invited.data ?? []).map((r) => r.user_id)).toEqual([invitee.id]);
+    expect(invited.data ?? []).toEqual([]);
+    await expect
+      .poll(async () => (await adminClient().from("notifications").select("id").eq("user_id", invitee.id).eq("kind", "meeting_invited").eq("entity_id", id)).data?.length ?? 0)
+      .toBe(1);
 
-    // The invitee sees it in the list and reads the detail page only.
+    // The colleague sees it in the list (marked All volunteers, not Invited) and reads the detail page only.
     const asInvitee = await pageAs(invitee);
     await openMeetings(asInvitee);
     await expect(meetingCard(asInvitee, id)).toBeVisible();
-    await expect(meetingCard(asInvitee, id).getByTestId("meeting-card-invited")).toBeVisible();
+    await expect(meetingCard(asInvitee, id).getByTestId("meeting-card-included")).toHaveAttribute("data-audience", "all");
+    await expect(meetingCard(asInvitee, id).getByTestId("meeting-card-invited")).toHaveCount(0);
     await expect(meetingCard(asInvitee, id).getByTestId("meeting-card-scope")).toHaveCount(0);
     await meetingCard(asInvitee, id).click();
     await expect(asInvitee.getByTestId("meeting-detail")).toHaveAttribute("data-meeting-id", id, { timeout: APP_LOAD_TIMEOUT });
     await expect(asInvitee.getByTestId("meeting-title")).toHaveText(name);
-    // Invitees are collapsed by default; the header counts them.
-    await expect(asInvitee.getByTestId("meeting-invitees-toggle")).toHaveAttribute("data-count", "1");
-    await expect(asInvitee.getByTestId("meeting-invitee")).toHaveCount(0);
-    await expandInvitees(asInvitee, "meeting-invitees-toggle");
-    await expect(asInvitee.locator(`[data-testid="meeting-invitee"][data-user-id="${invitee.id}"]`)).toBeVisible();
+    // No one invited by name; the page says who can see it and why the colleague does.
+    await expect(asInvitee.getByTestId("meeting-included")).toHaveAttribute("data-audience", "all");
+    await expect(asInvitee.getByTestId("meeting-invited")).toHaveCount(0);
+    await expect(asInvitee.getByTestId("meeting-invitees-toggle")).toHaveAttribute("data-count", "0");
+    await expect(asInvitee.getByTestId("meeting-reach")).toHaveAttribute("data-audience", "all");
+    expect(Number(await asInvitee.getByTestId("meeting-reach").getAttribute("data-count"))).toBeGreaterThanOrEqual(3);
     await expect(asInvitee.getByTestId("meeting-agenda")).toBeVisible();
     await expect(asInvitee.getByTestId("meeting-edit")).toHaveCount(0);
     await expect(asInvitee.getByTestId("meeting-agenda-add")).toHaveCount(0);
@@ -199,8 +204,7 @@ test.describe("Meetings", () => {
     await form.getByTestId("meeting-form-place-online").check();
     // The link is optional: the field is not required and the meeting saves without it.
     await expect(form.getByTestId("meeting-form-online-url")).toHaveAttribute("aria-required", "false");
-    await expandInvitees(page, "meeting-form-invitees-toggle");
-    await pickPerson(page, "meeting-form-invitees", volunteer.id);
+    // All volunteers: the volunteer is included without being picked.
     await form.getByTestId("meeting-form-audience-all").check();
     await form.getByTestId("meeting-form-submit").click();
     await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });
@@ -243,6 +247,8 @@ test.describe("Meetings", () => {
     await form.getByTestId("meeting-form-start-date").fill(londonDay(4));
     await pickOption(page, "meeting-form-start-time", "meeting-form-start-time-option", "18:00");
     await form.getByTestId("meeting-form-location").fill("E2E Community Hall");
+    // Picked under Only me, then the meeting is opened to All volunteers: the volunteer stays invited by name.
+    await form.getByTestId("meeting-form-audience-private").check();
     await expandInvitees(page, "meeting-form-invitees-toggle");
     await pickPerson(page, "meeting-form-invitees", volunteer.id);
     await form.getByTestId("meeting-form-more").click();
@@ -288,10 +294,10 @@ test.describe("Meetings", () => {
     await openMeeting(page, o2!.id);
     await page.getByTestId("meeting-edit").click();
     const form = page.getByTestId("meeting-form");
-    // Invitees are kept: counted in the collapsed header and shown as chips inside.
-    await expect(form.getByTestId("meeting-form-invitees-toggle")).toHaveAttribute("data-count", "1");
-    await expandInvitees(page, "meeting-form-invitees-toggle");
-    await expect(form.locator(`[data-testid="meeting-form-invitees-chip"][data-user-id="${volunteer.id}"]`)).toBeVisible();
+    // An All volunteers meeting: no picker; the invitee named earlier is kept and counted.
+    await expect(form.getByTestId("meeting-form-invitees-toggle")).toHaveCount(0);
+    await expect(form.getByTestId("meeting-form-invitees-kept")).toHaveAttribute("data-count", "1");
+    await expect(form.getByTestId("meeting-form-reach")).toHaveAttribute("data-audience", "all", { timeout: APP_LOAD_TIMEOUT });
     await form.getByTestId("meeting-form-title").fill(`${name} moved`);
     await form.getByTestId("meeting-form-submit").click();
     const scope = page.getByTestId("meeting-scope-dialog");

@@ -77,7 +77,7 @@ test.describe("Core team", () => {
     await expect(usersRow(page, core.id)).toHaveCount(0);
   });
 
-  test("a Core team only meeting: the picker lists the Core team only; outsiders see neither the meeting nor its tasks, an assigned outsider sees only 'From a team meeting'", { tag: "@smoke" }, async ({ freshUser, freshBranch, pageAs }) => {
+  test("a Core team only meeting: the form counts the Core team instead of a picker; outsiders see neither the meeting nor its tasks, an assigned outsider sees only 'From a team meeting'", { tag: "@smoke" }, async ({ freshUser, freshBranch, pageAs }) => {
     test.setTimeout(120_000);
     const { branch, manager, core, other } = await team(freshBranch, freshUser, "core-meeting");
     const trustee = await freshUser({ role: "trustee", branch });
@@ -93,13 +93,12 @@ test.describe("Core team", () => {
     await pickOption(page, "meeting-form-start-time", "meeting-form-start-time-option", "18:00");
     await form.getByTestId("meeting-form-location").fill("E2E Hall");
     await form.getByTestId("meeting-form-audience-core").check();
-    await page.getByTestId("meeting-form-invitees-toggle").click();
-    await expect(form.getByTestId("meeting-form-invitees-core-hint")).toBeVisible();
-    await page.getByTestId("meeting-form-invitees-open").click();
-    await expect(page.locator(`[data-testid="meeting-form-invitees-option"][data-user-id="${core.id}"]`)).toBeVisible();
-    await expect(page.locator(`[data-testid="meeting-form-invitees-option"][data-user-id="${other.id}"]`)).toHaveCount(0);
-    await page.locator(`[data-testid="meeting-form-invitees-option"][data-user-id="${core.id}"]`).click();
-    await page.keyboard.press("Escape");
+    // Core team only (20270118090000): no picker; the Core team member and the trustee are included (the manager, the
+    // creator, is not counted), the volunteer outside the Core team is not.
+    await expect(form.getByTestId("meeting-form-invitees-toggle")).toHaveCount(0);
+    const reach = form.getByTestId("meeting-form-reach");
+    await expect(reach).toHaveAttribute("data-audience", "core", { timeout: APP_LOAD_TIMEOUT });
+    expect(Number(await reach.getAttribute("data-count"))).toBeGreaterThanOrEqual(2);
     await form.getByTestId("meeting-form-submit").click();
     await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: APP_LOAD_TIMEOUT });
     const meeting = new URL(page.url()).pathname.split("/").pop()!;
