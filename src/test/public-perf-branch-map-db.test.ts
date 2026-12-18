@@ -329,3 +329,30 @@ describe("event locations for the public map", () => {
     }),
   );
 });
+
+describe("place search cache", () => {
+  it(
+    "only server code (service role) reads and writes it",
+    tx(async () => {
+      for (const who of ["bm1", "vol1", "f1"] as const) {
+        await as(who);
+        await fails("SELECT * FROM public.place_search_cache", [], "permission denied");
+        await fails(
+          "INSERT INTO public.place_search_cache (key, results) VALUES ('k', '[]')",
+          [],
+          "permission denied",
+        );
+      }
+      await db.exec("RESET ROLE");
+      await db.exec("SET LOCAL ROLE anon");
+      await fails("SELECT * FROM public.place_search_cache", [], "permission denied");
+      await db.exec("RESET ROLE");
+      await db.exec("SET LOCAL ROLE service_role");
+      await db.query(
+        "INSERT INTO public.place_search_cache (key, results) VALUES ('photon|hall|', '[]')",
+      );
+      expect(await val("SELECT count(*)::int FROM public.place_search_cache")).toBe(1);
+      await db.exec("RESET ROLE");
+    }),
+  );
+});
