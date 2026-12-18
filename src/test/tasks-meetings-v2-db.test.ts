@@ -140,11 +140,11 @@ describe("one calendar: a meeting and its event are one linked record", () => {
           `${user} sees the calendar entry`,
         ).toBe(visible ? 1 : 0);
       }
-      // A branch member who is not invited sees neither.
+      // A branch member who is not invited sees it too: All volunteers includes the branch (20270118090000).
       await db.exec(`RESET ROLE; INSERT INTO auth.users(id, raw_user_meta_data) VALUES ('${id(30)}', jsonb_build_object('full_name','Other','privacy_notice_version','1.9'));
         UPDATE profiles SET status='active', branch_id='${ids.b1}' WHERE id='${id(30)}';`);
       await as(id(30));
-      expect(await one("SELECT count(*)::int v FROM events WHERE id=$1", [e["id"]])).toBe(0);
+      expect(await one("SELECT count(*)::int v FROM events WHERE id=$1", [e["id"]])).toBe(1);
       // No registration for meetings, even for invitees.
       await as(ids.vol1b);
       await fails("SELECT public.register_for_event($1)", [e["id"]], "Registration is closed");

@@ -708,8 +708,12 @@ describe("meetings", () => {
       expect(await one("SELECT public.can_write_meeting_file($1) v", [slot.storage_path])).toBe(
         false,
       );
+      // A branch volunteer who is not invited reads it (All volunteers, 20270118090000) but cannot write.
       await as(ids.vol1b);
       expect(await one("SELECT public.can_read_meeting_file($1) v", [slot.storage_path])).toBe(
+        true,
+      );
+      expect(await one("SELECT public.can_write_meeting_file($1) v", [slot.storage_path])).toBe(
         false,
       );
       await as(ids.bm1);

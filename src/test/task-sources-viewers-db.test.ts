@@ -3,9 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { initializeRecycleDatabase } from "./recycle-db-fixture";
 
 // A task's meeting and decision for everyone who can see the task (20261225090000_task_sources_for_task_viewers.sql),
-// against every migration in PGlite: a volunteer who is not invited gets the meeting's id, title and start and the
-// decision text (can_view false: no link); the manager and a trustee of the branch get can_view true; someone who
-// cannot see the task gets nothing; a deleted meeting is left out.
+// against every migration in PGlite: a volunteer of the branch who is not invited gets the meeting's id, title and start
+// and the decision text, and may open an All volunteers meeting (can_view true since 20270118090000; the Core team
+// case without a link is in core-team-db.test.ts); the manager and a trustee of the branch get can_view true; someone
+// who cannot see the task gets nothing; a deleted meeting is left out.
 const id = (n: number) => {
   const h = n.toString(16).padStart(2, "0");
   return `${h.repeat(4)}-${h.repeat(2)}-4${h}${h[0]}-8${h}${h[0]}-${h.repeat(6)}`;
@@ -84,12 +85,12 @@ describe("task sources for everyone who can see the task", () => {
   }, 60000);
   afterAll(() => db.close());
 
-  it("a volunteer who is not invited gets the meeting and the decision text, without the right to open it", async () => {
+  it("a volunteer of the branch who is not invited gets the meeting and the decision text, and may open it (All volunteers)", async () => {
     await as(ids.vol);
-    expect(await one<boolean>("SELECT public.can_view_meeting($1) v", [meeting])).toBe(false);
+    expect(await one<boolean>("SELECT public.can_view_meeting($1) v", [meeting])).toBe(true);
     const s = await sources();
     expect(s.meetings).toEqual([
-      { id: meeting, title: "Committee", starts_at: expect.any(String), can_view: false },
+      { id: meeting, title: "Committee", starts_at: expect.any(String), can_view: true },
     ]);
     expect(s.decisions).toHaveLength(1);
     expect(s.decisions[0]).toMatchObject({
@@ -97,7 +98,7 @@ describe("task sources for everyone who can see the task", () => {
       meeting_id: meeting,
       meeting: "Committee",
       text: "Book a caterer",
-      can_view: false,
+      can_view: true,
     });
     // Nothing else of the meeting.
     expect(Object.keys(s.meetings[0]!).sort()).toEqual(["can_view", "id", "starts_at", "title"]);
@@ -105,13 +106,12 @@ describe("task sources for everyone who can see the task", () => {
     expect(detail).toMatchObject({
       meeting_title: "Committee",
       decision_text: "Book a caterer",
-      meeting_can_view: false,
+      meeting_can_view: true,
     });
     expect(
       await one<Record<string, unknown>>("SELECT public.get_task($1) v", [direct]),
-    ).toMatchObject({ meeting_title: "Committee", decision_text: null, meeting_can_view: false });
-    // The meeting itself stays closed to them.
-    expect(await one("SELECT public.get_meeting($1) v", [meeting]).catch(() => null)).toBeNull();
+    ).toMatchObject({ meeting_title: "Committee", decision_text: null, meeting_can_view: true });
+    expect(await one("SELECT public.get_meeting($1) v", [meeting])).not.toBeNull();
   });
 
   it("the manager and a trustee of the branch may open it; someone who cannot see the task gets nothing", async () => {

@@ -321,8 +321,11 @@ describe("take, join and leave tasks; task and meeting files", () => {
       false,
     );
     await fails("SELECT public.delete_meeting_file($1)", [slot.id], /Not allowed/);
+    // A branch volunteer who is not invited sees it (All volunteers, 20270118090000) but uploads nothing.
     await as(ids.vol2);
-    expect(await one("SELECT public.get_meeting($1) v", [m])).toBeNull();
+    expect((await one<Meeting>("SELECT public.get_meeting($1) v", [m])).can_upload_files).toBe(
+      false,
+    );
     await fails("SELECT public.add_meeting_file($1,'pdf','x.pdf')", [m], /Not allowed/);
 
     await as(ids.vol1);

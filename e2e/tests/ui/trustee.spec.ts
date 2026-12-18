@@ -113,6 +113,8 @@ test.describe("trustees", () => {
       title: meetingTitle("managers only"),
       starts_at: inDays(7),
       ends_at: inDays(7, 1),
+      // Core team only: an All volunteers meeting would include the volunteer (20270118090000).
+      audience: "core",
       invitee_ids: [],
     });
     const uninvitedItem = (await workRpc(manager, "add_agenda_item", { p_meeting: uninvited, p_title: "Plans", p_notes: "Draft" })).data as string;
@@ -123,7 +125,7 @@ test.describe("trustees", () => {
     await expect(page.locator(`[data-testid="meeting-agenda-item"][data-item-id="${uninvitedItem}"]`)).toBeVisible();
     for (const id of ["meeting-edit", "meeting-cancel", "meeting-delete", "meeting-agenda-add", "meeting-file-upload"])
       await expect(page.getByTestId(id), id).toHaveCount(0);
-    // A volunteer of the branch still does not see it.
+    // A volunteer of the branch outside the Core team still does not see it.
     const asVolunteer = await pageAs(volunteer);
     await asVolunteer.goto(`/meetings/${uninvited}`);
     await expect(asVolunteer.getByTestId("meeting-not-found")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });

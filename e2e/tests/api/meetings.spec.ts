@@ -10,7 +10,7 @@ const title = (label: string) => `${MEETING_TITLE_PREFIX}${runId} ${label}`;
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 
 test.describe("Meetings (database rules)", () => {
-  test("only the creator, invitees and the scope's managers see a meeting; a non-invitee gets nothing, counts included", { tag: "@smoke" }, async ({ freshUser, freshBranch }) => {
+  test("the creator, invitees, the branch (All volunteers) and the scope's managers see a meeting; another branch and followers get nothing, counts included", { tag: "@smoke" }, async ({ freshUser, freshBranch }) => {
     const branch = await freshBranch("meeting-visibility");
     const creator = await freshUser({ role: "volunteer", branch });
     const invitee = await freshUser({ role: "volunteer", branch });
@@ -19,6 +19,7 @@ test.describe("Meetings (database rules)", () => {
     const director = await freshUser({ role: "regional_director" });
     const nc = await freshUser({ role: "national_coordinator" });
     const follower = await freshUser({ role: "follower", branch });
+    const stranger = await freshUser({ role: "volunteer", branch: await freshBranch("meeting-visibility-other") });
     const meeting = await createMeetingAs(creator, {
       scope: "branch", branch_id: branch, title: title("private"), starts_at: inDays(5), ends_at: inDays(5, 1), invitee_ids: [invitee.id],
     });
@@ -32,14 +33,16 @@ test.describe("Meetings (database rules)", () => {
     expect(await sees(invitee)).toEqual({ listed: true, detail: true, rows: 1 });
     expect(await sees(manager)).toEqual({ listed: true, detail: true, rows: 1 });
     expect(await sees(director)).toEqual({ listed: true, detail: true, rows: 1 });
-    expect(await sees(colleague)).toEqual({ listed: false, detail: false, rows: 0 });
+    // All volunteers includes every volunteer of the branch (20270118090000).
+    expect(await sees(colleague)).toEqual({ listed: true, detail: true, rows: 1 });
+    expect(await sees(stranger)).toEqual({ listed: false, detail: false, rows: 0 });
     expect(await sees(follower)).toEqual({ listed: false, detail: false, rows: 0 });
     expect(await sees(nc)).toEqual({ listed: false, detail: false, rows: null });
     // Nothing leaks through the child tables or counts either.
-    const asColleague = await clientAs(colleague.email);
+    const asStranger = await clientAs(stranger.email);
     for (const table of ["meeting_invitees", "meeting_agenda_items", "meeting_decisions", "meeting_files"] as const)
-      expect((await asColleague.from(table).select("meeting_id").eq("meeting_id", meeting)).data, table).toEqual([]);
-    expect((await asColleague.from("meetings").select("id", { count: "exact", head: true }).eq("id", meeting)).count).toBe(0);
+      expect((await asStranger.from(table).select("meeting_id").eq("meeting_id", meeting)).data, table).toEqual([]);
+    expect((await asStranger.from("meetings").select("id", { count: "exact", head: true }).eq("id", meeting)).count).toBe(0);
     // Invitees read only.
     expect((await workRpc(invitee, "add_agenda_item", { p_meeting: meeting, p_title: "Item" })).error?.message).toBe("Not allowed");
     expect((await workRpc(invitee, "update_meeting", { p_id: meeting, p: { title: title("x") } })).error?.message).toBe("Not allowed");
@@ -93,9 +96,12 @@ test.describe("Meetings (database rules)", () => {
     const branch = await freshBranch("meeting-files");
     const manager = await freshUser({ role: "branch_manager", branch });
     const invitee = await freshUser({ role: "volunteer", branch });
-    const outsider = await freshUser({ role: "volunteer", branch });
+    const colleague = await freshUser({ role: "volunteer", branch });
+    const outsider = await freshUser({ role: "volunteer", branch: await freshBranch("meeting-files-other") });
     const meeting = await createMeetingAs(manager, { scope: "branch", branch_id: branch, title: title("files"), starts_at: inDays(9), ends_at: inDays(9, 1), invitee_ids: [invitee.id] });
     expect((await workRpc(outsider, "add_meeting_file", { p_meeting: meeting, p_extension: "pdf", p_original_name: "x.pdf" })).error?.message).toBe("Not allowed");
+    // A volunteer included by All volunteers (not invited by name) sees the meeting but does not upload.
+    expect((await workRpc(colleague, "add_meeting_file", { p_meeting: meeting, p_extension: "pdf", p_original_name: "x.pdf" })).error?.message).toBe("Not allowed");
     const slot = (await workRpc(manager, "add_meeting_file", { p_meeting: meeting, p_extension: "pdf", p_original_name: "Minutes.pdf" })).data as { id: string; storage_path: string };
     const asManager = await clientAs(manager.email);
     // Only reserved paths can be written.
@@ -128,11 +134,12 @@ test.describe("Meetings (database rules)", () => {
     expect((await asInvitee.storage.from(MEETING_BUCKET).createSignedUrl(own.storage_path, 300)).error).toBeNull();
   });
 
-  test("recurring weekly × 3: three meetings, each with its own members-only calendar entry seen by invitees only, never public", async ({ freshUser, freshBranch }) => {
+  test("recurring weekly × 3: three meetings, each with its own members-only calendar entry seen by invitees and the branch, never public", async ({ freshUser, freshBranch }) => {
     const branch = await freshBranch("meeting-series");
     const manager = await freshUser({ role: "branch_manager", branch });
     const invitee = await freshUser({ role: "volunteer", branch });
     const colleague = await freshUser({ role: "volunteer", branch });
+    const stranger = await freshUser({ role: "volunteer", branch: await freshBranch("meeting-series-other") });
     const first = await createMeetingSeriesAs(manager, {
       scope: "branch", branch_id: branch, title: title("weekly"), starts_at: inDays(5), ends_at: inDays(5, 1), invitee_ids: [invitee.id],
       recurrence: { freq: "weekly", interval: 1, count: 3 }, agenda: ["Finance"],
@@ -145,10 +152,11 @@ test.describe("Meetings (database rules)", () => {
     expect(new Set(eventIds).size).toBe(3);
     const events = await adminClient().from("events").select("id, category, audience, registration_enabled").in("id", eventIds);
     expect(events.data!.map((e) => [e.category, e.audience, e.registration_enabled])).toEqual(Array(3).fill(["meeting", "members", false]));
-    // Invitees see every occurrence's calendar entry; a colleague who is not invited sees none.
+    // Invitees and the branch (All volunteers) see every occurrence's calendar entry; another branch sees none.
     const visible = async (email: string) => ((await (await clientAs(email)).from("events").select("id").in("id", eventIds)).data ?? []).length;
     expect(await visible(invitee.email)).toBe(3);
-    expect(await visible(colleague.email)).toBe(0);
+    expect(await visible(colleague.email)).toBe(3);
+    expect(await visible(stranger.email)).toBe(0);
     const detail = (await workRpc(invitee, "get_meeting", { p_id: occurrences[1]!.id })).data as {
       event_id: string; series_position: number; series_count: number; agenda: { title: string; standing: boolean }[];
       series: { previous_id: string; next_id: string; agenda_template: string[] }; invitees: { id: string }[];
