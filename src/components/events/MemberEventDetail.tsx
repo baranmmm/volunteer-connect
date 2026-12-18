@@ -33,7 +33,6 @@ import { eventsHome } from "@/lib/events-home";
 import { ShareEventMenu } from "@/components/events/ShareEvent";
 import { AddToCalendarMenu } from "@/components/events/AddToCalendarMenu";
 import { EventKeyInfo } from "@/components/events/EventKeyInfo";
-import { EventLocationMap } from "@/components/events/EventLocationMap";
 import { venuePoint } from "@/lib/event-key-info";
 import { dateLocale, translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
@@ -307,7 +306,7 @@ export function MemberEventDetail() {
         }}
         calendar={
           event.status !== "cancelled" && !pastRecord ? (
-            <AddToCalendarMenu event={event} url={url} series={series} />
+            <AddToCalendarMenu event={event} url={url} series={series} compact />
           ) : undefined
         }
         online={
@@ -338,6 +337,11 @@ export function MemberEventDetail() {
               <span>{t(`meetings.place.pending.${meetingPlacePending(event)}`)}</span>
             </p>
           ) : undefined
+        }
+        point={
+          event.location_type === "in_person" && !event.location_tba
+            ? venuePoint(event.latitude, event.longitude)
+            : null
         }
         note={
           series && (
@@ -502,12 +506,6 @@ export function MemberEventDetail() {
       </div>
       {event.description && (
         <p className="whitespace-pre-wrap break-words leading-relaxed">{event.description}</p>
-      )}
-      {event.location_type === "in_person" && !event.location_tba && event.location.trim() && (
-        <EventLocationMap
-          location={event.location}
-          point={venuePoint(event.latitude, event.longitude)}
-        />
       )}
       {publicEvent && (pastRecord || canManage) && (
         <EventVideos eventId={event.id} canManage={canManage} />

@@ -164,6 +164,15 @@ describe("member event page key info", () => {
     expect(screen.getByTestId("event-map-directions").getAttribute("href")).toBe(
       "https://www.google.com/maps/dir/?api=1&destination=Dialogue%20House%2C%20402%20Holloway%20Road%2C%20London%20N7%206PZ",
     );
+    // One small map inside the key info card (no second map further down), the buttons in the card too, and a tap on
+    // the map opens Google Maps.
+    const card = screen.getByTestId("event-key-info");
+    expect(screen.getAllByTestId("event-venue-map")).toHaveLength(1);
+    expect(card.contains(screen.getByTestId("event-venue-map"))).toBe(true);
+    expect(card.contains(screen.getByTestId("event-map-open"))).toBe(true);
+    expect(screen.getByTestId("event-venue-map-link").getAttribute("href")).toBe(
+      screen.getByTestId("event-map-open").getAttribute("href"),
+    );
   });
   it("speaks Turkish", async () => {
     await act(() => i18n.changeLanguage("tr"));
@@ -211,6 +220,10 @@ describe("public event page key info", () => {
     expect(text("event-key-time")).toContain("17:30 to 20:30");
     expect(text("event-key-venue")).toBe("Dialogue House");
     expect(await screen.findByTestId("venue-map-stub")).toBeTruthy();
+    expect(screen.getAllByTestId("event-venue-map")).toHaveLength(1);
+    expect(
+      screen.getByTestId("event-key-info").contains(screen.getByTestId("event-venue-map")),
+    ).toBe(true);
     expect(screen.getByTestId("event-map-directions").getAttribute("href")).toContain(
       "destination=Dialogue%20House%2C%20402%20Holloway%20Road",
     );

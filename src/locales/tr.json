@@ -758,7 +758,8 @@
     "venueSearch": {
       "label": "Mekânı veya adresi arayın",
       "placeholder": "Örneğin Rochester Cathedral veya 12 High Street, Gillingham",
-      "none": "Sonuç yok. Mekânı ve adresi aşağıya yazın; iğneyi posta kodu yerleştirir."
+      "none": "Sonuç yok. Mekânı ve adresi aşağıya yazın; iğneyi posta kodu yerleştirir.",
+      "unavailable": "Arama şu anda kullanılamıyor. Mekânı ve adresi aşağıya yazın; iğneyi posta kodu yerleştirir."
     },
     "venueName": "Mekânın adı",
     "address": "Adres",

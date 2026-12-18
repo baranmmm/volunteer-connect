@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { CalendarDays, Clock, MapPin, Video } from "lucide-react";
 import type { EventTime } from "@/lib/event-rules";
 import { dateLocale } from "@/lib/i18n";
-import { keyInfoText, splitVenue } from "@/lib/event-key-info";
+import { keyInfoText, splitVenue, type VenuePoint } from "@/lib/event-key-info";
+import { EventLocationMap, MapButtons } from "./EventLocationMap";
 
 export type KeyInfoEvent = EventTime & {
   /** The venue text (in-person events; empty or null when there is none). */
@@ -27,6 +28,7 @@ export function EventKeyInfo({
   online,
   place,
   note,
+  point = null,
 }: {
   event: KeyInfoEvent;
   ids: KeyInfoIds;
@@ -35,16 +37,21 @@ export function EventKeyInfo({
   place?: ReactNode;
   /** A line under the date and time (the repeat rule of a series). */
   note?: ReactNode;
+  /** The venue's own point (never the branch's): the small map on the right. */
+  point?: VenuePoint | null;
 }) {
   const { t, i18n } = useTranslation();
   const text = keyInfoText(event, dateLocale(i18n.language), t);
   const venue = event.location?.trim() ? splitVenue(event.location) : null;
+  // In person with a venue (not "to be announced"): the Google Maps buttons, and the small map when it was located.
+  const mapped =
+    !place && !event.is_online && !event.location_tba && venue ? event.location! : null;
   return (
     <section
       data-testid="event-key-info"
-      className="space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
+      className="flex flex-wrap items-start gap-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-[11rem] flex-1 space-y-4">
         <div className="flex min-w-0 items-start gap-3">
           <CalendarDays className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0">
@@ -63,47 +70,49 @@ export function EventKeyInfo({
               </p>
             )}
             {note}
+            {calendar && <div className="pt-2">{calendar}</div>}
           </div>
         </div>
-        {calendar && <div className="w-full sm:w-auto sm:shrink-0">{calendar}</div>}
-      </div>
-      {place ??
-        (event.is_online ? (
-          <div data-testid={ids.online} className="flex items-start gap-3">
-            <Video className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
-            <div className="min-w-0 text-lg font-semibold">
-              <span className="sr-only">{t("events.keyInfo.location")}</span>
-              {online ?? t("events.keyInfo.online")}
-            </div>
-          </div>
-        ) : event.location_tba ? (
-          <p
-            data-testid={ids.tba}
-            data-tba="true"
-            className="flex items-start gap-3 text-lg font-semibold"
-          >
-            <MapPin className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
-            <span className="sr-only">{t("events.keyInfo.location")}</span>
-            <span>{t("events.keyInfo.venueTba")}</span>
-          </p>
-        ) : (
-          venue && (
-            <div data-testid={ids.location} className="flex items-start gap-3">
-              <MapPin className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
-              <div className="min-w-0">
+        {place ??
+          (event.is_online ? (
+            <div data-testid={ids.online} className="flex items-start gap-3">
+              <Video className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+              <div className="min-w-0 text-lg font-semibold">
                 <span className="sr-only">{t("events.keyInfo.location")}</span>
-                <p data-testid="event-key-venue" className="break-words text-lg font-semibold">
-                  {venue.venue}
-                </p>
-                {venue.address && (
-                  <p data-testid="event-key-address" className="break-words text-base">
-                    {venue.address}
-                  </p>
-                )}
+                {online ?? t("events.keyInfo.online")}
               </div>
             </div>
-          )
-        ))}
+          ) : event.location_tba ? (
+            <p
+              data-testid={ids.tba}
+              data-tba="true"
+              className="flex items-start gap-3 text-lg font-semibold"
+            >
+              <MapPin className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+              <span className="sr-only">{t("events.keyInfo.location")}</span>
+              <span>{t("events.keyInfo.venueTba")}</span>
+            </p>
+          ) : (
+            venue && (
+              <div data-testid={ids.location} className="flex items-start gap-3">
+                <MapPin className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+                <div className="min-w-0">
+                  <span className="sr-only">{t("events.keyInfo.location")}</span>
+                  <p data-testid="event-key-venue" className="break-words text-lg font-semibold">
+                    {venue.venue}
+                  </p>
+                  {venue.address && (
+                    <p data-testid="event-key-address" className="break-words text-base">
+                      {venue.address}
+                    </p>
+                  )}
+                  {mapped && <MapButtons location={mapped} />}
+                </div>
+              </div>
+            )
+          ))}
+      </div>
+      {mapped && point && <EventLocationMap location={mapped} point={point} venue={venue!.venue} />}
     </section>
   );
 }

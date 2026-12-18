@@ -29,6 +29,7 @@ export function VenueSearch({
   const search = useServerFn(searchPlaces);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceSuggestion[] | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -45,13 +46,15 @@ export function VenueSearch({
       search({ data: { query: q, branchId: branchId || null } })
         .then((found) => {
           if (call !== latest.current) return;
-          setResults(found);
+          setResults(found.places);
+          setUnavailable(found.unavailable);
           setActive(-1);
           setOpen(true);
         })
         .catch(() => {
           if (call !== latest.current) return;
           setResults([]);
+          setUnavailable(true);
           setOpen(true);
         });
     }, SEARCH_DELAY_MS);
@@ -148,8 +151,13 @@ export function VenueSearch({
         </ul>
       )}
       {shown && results.length === 0 && (
-        <p data-testid="event-form-venue-search-none" className="text-xs text-muted-foreground">
-          {t("events.venueSearch.none")}
+        <p
+          data-testid="event-form-venue-search-none"
+          data-reason={unavailable ? "unavailable" : "none"}
+          role="status"
+          className="text-sm text-muted-foreground"
+        >
+          {t(unavailable ? "events.venueSearch.unavailable" : "events.venueSearch.none")}
         </p>
       )}
     </div>

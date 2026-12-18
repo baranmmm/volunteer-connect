@@ -1,3 +1,5 @@
+import { addressWithoutVenue } from "@/lib/event-key-info";
+
 /** A venue or address suggestion of the event form's search (place-search.server.ts). */
 export type PlaceSuggestion = {
   id: string;
@@ -11,7 +13,13 @@ export type PlaceSuggestion = {
   longitude: number;
 };
 
+/** The search answer: the suggestions, and whether the provider could not be reached (not the same as no match). */
+export type PlaceSearchResult = { places: PlaceSuggestion[]; unavailable: boolean };
+
 /** The one location text the event stores: "Venue, street, town, postcode" (pages split it at the first comma). */
 export function joinVenue(venue: string, address: string) {
-  return [venue.trim(), address.trim()].filter(Boolean).join(", ");
+  const name = venue.trim();
+  return [name, (name ? addressWithoutVenue(name, address) : address.trim()) ?? ""]
+    .filter(Boolean)
+    .join(", ");
 }

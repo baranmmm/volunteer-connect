@@ -8,6 +8,7 @@ import {
   googleMapsLinks,
   keyInfoText,
   splitVenue,
+  addressWithoutVenue,
   venuePoint,
 } from "@/lib/event-key-info";
 
@@ -89,6 +90,21 @@ describe("venue and map links", () => {
       address: "402 Holloway Road, London N7 6PZ",
     });
     expect(splitVenue("Town Hall")).toEqual({ venue: "Town Hall", address: null });
+  });
+  it("never repeats the venue name as the address", () => {
+    expect(splitVenue("St.John's Church, St.John's Church")).toEqual({
+      venue: "St.John's Church",
+      address: null,
+    });
+    expect(
+      splitVenue("St John's Church\nSt Johns Church, Railway Street, Chatham ME4 4JT"),
+    ).toEqual({
+      venue: "St John's Church",
+      address: "Railway Street, Chatham ME4 4JT",
+    });
+    expect(addressWithoutVenue("Town Hall", "  town hall ")).toBeNull();
+    expect(addressWithoutVenue("Town Hall", "")).toBeNull();
+    expect(addressWithoutVenue("Town Hall", "Eastgate, Rochester")).toBe("Eastgate, Rochester");
   });
   it("builds the Google Maps search and directions links with the encoded address", () => {
     const links = googleMapsLinks("Dialogue House\n402 Holloway Road, London N7 6PZ & Co");

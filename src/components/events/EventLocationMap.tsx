@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigation, ExternalLink } from "lucide-react";
+import { ExternalLink, Navigation } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { googleMapsLinks, splitVenue, type VenuePoint } from "@/lib/event-key-info";
+import { googleMapsLinks, type VenuePoint } from "@/lib/event-key-info";
+import { pageBasemapTiles } from "@/lib/map-tiles";
 
 // Leaflet only loads in the browser, once the map is near the screen.
 const EventVenueMap = lazy(() => import("./EventVenueMap"));
@@ -29,72 +30,99 @@ function useNearScreen<T extends Element>() {
   return [ref, near] as const;
 }
 
+/** "Open in Google Maps" and "Directions" as small buttons (under the venue in the key info card). */
+export function MapButtons({ location }: { location: string }) {
+  const { t } = useTranslation();
+  const links = googleMapsLinks(location);
+  return (
+    <div className="flex flex-wrap gap-2 pt-1">
+      <Button asChild variant="outline" size="sm" className="h-9">
+        <a
+          data-testid="event-map-open"
+          href={links.search}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <ExternalLink />
+          {t("events.keyInfo.openInMaps")}
+        </a>
+      </Button>
+      <Button asChild variant="outline" size="sm" className="h-9">
+        <a
+          data-testid="event-map-directions"
+          href={links.directions}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Navigation />
+          {t("events.keyInfo.directions")}
+        </a>
+      </Button>
+    </div>
+  );
+}
+
 /**
- * The venue of an in-person event: a map with a pin when the venue was located (`point`), and the "Open in Google
- * Maps" and "Directions" buttons (always, from the address text). Online and "to be announced" events never get
- * this section: the caller leaves it out.
+ * The small square map of the key info card (120 px on phones, 160 px wider): a still picture with the venue pin.
+ * Tapping it opens Google Maps (the same link as "Open in Google Maps"); it has no controls. The tile credit sits
+ * under it in small print.
  */
 export function EventLocationMap({
   location,
   point,
+  venue,
 }: {
   location: string;
-  point: VenuePoint | null;
+  point: VenuePoint;
+  venue: string;
 }) {
   const { t } = useTranslation();
   const [ref, near] = useNearScreen<HTMLDivElement>();
-  if (!location.trim()) return null;
   const links = googleMapsLinks(location);
-  const venue = splitVenue(location).venue;
+  // Known in the browser only (the CARTO key depends on the host): no credit before the map itself loads.
+  const provider = near ? pageBasemapTiles().provider : null;
   return (
-    <section
-      data-testid="event-location-map"
-      aria-label={t("events.keyInfo.mapTitle")}
-      className="space-y-3"
-    >
-      {point && (
-        <div
-          ref={ref}
-          data-testid="event-venue-map"
-          className="h-[220px] overflow-hidden rounded-xl border bg-muted sm:h-72"
-        >
-          {near && (
-            <Suspense
-              fallback={
-                <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  {t("events.keyInfo.mapLoading")}
-                </p>
-              }
-            >
-              <EventVenueMap point={point} label={venue} />
-            </Suspense>
-          )}
-        </div>
-      )}
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Button asChild variant="outline" className="h-11">
-          <a
-            data-testid="event-map-open"
-            href={links.search}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ExternalLink />
-            {t("events.keyInfo.openInMaps")}
-          </a>
-        </Button>
-        <Button asChild variant="outline" className="h-11">
-          <a
-            data-testid="event-map-directions"
-            href={links.directions}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Navigation />
-            {t("events.keyInfo.directions")}
-          </a>
-        </Button>
+    <figure data-testid="event-location-map" className="m-0 shrink-0">
+      <div
+        ref={ref}
+        data-testid="event-venue-map"
+        className="relative isolate size-[120px] overflow-hidden rounded-lg border bg-muted sm:size-40"
+      >
+        {near && (
+          <Suspense fallback={null}>
+            <EventVenueMap point={point} label={venue} still />
+          </Suspense>
+        )}
+        <a
+          data-testid="event-venue-map-link"
+          href={links.search}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${t("events.keyInfo.openInMaps")}: ${venue}`}
+          className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
       </div>
-    </section>
+      {provider && (
+        <figcaption className="mt-0.5 w-[120px] truncate text-[10px] leading-tight text-muted-foreground sm:w-40">
+          ©{" "}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            OpenStreetMap
+          </a>
+          {provider === "carto" && (
+            <>
+              {" "}
+              ©{" "}
+              <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">
+                CARTO
+              </a>
+            </>
+          )}
+        </figcaption>
+      )}
+    </figure>
   );
 }
