@@ -37,9 +37,9 @@ Meetings never appear on the public `/events` pages or the ICS feed.
 ### Who is it for? (Core team)
 
 Migration `20261226090100_core_team_meeting_audience.sql`. Every **branch** meeting has `audience`: `all` (All
-volunteers) or `core` (Core team only). The form asks "Who is it for?" with no default and cannot be saved without a
-choice (`meeting_fields`: "Choose who the meeting is for"); recurring occurrences copy it. Region and national
-meetings keep `NULL` and do not change.
+volunteers) or `core` (Core team only), or `private` (Only me, below). Since `20270115090000` the choice is optional:
+a new branch meeting starts on All volunteers and a branch meeting saved without one is stored as `all`; invitees are
+optional for every role. Recurring occurrences copy it. Region and national meetings keep `NULL` (or `private`).
 
 - **The Core team** is a per-person, branch-level flag (`profiles.core_team`), only for volunteers and trustees. The
   branch's BM or the region's RD sets it on the user page (`set_core_team`, audited `core_team_change`, the person gets
@@ -60,15 +60,48 @@ meetings keep `NULL` and do not change.
   the branch. "@all" groups from a Core team only decision include only eligible people.
 - **Carry-over** from a Core team only meeting into an All volunteers one needs `p_open_to_all` ("Confirm making these
   decisions visible to all volunteers"); the UI asks first. Carrying into a Core team only meeting needs nothing.
-- **Existing meetings:** managers see a banner on the Meetings page ("N meetings need 'Who is it for?'") with a quick
-  list (`list_meetings_needing_audience`, `set_meeting_audience(p_id, p_audience, p_remove_others)`).
-- Test ids: `<form>-audience` (fieldset, data-value) with `-audience-all|core` and `-audience-error`
-  (`meeting-form`, `event-form-meeting`), `meeting-form-invitees-core-hint`, `meeting-form-core-remove` (+ `-names`),
+- **Existing meetings** saved before the choice existed (`NULL` on a branch meeting) stay Core team only; editing one
+  preselects Core team only. The banner that asked managers to choose is gone (`list_meetings_needing_audience` returns
+  nothing; `set_meeting_audience` is unused).
+- Test ids: `<form>-audience` (fieldset, data-value) with `-audience-all|core|private`, and `-audience-none|private`
+  for region and national meetings (`meeting-form`, `event-form-meeting`), `<form>-invitees-none`,
+  `meeting-form-invitees-core-hint`, `meeting-form-core-remove` (+ `-names`),
   `meeting-form-carry-open`, `meeting-add-from-open-all`, `meeting-card-core`, `meeting-core`,
-  `meeting-form-carry-meeting-core`, `meetings-audience-banner` (data-count), `meetings-audience-toggle`,
-  `meetings-audience-row` (data-meeting-id) with `-row-all|core`, `meetings-audience-remove`; users
+  `meeting-form-carry-meeting-core`; users
   `users-row-core-badge`, `users-filter-core`, `user-details-core-team-button` (data-core), `user-details-core-team`,
   `user-details-core-badge`; tasks `task-panel-team-meeting`, section kind `team`.
+
+### Only me (private)
+
+Migration `20270115090000_meetings_private_and_guests.sql`. `audience = 'private'` on any scope: only the creator and
+the invitees see the meeting (`can_view_meeting`), never the scope's managers or trustees, and only the creator edits,
+cancels or deletes it (`can_edit_meeting`). Only the creator can make a meeting private ("Only the person who created
+this meeting can make it private"). Its decisions and tasks follow it (`work_private`): seen by the task's creator,
+its assignees and the meeting's creator; no "@all" groups ("Tasks from a private meeting cannot be assigned to a
+group"), and the task form preselects the creator. Carry-over from a private meeting goes only into a private
+meeting (the form says so first). The Recycle Bin hides other people's private meetings and tasks; a volunteer has no
+Recycle Bin, so deleting their private meeting says "This private meeting cannot be restored". Test ids:
+`meeting-private`, `meeting-card-private`, `meeting-delete-private-note`, `meeting-scope-note`.
+
+### Guests from outside
+
+`meeting_guests` (RLS on, no client grants): people without an account, added in the form under "Add a person from
+outside": name (required), organisation and email (optional). Enter in any field adds the row; each row can be
+removed. The form sends the whole list (`p.guests`, at most 100; guests left out are removed). Guests have no access
+and are never task assignees. `get_meeting` returns them for everyone who sees the meeting, with the email and
+`invited_at` only for editors.
+
+- **Emails** (English, single sender, the branch or region named in the text; attendee privacy notice 1.4): the
+  "Send them an email invitation" box (off by default, only with an email) queues `meeting_guest_invite` with an
+  `.ics` (UID `meeting-guest-<id>`); a guest already invited at that address shows "Invitation sent" instead. After
+  a date, time or place change, invited guests get "Updated: …" (the same template, `updated`). Cancelling the meeting
+  or moving it to the Recycle Bin sends `meeting_guest_cancelled` (a snapshot, CANCEL `.ics`); restoring does not
+  invite again. The online link goes only in the email body. Recurring copies get the guests without invitations.
+  Edits of a series ("following" / "all") change guests only on the meeting edited.
+- The meeting page lists guests next to the invitees with a "Guest" badge (`meeting-guests`, `meeting-guest`
+  data-guest-id, `meeting-guest-badge`, `meeting-guest-organisation`, `meeting-guest-email`). Form test ids:
+  `<form>-guests` (data-count), `-guests-name|organisation|email|add|error`, `-guests-row` (data-guest-name) with
+  `-row-invite`, `-row-invited`, `-row-remove`.
 
 ## Who can do what
 

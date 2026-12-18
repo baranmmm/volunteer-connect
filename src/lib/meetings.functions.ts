@@ -12,9 +12,6 @@ import {
   meetingSeriesTask,
   carryOverChoice,
   carryOverMeeting,
-  MEETING_AUDIENCES,
-  meetingAudienceResult,
-  meetingNeedingAudience,
 } from "./meetings";
 import { person, WORK_SCOPES } from "./tasks";
 
@@ -100,6 +97,8 @@ export const setMeetingStatus = createServerFn({ method: "POST" })
       p_status: data.status,
     });
     fail(result.error);
+    // Cancelling queues the guests' "Cancelled" emails.
+    await flushNoticeEmails();
     return { ok: true };
   });
 
@@ -109,6 +108,8 @@ export const deleteMeeting = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const result = await context.supabase.rpc("delete_meeting", { p_id: data.id });
     fail(result.error);
+    // Moving to the Recycle Bin counts as cancelled for guests.
+    await flushNoticeEmails();
     return { ok: true };
   });
 
@@ -133,34 +134,6 @@ export const listMeetingPeople = createServerFn({ method: "GET" })
 /** core_ok: may join a Core team only meeting (only sent to callers who are core eligible in the branch). */
 const meetingPerson = person.extend({ core_ok: z.boolean().optional() });
 export type MeetingPerson = z.infer<typeof meetingPerson>;
-
-/** Branch meetings the caller manages that have no audience yet (the Meetings page banner). */
-export const listMeetingsNeedingAudience = createServerFn({ method: "GET" })
-  .middleware([requireMember])
-  .handler(async ({ context }) => {
-    const result = await context.supabase.rpc("list_meetings_needing_audience");
-    fail(result.error);
-    return z.array(meetingNeedingAudience).parse(result.data ?? []);
-  });
-
-/**
- * Sets only the audience. Core team only with invitees who are not in the Core team: returns them and changes nothing,
- * unless removeOthers (then they are removed first).
- */
-export const setMeetingAudience = createServerFn({ method: "POST" })
-  .middleware([requireMember])
-  .inputValidator(
-    meetingId.extend({ audience: z.enum(MEETING_AUDIENCES), removeOthers: z.boolean().optional() }),
-  )
-  .handler(async ({ data, context }) => {
-    const result = await context.supabase.rpc("set_meeting_audience", {
-      p_id: data.id,
-      p_audience: data.audience,
-      p_remove_others: data.removeOthers ?? false,
-    });
-    fail(result.error);
-    return meetingAudienceResult.parse(result.data);
-  });
 
 // Agenda and decisions -----------------------------------------------------------------------------------------
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -290,6 +263,7 @@ export const updateMeetingSeries = createServerFn({ method: "POST" })
       p: data.meeting,
     });
     fail(result.error);
+    await flushNoticeEmails();
     return { count: z.number().parse(result.data) };
   });
 /** Delete this occurrence, this and following, or all (each occurrence goes to the Recycle Bin). */
@@ -302,6 +276,7 @@ export const deleteMeetingSeries = createServerFn({ method: "POST" })
       p_mode: data.mode,
     });
     fail(result.error);
+    await flushNoticeEmails();
     return { count: z.number().parse(result.data) };
   });
 /** The series' standing agenda items; new ones are added to the upcoming occurrences. */

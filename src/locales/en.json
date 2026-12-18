@@ -462,7 +462,13 @@
     "meetingCoreInvitee": "Only Core team members can be invited to this meeting.",
     "meetingCoreInviteesLeft": "Some invitees are not in the Core team. Remove them first.",
     "coreTeamRoles": "Only volunteers and trustees can be in the Core team.",
-    "carryOpenToAllConfirm": "Confirm that these decisions and their tasks will be visible to all volunteers."
+    "carryOpenToAllConfirm": "Confirm that these decisions and their tasks will be visible to all volunteers.",
+    "meetingPrivateCreatorOnly": "Only the person who created this meeting can make it private.",
+    "meetingPrivateNoGroup": "Tasks from a private meeting cannot be given to the whole branch.",
+    "meetingGuestName": "Each guest needs a name.",
+    "meetingGuestEmail": "A guest's email address is not valid.",
+    "meetingGuestOrganisation": "A guest's organisation is too long.",
+    "meetingGuestsTooMany": "A meeting can have at most 100 guests."
   },
   "events": {
     "title": "Calendar & Events",
@@ -1628,7 +1634,8 @@
       "search": "Search agenda items and decisions",
       "noMatch": "No agenda item or decision matches your search.",
       "more_one": "Show {{count}} more meeting",
-      "more_other": "Show {{count}} more meetings"
+      "more_other": "Show {{count}} more meetings",
+      "privateOnly": "Items from a private meeting can only be carried into another private meeting. Choose Only me, or untick them."
     },
     "carryIn": {
       "open": "Add from other meetings",
@@ -1638,6 +1645,31 @@
       "submitNone": "Add",
       "submit_one": "Add {{count}} agenda item",
       "submit_other": "Add {{count}} agenda items"
+    },
+    "inviteesNone": "No invitees. You can keep this meeting just for yourself or invite people later.",
+    "deletePrivateNote": "This private meeting cannot be restored.",
+    "audience": {
+      "private": "Only me (private)",
+      "privateHint": "Only you and the people you invite see it, with its agenda, decisions, files and tasks. Managers do not see it.",
+      "scope": "Invitees and managers",
+      "scopeHint": "The people you invite and the managers of this region or of the whole organisation."
+    },
+    "guests": {
+      "add": "Add a person from outside",
+      "hint": "People without an account. They cannot sign in or see the meeting, and cannot be given tasks.",
+      "name": "Name",
+      "organisation": "Organisation",
+      "email": "Email",
+      "addButton": "Add person",
+      "remove": "Remove {{name}}",
+      "sendInvite": "Send them an email invitation",
+      "invited": "Invitation sent",
+      "badge": "Guest",
+      "errors": {
+        "name": "Enter the person's name.",
+        "tooLong": "The name is too long.",
+        "email": "Enter a valid email address, or leave it empty."
+      }
     }
   },
   "workRequests": {

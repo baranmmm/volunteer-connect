@@ -48,7 +48,13 @@ import {
   type SeriesInfo,
 } from "@/lib/recurrence";
 import { validateEventForm } from "@/lib/event-form-rules";
-import { nonCoreInvitees, validateMeetingForm, type MeetingAudience } from "@/lib/meetings";
+import {
+  audienceForScope,
+  initialMeetingAudience,
+  nonCoreInvitees,
+  validateMeetingForm,
+  type MeetingAudience,
+} from "@/lib/meetings";
 import { createMeeting, listMeetingPeople } from "@/lib/meetings.functions";
 import { listMyWorkScopes } from "@/lib/work-scopes";
 import { translateError } from "@/lib/i18n";
@@ -109,6 +115,11 @@ import {
 } from "@/lib/event-meeting-repeat";
 import { PeopleCombobox } from "@/components/work/PeopleCombobox";
 import { MeetingAudienceField, useCoreTeamAllowed } from "@/components/meetings/CoreTeamParts";
+import {
+  MeetingGuestsField,
+  guestsInput,
+  type GuestDraft,
+} from "@/components/meetings/MeetingGuestsField";
 
 /** Collapsible sections of the form (all collapsed when the form opens). */
 const SECTIONS = [
@@ -346,8 +357,11 @@ export function EventForm({
   const [savedId, setSavedId] = useState(event?.id ?? null);
   // Meeting mode: invitees from the meeting's scope, and the meeting repeat.
   const [invitees, setInvitees] = useState<string[]>([]);
-  // Branch meetings: who it is for (required, nothing chosen by default).
-  const [meetingAudience, setMeetingAudience] = useState<MeetingAudience | null>(null);
+  // Who it is for: a choice with a default (branch: All volunteers; region and national: none), never required.
+  const [chosenAudience, setMeetingAudience] = useState<MeetingAudience | null | undefined>(
+    undefined,
+  );
+  const [meetingGuests, setMeetingGuests] = useState<GuestDraft[]>([]);
   const coreAllowed = useCoreTeamAllowed();
   const [meetingRepeat, setMeetingRepeat] = useState<MeetingRepeatState>(defaultMeetingRepeat);
   const workScopes = useQuery({
@@ -366,6 +380,10 @@ export function EventForm({
   const meetingScopeReady =
     meetingScope.scope === "national" ||
     (meetingScope.scope === "region" ? !!meetingScope.region_id : !!meetingScope.branch_id);
+  const meetingAudience: MeetingAudience | null =
+    chosenAudience !== undefined
+      ? chosenAudience
+      : initialMeetingAudience(meetingScope.scope, null);
   const people = useQuery({
     queryKey: [
       "meeting-people",
@@ -645,9 +663,7 @@ export function EventForm({
     if (found.online_url) validation["online-url"] = found.online_url;
     if (!meetingScopeReady)
       validation[director && scope === "branch" ? "branch" : "scope"] = "events.fieldRequired";
-    if (meetingScope.scope === "branch" && !meetingAudience)
-      validation["meeting-audience"] = "meetings.errors.audience";
-    else if (
+    if (
       meetingScope.scope === "branch" &&
       meetingAudience === "core" &&
       nonCoreInvitees(people.data ?? [], invitees).length
@@ -670,9 +686,8 @@ export function EventForm({
           location: locationType === "in_person" ? location.trim() || null : null,
           online_url: locationType === "online" ? onlineUrl.trim() || null : null,
           invitee_ids: invitees,
-          ...(meetingScope.scope === "branch" && meetingAudience
-            ? { audience: meetingAudience }
-            : {}),
+          audience: audienceForScope(meetingScope.scope, meetingAudience),
+          guests: guestsInput(meetingGuests),
           recurrence: meetingRecurrenceOf(meetingRepeat),
         },
       });
@@ -1348,12 +1363,13 @@ export function EventForm({
             {t("errors.branchesLoad")}
           </p>
         )}
-        {meetingMode && meetingScope.scope === "branch" && (
+        {meetingMode && (
           <MeetingAudienceField
             testId="event-form-meeting"
             value={meetingAudience}
             onChange={setMeetingAudience}
             coreAllowed={coreAllowed}
+            branch={meetingScope.scope === "branch"}
             disabled={busy}
             error={fieldErrors["meeting-audience"] ? t(fieldErrors["meeting-audience"]) : undefined}
           />
@@ -1374,6 +1390,19 @@ export function EventForm({
             emptyText={
               meetingScopeReady ? t("events.meetingForm.noPeople") : t("events.meetingForm.noScope")
             }
+          />
+        )}
+        {meetingMode && invitees.length === 0 && (
+          <p className="text-xs text-muted-foreground" data-testid="event-form-invitees-none">
+            {t("meetings.inviteesNone")}
+          </p>
+        )}
+        {meetingMode && (
+          <MeetingGuestsField
+            testId="event-form-guests"
+            value={meetingGuests}
+            onChange={setMeetingGuests}
+            disabled={busy}
           />
         )}
         <div className="space-y-0">

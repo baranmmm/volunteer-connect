@@ -29,7 +29,9 @@ export type EmailTemplate =
   | "event_announcement_test"
   | "task_reminder"
   | "daily_digest"
-  | "notice";
+  | "notice"
+  | "meeting_guest_invite"
+  | "meeting_guest_cancelled";
 
 export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   "guest_confirm",
@@ -46,6 +48,8 @@ export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   "task_reminder",
   "daily_digest",
   "notice",
+  "meeting_guest_invite",
+  "meeting_guest_cancelled",
 ];
 export const isEmailTemplate = (value: string): value is EmailTemplate =>
   (EMAIL_TEMPLATES as readonly string[]).includes(value);
@@ -105,6 +109,8 @@ export type RenderContext = {
    * announcements.
    */
   onlineUrl?: string | null;
+  /** A meeting guest's invitation or cancellation (a person from outside, no account), read by the sender. */
+  meetingGuest?: EmailMeetingGuest | null;
   /** Signed links, built by the sender. */
   links?: {
     guestConfirm?: string;
@@ -123,6 +129,25 @@ export type RenderContext = {
     typeUnsubscribe?: Record<string, string>;
   };
   now?: Date;
+};
+
+/** A meeting guest's email: the meeting as it is now (invitation) or as it was (cancellation). */
+export type EmailMeetingGuest = {
+  /** The calendar entry's UID. */
+  guestId: string;
+  name: string | null;
+  /** "Updated": the date, time or place changed since the last invitation. */
+  updated: boolean;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  locationType: "in_person" | "online";
+  location: string | null;
+  /** Guests get the online link in the email body (never in the calendar file). */
+  onlineUrl: string | null;
+  /** The branch (or region) holding the meeting. */
+  host: string | null;
+  sequence: number;
 };
 
 type Lang = "en" | "tr";
@@ -1877,7 +1902,121 @@ export function renderEmail(template: EmailTemplate, ctx: RenderContext): Render
       return dailyDigest(ctx);
     case "notice":
       return notice(ctx);
+    case "meeting_guest_invite":
+      return meetingGuestEmail(ctx, "REQUEST");
+    case "meeting_guest_cancelled":
+      return meetingGuestEmail(ctx, "CANCEL");
   }
+}
+
+// ─── Meeting guests (people from outside, no account; 20270115090000) ─────────────────────────────────────────────
+
+/**
+ * An invitation ("Updated: …" after a date, time or place change) or a cancellation for a meeting guest, with a
+ * calendar file (UID = the guest, SEQUENCE from the database). English: guests have no language setting. The online
+ * link is in the body only; the footer points to the attendee privacy notice.
+ */
+function meetingGuestEmail(ctx: RenderContext, method: "REQUEST" | "CANCEL"): RenderedEmail {
+  const g = ctx.meetingGuest;
+  if (!g) throw new Error("Email context missing");
+  const title = g.title.trim() || "Meeting";
+  const host = g.host?.trim() ? `Dialogue Society ${g.host.trim()}` : "The Dialogue Society";
+  const when = londonDateTime(g.startsAt, "en");
+  const end = new Date(g.endsAt);
+  const endTime = Number.isFinite(end.getTime())
+    ? new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/London",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(end)
+    : null;
+  const where =
+    g.locationType === "online"
+      ? g.onlineUrl
+        ? "Online (the link is below)"
+        : "Online — the link will be shared before the meeting"
+      : g.location?.trim() || "Location to be confirmed";
+  const cancelled = method === "CANCEL";
+  const subject = cancelled
+    ? `Cancelled: ${subjectTitle(title)}`
+    : g.updated
+      ? `Updated: ${subjectTitle(title)}`
+      : `Invitation: ${subjectTitle(title)}`;
+  const intro = cancelled
+    ? `${host} has cancelled this meeting:`
+    : g.updated
+      ? `The date, time or place of this meeting has changed:`
+      : `${host} invites you to a meeting:`;
+  const blocks: Block[] = [
+    { kind: "p", text: g.name?.trim() ? `Hello ${g.name.trim()},` : "Hello," },
+    { kind: "p", text: intro },
+    { kind: "strong", text: title },
+  ];
+  if (when) blocks.push({ kind: "p", text: `When: ${when}${endTime ? ` to ${endTime}` : ""}` });
+  if (!cancelled) {
+    blocks.push({ kind: "p", text: `Where: ${where}` });
+    if (g.onlineUrl) blocks.push({ kind: "button", label: "Join online", url: g.onlineUrl });
+    blocks.push({
+      kind: "note",
+      text: "The attached calendar file adds the meeting to your calendar.",
+    });
+  } else {
+    blocks.push({
+      kind: "note",
+      text: "The attached calendar file removes the meeting from your calendar.",
+    });
+  }
+  const content = registrationIcs({
+    method,
+    registrationId: `meeting-guest-${g.guestId}`,
+    event: {
+      id: g.guestId,
+      title,
+      description: "",
+      location: g.locationType === "online" ? "" : (g.location ?? ""),
+      location_type: g.locationType,
+      location_tba: g.locationType === "in_person" && !g.location?.trim(),
+      all_day: false,
+      start_at: g.startsAt,
+      end_at: g.endsAt,
+      start_date: null,
+      end_date: null,
+      ics_sequence: g.sequence,
+      status: cancelled ? "cancelled" : "published",
+    },
+    sequence: g.sequence,
+    organizer: ctx.from,
+    attendee: { email: ctx.toEmail, name: g.name },
+    url: ctx.origin,
+    now: ctx.now,
+  });
+  return build(
+    {
+      lang: "en",
+      subject,
+      preheader: intro,
+      heading: cancelled
+        ? "Meeting cancelled"
+        : g.updated
+          ? "Meeting updated"
+          : "You are invited to a meeting",
+      blocks,
+      footer: [
+        "You are receiving this because you were added to this meeting as a guest.",
+        EVENT_TEXT.en.org,
+      ],
+      footerLinks: [{ label: "How we use your details", url: `${ctx.origin}/privacy/attendees` }],
+    },
+    content
+      ? [
+          {
+            name: cancelled ? "cancelled.ics" : "invite.ics",
+            contentType: `text/calendar; charset=utf-8; method=${method}`,
+            content,
+          },
+        ]
+      : [],
+  );
 }
 
 export const render = renderEmail;

@@ -126,12 +126,11 @@ test.describe("Meetings", () => {
       buffer: Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"),
     });
     await expect(form.getByTestId("meeting-form-file")).toHaveCount(1);
-    // "Who is it for?" has no default: saving without a choice is refused. A volunteer outside the Core team can
-    // only choose All volunteers.
-    await expect(form.getByTestId("meeting-form-audience")).toHaveAttribute("data-value", "");
-    await form.getByTestId("meeting-form-submit").click();
-    await expect(form.getByTestId("meeting-form-audience-error")).toBeVisible();
+    // "Who is it for?" starts on All volunteers (20270115090000); a volunteer outside the Core team cannot choose Core
+    // team only, but can keep the meeting to themselves (Only me).
+    await expect(form.getByTestId("meeting-form-audience")).toHaveAttribute("data-value", "all");
     await expect(form.getByTestId("meeting-form-audience-core")).toBeDisabled();
+    await expect(form.getByTestId("meeting-form-audience-private")).toBeEnabled();
     // One compact row as high as the other inputs; the explanations are behind the (i) next to the label.
     const segments = form.getByRole("radiogroup");
     expect(Math.round((await segments.boundingBox())!.height)).toBe(44);

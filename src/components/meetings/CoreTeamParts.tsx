@@ -53,9 +53,10 @@ export function useCoreTeamAllowed() {
 }
 
 /**
- * The two audiences as one compact row ("All volunteers" | "Core team only"): native radios (one tab stop, arrow keys
- * move between them), each covering its whole segment, 44 px high like the other inputs. Test ids:
- * `${testId}-all`, `${testId}-core` (the radios).
+ * The audiences as one compact row: branch meetings "All volunteers" | "Core team only" | "Only me"; region and
+ * national meetings "Invitees and managers" | "Only me". Native radios (one tab stop, arrow keys move between them),
+ * each covering its whole segment, at least 44 px high like the other inputs. Test ids: `${testId}-all`,
+ * `${testId}-core`, `${testId}-private`, `${testId}-none` (the radios).
  */
 export function AudienceSegments({
   name,
@@ -63,6 +64,8 @@ export function AudienceSegments({
   value,
   onChange,
   coreAllowed,
+  branch = true,
+  privateAllowed = true,
   disabled,
   labelledBy,
   describedBy,
@@ -71,27 +74,47 @@ export function AudienceSegments({
   name: string;
   testId: string;
   value: MeetingAudience | null;
-  onChange: (value: MeetingAudience) => void;
+  onChange: (value: MeetingAudience | null) => void;
   coreAllowed: boolean;
+  /** A branch meeting (the Core team choices); otherwise "Invitees and managers" or "Only me". */
+  branch?: boolean | undefined;
+  /** Only me can be chosen only by the meeting's creator. */
+  privateAllowed?: boolean | undefined;
   disabled?: boolean | undefined;
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
   invalid?: boolean | undefined;
 }) {
   const { t } = useTranslation();
-  const options: { value: MeetingAudience; label: string; off: boolean }[] = [
-    { value: "all", label: t("coreTeam.audience.all"), off: false },
-    { value: "core", label: t("coreTeam.audience.core"), off: !coreAllowed },
-  ];
+  const options: { value: MeetingAudience | null; key: string; label: string; off: boolean }[] =
+    branch
+      ? [
+          { value: "all", key: "all", label: t("coreTeam.audience.all"), off: false },
+          { value: "core", key: "core", label: t("coreTeam.audience.core"), off: !coreAllowed },
+          {
+            value: "private",
+            key: "private",
+            label: t("meetings.audience.private"),
+            off: !privateAllowed,
+          },
+        ]
+      : [
+          { value: null, key: "none", label: t("meetings.audience.scope"), off: false },
+          {
+            value: "private",
+            key: "private",
+            label: t("meetings.audience.private"),
+            off: !privateAllowed,
+          },
+        ];
   return (
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      aria-required
       aria-invalid={invalid || undefined}
       className={cn(
-        "inline-flex h-11 w-full min-w-0 rounded-xl border border-input bg-card p-1 sm:w-auto",
+        "inline-flex min-h-11 w-full min-w-0 flex-wrap rounded-xl border border-input bg-card p-1 sm:w-auto",
         invalid && "border-destructive",
       )}
     >
@@ -99,9 +122,9 @@ export function AudienceSegments({
         const on = value === o.value;
         return (
           <label
-            key={o.value}
+            key={o.key}
             className={cn(
-              "relative flex min-w-0 flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors sm:flex-none",
+              "relative flex min-h-[34px] min-w-0 flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors sm:flex-none",
               "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
               on ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted",
               (o.off || disabled) && "cursor-not-allowed opacity-60 hover:bg-transparent",
@@ -110,8 +133,8 @@ export function AudienceSegments({
             <input
               type="radio"
               name={name}
-              value={o.value}
-              data-testid={`${testId}-${o.value}`}
+              value={o.key}
+              data-testid={`${testId}-${o.key}`}
               checked={on}
               disabled={o.off || disabled}
               onChange={() => onChange(o.value)}
@@ -179,22 +202,27 @@ export function InfoTip({
 }
 
 /**
- * "Who is it for?" on a branch meeting: All volunteers or Core team only, required, nothing chosen by default.
- * Test ids: `${testId}-audience` (fieldset), `${testId}-audience-all`, `${testId}-audience-core` (radios),
- * `${testId}-audience-info` (+ `-content`), `${testId}-audience-error`.
+ * "Who is it for?": a simple choice with a default, never required (20270115090000). Branch meetings start on All
+ * volunteers (an older blank meeting on Core team only, its meaning); region and national meetings on "Invitees and
+ * managers". Only me (private) is offered in every scope. Test ids: `${testId}-audience` (fieldset, data-value),
+ * `${testId}-audience-all|core|private|none` (radios), `${testId}-audience-info` (+ `-content`), `${testId}-audience-error`.
  */
 export function MeetingAudienceField({
   testId,
   value,
   onChange,
   coreAllowed,
+  branch = true,
+  privateAllowed = true,
   disabled,
   error,
 }: {
   testId: string;
   value: MeetingAudience | null;
-  onChange: (value: MeetingAudience) => void;
+  onChange: (value: MeetingAudience | null) => void;
   coreAllowed: boolean;
+  branch?: boolean | undefined;
+  privateAllowed?: boolean | undefined;
   disabled?: boolean | undefined;
   error?: string | undefined;
 }) {
@@ -209,17 +237,30 @@ export function MeetingAudienceField({
       data-value={value ?? ""}
     >
       <legend className="flex items-center gap-1 text-sm font-medium">
-        <span id={labelId}>{t("coreTeam.audience.label")} *</span>
+        <span id={labelId}>{t("coreTeam.audience.label")}</span>
         <InfoTip testId={`${testId}-audience-info`} label={t("coreTeam.audience.info")}>
+          {branch ? (
+            <>
+              <p>
+                <span className="font-medium">{t("coreTeam.audience.all")}:</span>{" "}
+                {t("coreTeam.audience.allHint")}
+              </p>
+              <p>
+                <span className="font-medium">{t("coreTeam.audience.core")}:</span>{" "}
+                {t("coreTeam.audience.coreHint")}
+              </p>
+            </>
+          ) : (
+            <p>
+              <span className="font-medium">{t("meetings.audience.scope")}:</span>{" "}
+              {t("meetings.audience.scopeHint")}
+            </p>
+          )}
           <p>
-            <span className="font-medium">{t("coreTeam.audience.all")}:</span>{" "}
-            {t("coreTeam.audience.allHint")}
+            <span className="font-medium">{t("meetings.audience.private")}:</span>{" "}
+            {t("meetings.audience.privateHint")}
           </p>
-          <p>
-            <span className="font-medium">{t("coreTeam.audience.core")}:</span>{" "}
-            {t("coreTeam.audience.coreHint")}
-          </p>
-          {!coreAllowed && (
+          {branch && !coreAllowed && (
             <p className="text-muted-foreground">{t("coreTeam.audience.coreNotAllowed")}</p>
           )}
         </InfoTip>
@@ -230,6 +271,8 @@ export function MeetingAudienceField({
         value={value}
         onChange={onChange}
         coreAllowed={coreAllowed}
+        branch={branch}
+        privateAllowed={privateAllowed}
         disabled={disabled}
         labelledBy={labelId}
         describedBy={errorId}

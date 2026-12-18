@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  Lock,
   MapPin,
   Pencil,
   Repeat,
@@ -38,12 +39,13 @@ import { MeetingStatusBadge } from "@/components/meetings/MeetingStatusBadge";
 import { inviteesHeader, meetingWhen } from "@/components/meetings/meeting-ui";
 import { useWorkScopes } from "@/components/work/use-work-scopes";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth";
+import { isNationalCoordinator, useAuth } from "@/lib/auth";
 import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
   meetingCoreOnly,
+  meetingPrivate,
   type MeetingDetail,
   type MeetingSeriesMode,
   type MeetingStatus,
@@ -83,7 +85,9 @@ function MeetingDetailPage() {
   const { id } = Route.useParams();
   const { task: openTask } = Route.useSearch();
   const { t } = useTranslation();
-  const { session } = useAuth();
+  const { session, roles, isManager } = useAuth();
+  // Only the scope's managers have a Recycle Bin: anyone else's deleted private meeting cannot be restored.
+  const hasBin = isManager || isNationalCoordinator(roles);
   const uid = session?.user.id;
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -278,6 +282,15 @@ function MeetingDetailPage() {
             </span>
           ) : (
             <ItemTypeChip type="meeting" />
+          )}
+          {meetingPrivate(meeting) && (
+            <span
+              data-testid="meeting-private"
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium"
+            >
+              <Lock className="size-3" aria-hidden />
+              {t("meetings.audience.private")}
+            </span>
           )}
           <MeetingStatusBadge status={meeting.status} testId="meeting-status" />
           {meeting.invited && (
@@ -504,6 +517,7 @@ function MeetingDetailPage() {
             type="button"
             data-testid="meeting-invitees-toggle"
             data-count={meeting.invitees.length}
+            data-guest-count={meeting.guests.length}
             aria-expanded={inviteesOpen}
             aria-controls="meeting-invitees-body"
             onClick={() => setInviteesOpen((open) => !open)}
@@ -514,20 +528,21 @@ function MeetingDetailPage() {
               aria-hidden
             />
             <span className="min-w-0 [overflow-wrap:anywhere]">
-              {inviteesHeader(
-                t,
-                t("meetings.invitees"),
-                meeting.invitees.map((p) => p.full_name ?? t("common.formerMember")),
-              )}
+              {inviteesHeader(t, t("meetings.invitees"), [
+                ...meeting.invitees.map((p) => p.full_name ?? t("common.formerMember")),
+                ...meeting.guests.map((g) => g.name),
+              ])}
             </span>
           </button>
         </h2>
         <div id="meeting-invitees-body" hidden={!inviteesOpen}>
           {inviteesOpen &&
             (meeting.invitees.length === 0 ? (
-              <p data-testid="meeting-invitees-empty" className="mt-3 text-muted-foreground">
-                {t("meetings.noInvitees")}
-              </p>
+              meeting.guests.length === 0 && (
+                <p data-testid="meeting-invitees-empty" className="mt-3 text-muted-foreground">
+                  {t("meetings.inviteesNone")}
+                </p>
+              )
             ) : (
               <ul className="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                 {meeting.invitees.map((p) => (
@@ -549,6 +564,50 @@ function MeetingDetailPage() {
                 ))}
               </ul>
             ))}
+          {inviteesOpen && meeting.guests.length > 0 && (
+            <ul
+              data-testid="meeting-guests"
+              className="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              {meeting.guests.map((g) => (
+                <li
+                  key={g.id}
+                  data-testid="meeting-guest"
+                  data-guest-id={g.id}
+                  className="min-w-0 rounded-lg border px-3 py-2"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-medium" title={g.name}>
+                      {g.name}
+                    </span>
+                    <span
+                      data-testid="meeting-guest-badge"
+                      className="shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
+                    >
+                      {t("meetings.guests.badge")}
+                    </span>
+                  </span>
+                  {g.organisation && (
+                    <span
+                      className="block truncate text-xs text-muted-foreground"
+                      data-testid="meeting-guest-organisation"
+                    >
+                      {g.organisation}
+                    </span>
+                  )}
+                  {g.email && (
+                    <span
+                      className="block truncate text-xs text-muted-foreground"
+                      data-testid="meeting-guest-email"
+                    >
+                      {g.email}
+                      {g.invited ? ` · ${t("meetings.guests.invited")}` : ""}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
       <MeetingFiles meeting={meeting} />
@@ -588,6 +647,14 @@ function MeetingDetailPage() {
         <p className="text-muted-foreground">
           {confirm === "delete" ? t("meetings.deleteText") : t("meetings.cancelText")}
         </p>
+        {confirm === "delete" && meetingPrivate(meeting) && !hasBin && (
+          <p
+            data-testid="meeting-delete-private-note"
+            className="mt-3 font-medium text-destructive"
+          >
+            {t("meetings.deletePrivateNote")}
+          </p>
+        )}
         {error && (
           <p role="alert" data-testid="meeting-confirm-error" className="mt-3 text-destructive">
             {error}
@@ -630,6 +697,11 @@ function MeetingDetailPage() {
         action={scopeAction ?? "cancel"}
         busy={busy}
         error={error}
+        note={
+          scopeAction === "delete" && meetingPrivate(meeting) && !hasBin
+            ? t("meetings.deletePrivateNote")
+            : undefined
+        }
         onClose={() => setScopeAction(null)}
         onConfirm={(mode) => void confirmScope(meeting, mode)}
       />

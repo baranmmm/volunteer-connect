@@ -175,6 +175,13 @@ const ERROR_KEYS: Record<string, string> = {
   // Core team and meeting audience (20261226090100_core_team_meeting_audience.sql)
   "Choose who the meeting is for": "errors.meetingAudienceRequired",
   "Only the Core team can hold a Core team only meeting": "errors.meetingCoreOnlyCreator",
+  "Only the person who created this meeting can make it private":
+    "errors.meetingPrivateCreatorOnly",
+  "Tasks from a private meeting cannot be assigned to a group": "errors.meetingPrivateNoGroup",
+  "Guest name is required": "errors.meetingGuestName",
+  "Guest email is not valid": "errors.meetingGuestEmail",
+  "Guest organisation is too long": "errors.meetingGuestOrganisation",
+  "Too many guests": "errors.meetingGuestsTooMany",
   "Only Core team members can be invited to this meeting": "errors.meetingCoreInvitee",
   "Some invitees are not in the Core team": "errors.meetingCoreInviteesLeft",
   "Core team is only for volunteers and trustees": "errors.coreTeamRoles",

@@ -16,6 +16,7 @@ export function MeetingScopeDialog({
   action,
   busy,
   error,
+  note,
   onConfirm,
   onClose,
 }: {
@@ -23,6 +24,8 @@ export function MeetingScopeDialog({
   action: MeetingScopeAction;
   busy: boolean;
   error?: string;
+  /** A warning under the choices (e.g. a private meeting that cannot be restored). */
+  note?: string | undefined;
   onConfirm: (mode: MeetingSeriesMode) => void;
   onClose: () => void;
 }) {
@@ -60,6 +63,11 @@ export function MeetingScopeDialog({
           </label>
         ))}
       </fieldset>
+      {note && (
+        <p data-testid="meeting-scope-note" className="mt-3 font-medium text-destructive">
+          {note}
+        </p>
+      )}
       {error && (
         <p
           role="alert"

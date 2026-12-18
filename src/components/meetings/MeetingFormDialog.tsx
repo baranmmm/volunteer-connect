@@ -1,5 +1,11 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, FileText, Plus, Upload, X } from "lucide-react";
+import {
+  MeetingGuestsField,
+  guestsInput,
+  initialGuests,
+  type GuestDraft,
+} from "./MeetingGuestsField";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
@@ -21,7 +27,9 @@ import { cn } from "@/lib/utils";
 import {
   MEETING_FILE_ACCEPT,
   MEETING_REPEAT_FREQS,
+  audienceForScope,
   carryNeedsConfirm,
+  initialMeetingAudience,
   meetingCoreOnly,
   nonCoreInvitees,
   validateMeetingFile,
@@ -198,10 +206,23 @@ function MeetingForm({
   const [location, setLocation] = useState(source?.location ?? "");
   const [onlineUrl, setOnlineUrl] = useState(source?.online_url ?? "");
   const [invitees, setInvitees] = useState<string[]>(source?.invitees.map((p) => p.id) ?? []);
-  // Who it is for: branch meetings only, required, nothing chosen until the user picks (also for older meetings).
-  const [audience, setAudience] = useState<MeetingAudience | null>(source?.audience ?? null);
-  const needsAudience =
-    mode === "approve" ? approveScope === "branch" : effectiveScope?.scope === "branch";
+  // Who it is for (20270115090000): a choice with a default, never required. undefined: the default of the scope
+  // (new branch meetings All volunteers, an older blank one Core team only, region and national none).
+  const scopeName = mode === "approve" ? approveScope : effectiveScope?.scope;
+  const isBranch = scopeName === "branch";
+  const [chosenAudience, setChosenAudience] = useState<MeetingAudience | null | undefined>(
+    undefined,
+  );
+  const audience: MeetingAudience | null =
+    chosenAudience !== undefined
+      ? chosenAudience
+      : scopeName
+        ? initialMeetingAudience(scopeName, source ?? null)
+        : null;
+  const needsAudience = isBranch;
+  // Only me: chosen by the meeting's creator (a new meeting's creator is the caller).
+  const privateAllowed = !source || source.created_by === uid || source.audience === "private";
+  const [guests, setGuests] = useState<GuestDraft[]>(() => initialGuests(source?.guests ?? []));
   const coreAllowed = useCoreTeamAllowed();
   // Asked before saving: invitees who cannot join a Core team only meeting, and carrying Core team only items into
   // an All volunteers meeting.
@@ -407,8 +428,6 @@ function MeetingForm({
       location_type: locationType,
       location,
       online_url: onlineUrl,
-      audience,
-      needsAudience,
     });
     if (startIso === undefined) found.start = "meetings.errors.start";
     if (endIso === undefined) found.end = "meetings.errors.end";
@@ -435,7 +454,8 @@ function MeetingForm({
       location: locationType === "in_person" ? location.trim() || null : null,
       online_url: locationType === "online" ? onlineUrl.trim() || null : null,
       ...(mode !== "approve" ? { invitee_ids: invitees } : {}),
-      ...(needsAudience && audience ? { audience } : {}),
+      ...(scopeName ? { audience: audienceForScope(scopeName, audience) } : {}),
+      guests: guestsInput(guests),
     };
     proceed(input);
   }
@@ -452,6 +472,15 @@ function MeetingForm({
     if (!checked.carry && mode === "create" && !submit && carry.length && effectiveScope) {
       const offered =
         qc.getQueryData<CarryOverMeeting[]>(["meeting-carry-over", scopeKey(effectiveScope)]) ?? [];
+      // A private meeting's items go only into another private meeting (the database refuses the others).
+      const chosen = new Set(carry.map((c) => c.item_id));
+      if (
+        input.audience !== "private" &&
+        offered.some((m) => m.private && m.items.some((i) => chosen.has(i.id)))
+      ) {
+        setError(t("meetings.carry.privateOnly"));
+        return;
+      }
       const targetCoreOnly = meetingCoreOnly({
         scope: effectiveScope.scope,
         audience: input.audience ?? null,
@@ -734,6 +763,7 @@ function MeetingForm({
             onChange={(next) => {
               setScope(next);
               setInvitees([]);
+              if (chosenAudience !== "private") setChosenAudience(undefined);
             }}
             disabled={busy || mode !== "create"}
           />
@@ -814,12 +844,14 @@ function MeetingForm({
           <p className="text-xs text-muted-foreground">{t("meetings.form.onlineUrlHint")}</p>
         </div>
       )}
-      {needsAudience && (
+      {scopeName && (
         <MeetingAudienceField
           testId={testId}
           value={audience}
-          onChange={setAudience}
+          onChange={setChosenAudience}
           coreAllowed={coreAllowed || audience === "core"}
+          privateAllowed={privateAllowed}
+          branch={isBranch}
           disabled={busy || !!createdId}
           error={errors.audience ? t(errors.audience) : undefined}
         />
@@ -859,6 +891,14 @@ function MeetingForm({
               loading={people.isLoading}
               emptyText={t("meetings.form.noPeople")}
             />
+            {invitees.length === 0 && (
+              <p
+                className="mt-2 text-xs text-muted-foreground"
+                data-testid={`${testId}-invitees-none`}
+              >
+                {t("meetings.inviteesNone")}
+              </p>
+            )}
             {needsAudience && audience === "core" && (
               <p
                 className="mt-2 text-xs text-muted-foreground"
@@ -870,6 +910,12 @@ function MeetingForm({
           </CollapsibleContent>
         </Collapsible>
       )}
+      <MeetingGuestsField
+        testId={`${testId}-guests`}
+        value={guests}
+        onChange={setGuests}
+        disabled={busy || !!createdId}
+      />
       {mode === "create" && !submit && (
         <MeetingCarryOver
           scope={effectiveScope}

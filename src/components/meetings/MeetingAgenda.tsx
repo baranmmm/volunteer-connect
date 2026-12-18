@@ -684,6 +684,7 @@ export function MeetingAgenda({ meeting }: { meeting: MeetingDetail }) {
             region_id: meeting.region_id,
             title: taskFor.text.slice(0, 200),
             decision_id: taskFor.id,
+            private: meeting.audience === "private",
           }}
           onSaved={() => {
             // The new task shows in its decision's list, opened.
