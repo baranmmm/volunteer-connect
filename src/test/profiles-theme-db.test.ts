@@ -22,7 +22,9 @@ async function as(user: string | null) {
 }
 async function theme(user: string) {
   await db.exec("RESET ROLE");
-  return (await db.query<{ theme: string }>("SELECT theme FROM public.profiles WHERE id=$1", [user])).rows[0]?.theme;
+  return (
+    await db.query<{ theme: string }>("SELECT theme FROM public.profiles WHERE id=$1", [user])
+  ).rows[0]?.theme;
 }
 async function fails(sql: string, params: unknown[], message: string | RegExp) {
   await db.exec("SAVEPOINT sp");
@@ -55,7 +57,10 @@ describe("profiles.theme", () => {
       expect(await theme(ids.a)).toBe("system");
       for (const value of ["dark", "light", "system"]) {
         await as(ids.a);
-        const res = await db.query("UPDATE public.profiles SET theme=$1 WHERE id=$2", [value, ids.a]);
+        const res = await db.query("UPDATE public.profiles SET theme=$1 WHERE id=$2", [
+          value,
+          ids.a,
+        ]);
         expect(res.affectedRows).toBe(1);
         expect(await theme(ids.a)).toBe(value);
       }
@@ -64,7 +69,11 @@ describe("profiles.theme", () => {
   it("refuses other values, and never changes another member's profile", () =>
     tx(async () => {
       await as(ids.a);
-      await fails("UPDATE public.profiles SET theme='blue' WHERE id=$1", [ids.a], /profiles_theme_check/);
+      await fails(
+        "UPDATE public.profiles SET theme='blue' WHERE id=$1",
+        [ids.a],
+        /profiles_theme_check/,
+      );
       await fails("UPDATE public.profiles SET theme=NULL WHERE id=$1", [ids.a], /null value/);
       const res = await db.query("UPDATE public.profiles SET theme='dark' WHERE id=$1", [ids.b]);
       expect(res.affectedRows).toBe(0);
@@ -83,6 +92,10 @@ describe("profiles.theme", () => {
       expect(rows).not.toContain("anon");
       await as(null);
       await db.exec("SET LOCAL ROLE anon");
-      await fails("UPDATE public.profiles SET theme='dark' WHERE id=$1", [ids.a], /permission denied/);
+      await fails(
+        "UPDATE public.profiles SET theme='dark' WHERE id=$1",
+        [ids.a],
+        /permission denied/,
+      );
     }));
 });
