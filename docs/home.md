@@ -25,9 +25,12 @@ splash (`src/routes/index.tsx`); the join form itself lives at /join, and every 
   renders them.
 
 ## Sections
-Header (the home variant of `PublicTopBar`: About, Events, Projects, Get involved, Donate, language, Sign in, Join us;
-below 1024 px logo, Join us and a menu), hero mosaic, About, Upcoming events, Join the dialogue, Past events and photos,
-Projects, Support us, Stay connected (the "Get event updates" double opt-in form and a mailto Contact button), footer.
+Header (the home variant of `PublicTopBar`: About, Events, Projects, Get involved, Donate, Sign in, Join us; below
+1024 px logo, Sign in (compact outline), Join us and a menu with the nav items, never Sign in), hero mosaic, About,
+Upcoming events, Join the dialogue, Past events and photos, Projects, Support us, Stay connected (the "Get event
+updates" double opt-in form and a mailto Contact button), footer (with the language switch, as on every signed-out
+page: `LanguageToggle`, "Language: English | Türkçe"; the other public pages show Home first in their nav and the
+small `PublicFooter`).
 On phones a "Join us" bar appears at the bottom once the hero has scrolled away; closing it hides it for the browser
 session (`sessionStorage`, `ds-home-join-bar-dismissed`).
 
