@@ -2245,7 +2245,7 @@
       "label": "Ana menü",
       "events": "Etkinlikler",
       "signIn": "Giriş yap",
-      "join": "Katıl"
+      "join": "Katılın"
     },
     "hero": {
       "next": "Sıradaki etkinlik",
@@ -3601,7 +3601,19 @@
     "donateHelp": "Şubenizin etkinliklerinden sonra gönderilen teşekkür ve \"Sizi aramızda göremedik\" e-postalarındaki bağış bağlantısı. Boş bırakırsanız bu uygulamadaki Dialogue Society bağış sayfası kullanılır.",
     "donateLabel": "Bağış bağlantısı: {{branch}}",
     "invalidUrl": "https:// ile başlayan tam bir bağlantı girin",
-    "saved": "Şube ayarları kaydedildi"
+    "saved": "Şube ayarları kaydedildi",
+    "publicTitle": "Ana sayfa bilgileri: {{branch}}",
+    "publicHelp": "Ana sayfanın alt bilgisinde gösterilir. Gizlemek için alanı boş bırakın.",
+    "charityLabel": "Hayır kurumu numarası",
+    "emailLabel": "İletişim e-postası",
+    "facebookLabel": "Facebook bağlantısı",
+    "instagramLabel": "Instagram bağlantısı",
+    "xLabel": "X bağlantısı",
+    "youtubeLabel": "YouTube bağlantısı",
+    "linkedinLabel": "LinkedIn bağlantısı",
+    "invalidCharity": "En fazla 30 harf, rakam, boşluk, / veya - kullanın.",
+    "invalidEmail": "Geçerli bir e-posta adresi girin.",
+    "invalidSocial": "O ağın kendi sitesinde, https:// ile başlayan tam bir bağlantı girin."
   },
   "feedback": {
     "title": "Etkinlik geri bildirimi",
@@ -3675,5 +3687,110 @@
     "cancelled": "İptal edilenler",
     "past": "Geçmiş",
     "showMore": "Daha fazla göster"
+  },
+  "home": {
+    "title": "Dialogue Society {{branch}}",
+    "description": "{{branch}} topluluklarını diyalog, ortak sofralar ve dostlukla bir araya getiriyoruz. Bize katılın: davetler için takip edin ya da gönüllü olun.",
+    "skip": "İçeriğe geç",
+    "joinUs": "Bize katılın",
+    "nav": {
+      "about": "Hakkımızda",
+      "events": "Etkinlikler",
+      "projects": "Projeler",
+      "getInvolved": "Katkıda bulunun",
+      "donate": "Bağış yap",
+      "menu": "Menü",
+      "close": "Menüyü kapat"
+    },
+    "hero": {
+      "title": "{{branch}} topluluklarını bir araya getiriyoruz",
+      "intro": "Her inançtan ve geçmişten komşular arasında diyalog, ortak sofralar ve dostlukla.",
+      "events": "Yaklaşan etkinlikler",
+      "free": "Ücretsiz. Davetler için bizi takip edin ya da bizimle gönüllü olun."
+    },
+    "about": {
+      "title": "Hakkımızda",
+      "text": "Farklı inançlardan, kültürlerden ve geçmişlerden insanları bir araya getiren bir hayır kurumu olan Dialogue Society'nin {{branch}} şubesiyiz. Komşuların tanıştığı, birbirini dinlediği ve tanıdığı konuşmalar, topluluk yemekleri ve samimi buluşmalar düzenliyoruz.",
+      "more": "Dialogue Society hakkında"
+    },
+    "events": {
+      "title": "Yaklaşan etkinlikler",
+      "register": "Kayıt ol",
+      "details": "Ayrıntılar",
+      "all": "Tüm etkinlikler"
+    },
+    "joinPanel": {
+      "title": "Diyaloğa katılın",
+      "text": "İki yol var, ikisi de ücretsiz. Daha sonra değiştirebilirsiniz.",
+      "followerTitle": "Takipçi",
+      "followerText": "Etkinliklerimize davetler ve şubenizden haberler alın.",
+      "volunteerTitle": "Gönüllü",
+      "volunteerText": "Yemekleri, konuşmaları ve buluşmaları düzenlememize yardım edin ve ekiple tanışın."
+    },
+    "gallery": {
+      "title": "Geçmiş etkinlikler ve fotoğraflar",
+      "text": "Son etkinliklerimizden birkaç an.",
+      "all": "Galeriyi gör",
+      "photoAlt": "{{title}} etkinliğinden fotoğraf"
+    },
+    "projects": {
+      "title": "Projelerimiz",
+      "text": "Şubemizin yer aldığı Dialogue Society projeleri.",
+      "more": "Daha fazla bilgi",
+      "moreLabel": "{{title}} hakkında dialoguesociety.org'da daha fazla bilgi (yeni sekmede açılır)",
+      "items": {
+        "christmas-dinners": {
+          "title": "Christmas Community Dinners",
+          "text": "Noel zamanında komşular ve ortaklarla paylaşılan sıcak bir yemek ve yaşadığımız yer üzerine bir sohbet."
+        },
+        "iftars": {
+          "title": "Dialogue Iftars",
+          "text": "Ramazan'da aileler ve arkadaşlar her geçmişten insanları birlikte iftar açmaya davet eder."
+        },
+        "chickpea": {
+          "title": "The Life of a Chickpea",
+          "text": "Okullar için aidiyet, eşitlik ve birlikte iyi yaşamak üzerine bir oturum dizisi."
+        },
+        "open-doors": {
+          "title": "Open Doors",
+          "text": "Birbirine yakın yaşayan insanları buluşturan küçük, samimi bir araya gelişler."
+        }
+      }
+    },
+    "support": {
+      "title": "Çalışmalarımızı destekleyin",
+      "text": "Etkinliklerimiz ücretsizdir ve gönüllülerce düzenlenir. Bağışınız bir sonraki yemeği, konuşmayı ya da buluşmayı düzenlememize yardım eder.",
+      "donate": "Bağış yap"
+    },
+    "connect": {
+      "title": "Bağlantıda kalın",
+      "text": "Yeni etkinlikler duyurduğumuzda e-posta alın. Önce onayınızı isteriz; istediğiniz zaman abonelikten çıkabilirsiniz.",
+      "contactTitle": "Sorunuz mu var?",
+      "contactText": "Bize yazın, ekipten biri yanıt versin.",
+      "contact": "Bize ulaşın"
+    },
+    "footer": {
+      "label": "Alt bilgi",
+      "links": "Hızlı bağlantılar",
+      "home": "Ana sayfa",
+      "contact": "İletişim",
+      "follow": "Bizi takip edin",
+      "email": "E-posta",
+      "ds": "dialoguesociety.org",
+      "charity": "Kayıtlı hayır kurumu numarası {{number}}",
+      "social": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "x": "X",
+        "youtube": "YouTube",
+        "linkedin": "LinkedIn"
+      },
+      "newTab": "(yeni sekmede açılır)"
+    },
+    "stickyBar": {
+      "label": "Bize katılın",
+      "text": "Katılmak ücretsiz",
+      "close": "Kapat"
+    }
   }
 }

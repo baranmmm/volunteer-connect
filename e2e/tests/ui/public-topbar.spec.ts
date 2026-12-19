@@ -1,6 +1,6 @@
-// The one public top bar of every signed-out page: logo (home), Events, Sign in, Join and the language switch. The
-// item of the page you are on is hidden (Join on the join page, Sign in on the sign-in page) or marked (Events,
-// aria-current="page"). Runs on desktop and on the Pixel 7 project (two rows, no sideways scroll at phone width).
+// The one public top bar of every signed-out page: logo (home), Events, Sign in, Join us (to /join) and the language
+// switch. The item of the page you are on is hidden (Join on the join page, Sign in on the sign-in page) or marked
+// (Events, aria-current="page"). The home page (/) has its own variant of the bar: tests/ui/home.spec.ts. Runs on desktop and on the Pixel 7 project (two rows, no sideways scroll at phone width).
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../../fixtures/roles";
 import { APP_LOAD_TIMEOUT } from "../../pages/app";
@@ -9,7 +9,6 @@ type Current = "join" | "sign-in" | "events" | null;
 type Route = { path: string; current: Current; ready: string };
 
 const ROUTES: Route[] = [
-  { path: "/", current: "join", ready: "auth-sign-up-form" },
   { path: "/join", current: "join", ready: "auth-sign-up-form" },
   { path: "/sign-in", current: "sign-in", ready: "auth-sign-in-form" },
   { path: "/auth", current: "sign-in", ready: "auth-sign-in-form" },
@@ -35,9 +34,9 @@ async function expectBar(page: Page, current: Current): Promise<Locator> {
   if (current === "sign-in") await expect(bar.getByTestId("public-topbar-sign-in")).toHaveCount(0);
   else await expect(bar.getByTestId("public-topbar-sign-in")).toHaveAttribute("href", "/sign-in");
   if (current === "join") await expect(bar.getByTestId("public-topbar-join")).toHaveCount(0);
-  else await expect(bar.getByTestId("public-topbar-join")).toHaveAttribute("href", "/");
+  else await expect(bar.getByTestId("public-topbar-join")).toHaveAttribute("href", "/join");
   await expect(bar.getByTestId("public-topbar-dashboard")).toHaveCount(0);
-  // The logo is the home link (the join page for visitors).
+  // The logo is the home link (the home page for visitors).
   await expect(bar.getByTestId("logo-home-link")).toHaveAttribute("data-target", "/");
   await expect(bar.getByTestId("auth-language-toggle-en")).toBeVisible();
   await expect(bar.getByTestId("auth-language-toggle-tr")).toBeVisible();
@@ -82,7 +81,7 @@ test.describe("Public top bar (signed out)", () => {
     await expectBar(page, "join");
   });
 
-  test("the links: logo → join page, Sign in → sign-in page, Join → join page, Events → events", async ({ page }) => {
+  test("the links: logo → home page, Sign in → sign-in page, Join → join page, Events → events", async ({ page }) => {
     await page.goto("/privacy");
     await expect(page.getByTestId("privacy-page")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     const bar = page.getByTestId("public-topbar");
@@ -90,7 +89,7 @@ test.describe("Public top bar (signed out)", () => {
     await expect(page).toHaveURL(/\/sign-in$/);
     await expect(page.getByTestId("auth-sign-in-form")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await bar.getByTestId("public-topbar-join").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/join$/);
     await expect(page.getByTestId("auth-sign-up-form")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
     await bar.getByTestId("public-topbar-events").click();
     await expect(page).toHaveURL(/\/events$/);
@@ -101,7 +100,7 @@ test.describe("Public top bar (signed out)", () => {
     await logo.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByTestId("auth-sign-up-form")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(page.getByTestId("home-hero")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
   });
 
   test("the language switch in the bar translates the bar and the page (EN ↔ TR)", async ({ page }) => {
@@ -115,7 +114,7 @@ test.describe("Public top bar (signed out)", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "tr");
     await expect(events).toHaveText("Etkinlikler");
     await expect(bar.getByTestId("public-topbar-sign-in")).toHaveText("Giriş yap");
-    await expect(bar.getByTestId("public-topbar-join")).toHaveText("Katıl");
+    await expect(bar.getByTestId("public-topbar-join")).toHaveText("Katılın");
     // Still one row that fits a 390 px phone in Turkish (the longest labels), as high as the sticky offset below it.
     await expectBar(page, "events");
     await page.setViewportSize({ width: 390, height: 844 });

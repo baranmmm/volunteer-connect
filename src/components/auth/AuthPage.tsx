@@ -20,7 +20,7 @@ import { currentLang, translateError } from "@/lib/i18n";
 type Mode = "signin" | "signup" | "forgot";
 
 /**
- * Sign in / join (/auth, /sign-in, / and /join). `redirect` returns to a public event after signing in; `initialMode`
+ * Sign in / join (/auth, /sign-in and /join). `redirect` returns to a public event after signing in; `initialMode`
  * opens the sign-up form. The Supabase client loads only when a form needs it (submit, the branch list of the join
  * form). The public top bar marks the open form: no Join on the sign-up form, no Sign in on the sign-in form.
  */
@@ -44,7 +44,7 @@ export function AuthPage({
   if (!loading && session) return null;
 
   return (
-    // Server-rendered on /, /sign-in and /join: hidden for a stored session until its redirect (styles.css).
+    // Server-rendered on /sign-in and /join: hidden for a stored session until its redirect (styles.css).
     <div data-signed-out-only="" className="min-h-screen bg-background text-foreground">
       <PublicTopBar current={mode === "signup" ? "join" : mode === "signin" ? "sign-in" : null} />
       {/* Below the top bar (61 px high from 640 px): the desktop photo column fills the rest of the screen. */}
@@ -275,7 +275,7 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
         aria-labelledby="auth-join-title"
         className="space-y-2"
       >
-        <h1 id="auth-join-title" className="text-3xl font-semibold leading-tight">
+        <h1 id="auth-join-title" className="text-4xl font-bold leading-tight sm:text-5xl">
           {t("auth.joinCopy.title")}
         </h1>
         <p className="text-muted-foreground">{t("auth.joinCopy.short")}</p>
@@ -356,7 +356,7 @@ function SignUp({ setMode }: { setMode: (m: Mode) => void }) {
         data-testid="auth-submit-button"
         type="submit"
         size="lg"
-        className="h-12 w-full rounded-xl"
+        className="h-14 w-full rounded-xl text-lg font-bold shadow-md"
         disabled={busy || !hydrated}
       >
         {busy ? t("auth.creatingAccount") : t("auth.createAccount")}

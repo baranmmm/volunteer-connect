@@ -3,7 +3,7 @@ import { publicNavItems, publicNavPage } from "@/lib/public-nav";
 
 describe("public top bar", () => {
   it("knows its own pages from the address", () => {
-    expect(publicNavPage("/")).toBe("join");
+    expect(publicNavPage("/")).toBe("home");
     expect(publicNavPage("/join")).toBe("join");
     expect(publicNavPage("/sign-in")).toBe("sign-in");
     expect(publicNavPage("/sign-in/")).toBe("sign-in");
