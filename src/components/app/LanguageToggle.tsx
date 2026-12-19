@@ -1,50 +1,60 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { setLanguage, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** `compact`: narrower buttons on phones (the public top bar). */
-export function LanguageToggle({ className, compact }: { className?: string; compact?: boolean }) {
+const OPTIONS: { value: Lang; name: string }[] = [
+  { value: "en", name: "English" },
+  { value: "tr", name: "Türkçe" },
+];
+
+/**
+ * The one language switch of the signed-out pages, at the bottom of each page: "Language: English | Türkçe". Each
+ * language is a button (aria-pressed) in its own name; the choice is remembered like before (setLanguage: cookie and
+ * this browser). Test ids: public-language-switch, auth-language-toggle-en / -tr. Signed-in pages use the profile
+ * setting instead.
+ */
+export function LanguageToggle({ className }: { className?: string }) {
   const { t, i18n } = useTranslation();
-  const opts: { value: Lang; label: string; name: string }[] = [
-    { value: "en", label: "EN", name: "English" },
-    { value: "tr", label: "TR", name: "Türkçe" },
-  ];
+  const labelId = useId();
   return (
     <div
       role="group"
-      aria-label={t("common.languageToggle")}
-      className={cn(
-        "inline-flex items-center rounded-full border bg-card p-0.5 text-sm font-medium",
-        className,
-      )}
+      aria-labelledby={labelId}
+      data-testid="public-language-switch"
+      className={cn("inline-flex flex-wrap items-center gap-x-1 text-sm", className)}
     >
-      {opts.map((o, i) => (
-        <span key={o.value} className="flex items-center">
-          {i > 0 && (
-            <span aria-hidden className="px-0.5 text-muted-foreground">
-              |
-            </span>
-          )}
-          <button
-            type="button"
-            data-testid={`auth-language-toggle-${o.value}`}
-            lang={o.value}
-            aria-label={o.name}
-            aria-pressed={i18n.language === o.value}
-            onClick={() => setLanguage(o.value)}
-            className={cn(
-              compact
-                ? "min-h-9 min-w-8 rounded-full px-1.5 sm:min-w-10 sm:px-2.5"
-                : "min-h-9 min-w-10 rounded-full px-2.5",
-              i18n.language === o.value
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground",
+      <span id={labelId} className="font-medium">
+        {t("common.languageLabel")}
+        <span aria-hidden>:</span>
+      </span>
+      {OPTIONS.map((o, i) => {
+        const active = i18n.language === o.value;
+        return (
+          <span key={o.value} className="flex items-center">
+            {i > 0 && (
+              <span aria-hidden className="px-0.5 text-muted-foreground">
+                |
+              </span>
             )}
-          >
-            {o.label}
-          </button>
-        </span>
-      ))}
+            <button
+              type="button"
+              data-testid={`auth-language-toggle-${o.value}`}
+              lang={o.value}
+              aria-pressed={active}
+              onClick={() => setLanguage(o.value)}
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-md px-2 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                active
+                  ? "font-semibold text-primary"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {o.name}
+            </button>
+          </span>
+        );
+      })}
     </div>
   );
 }

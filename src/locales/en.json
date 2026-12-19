@@ -1,5 +1,6 @@
 {
   "common": {
+    "languageLabel": "Language",
     "appName": "Dialogue Society Platform",
     "loading": "Loading…",
     "retry": "Retry",
@@ -104,6 +105,7 @@
     "passwordUpdated": "Password updated",
     "followBranch": "Branch to follow",
     "followBranchHelp": "You will see this branch's public events. You can follow more branches in your profile.",
+    "backHome": "Back to home",
     "signInWelcome": "Welcome back. Sign in to see what's happening in your branch.",
     "createAccountTitle": "Create your account",
     "heroAltSignIn": "A group of people sitting in a circle in a bright room, listening to each other",
@@ -2242,6 +2244,10 @@
     "skip": "Skip to content",
     "loadError": "The page could not be loaded. Please try again.",
     "nav": {
+      "home": "Home",
+      "logoLabel": "Dialogue Society Platform home",
+      "menu": "Menu",
+      "closeMenu": "Close menu",
       "label": "Main",
       "events": "Events",
       "signIn": "Sign in",

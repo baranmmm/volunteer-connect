@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PasswordInput, MIN_PASSWORD_LENGTH } from "@/components/app/PasswordInput";
 import { Label } from "@/components/ui/label";
 import { PublicTopBar } from "@/components/public/PublicTopBar";
+import { PublicFooter } from "@/components/public/PublicFooter";
 import { useTranslation } from "react-i18next";
 import { translateError } from "@/lib/i18n";
 
@@ -106,6 +107,7 @@ function ResetPassword() {
           </Button>
         </form>
       </div>
+      <PublicFooter />
     </div>
   );
 }

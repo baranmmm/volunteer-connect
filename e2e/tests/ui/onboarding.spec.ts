@@ -1,4 +1,4 @@
-// Sign-in and join pages (photo layout at desktop and 390 px), follower vs volunteer at sign-up, the welcome screen,
+// Sign-in and join pages (photo layout at desktop and 390 px, Back to home above the heading), follower vs volunteer at sign-up, the welcome screen,
 // the follower status strip on the dashboard and the role explanation in the profile.
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
@@ -80,6 +80,43 @@ test.describe("Sign-in and join pages", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       await expectNoSeriousViolations(page, `join ${viewport.width}`);
     }
+  });
+
+  test("Back to home: a link above the heading on /join and /sign-in (desktop and 360 px, EN and TR), leading to /", async ({ page }) => {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 360, height: 780 }]) {
+      await page.setViewportSize(viewport);
+      for (const [path, form, label] of [
+        ["/join", "auth-sign-up-form", "Back to home"],
+        ["/sign-in", "auth-sign-in-form", "Back to home"],
+        ["/sign-in", "auth-sign-in-form", "Ana sayfaya dön"],
+        ["/join", "auth-sign-up-form", "Ana sayfaya dön"],
+      ] as const) {
+        await page.goto(path);
+        await expect(page.getByTestId(form)).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+        if (label === "Ana sayfaya dön" && (await page.locator("html").getAttribute("lang")) !== "tr") {
+          await page.getByTestId("auth-language-toggle-tr").click();
+          await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+        }
+        const back = page.getByTestId("auth-back-home-link");
+        await expect(back).toBeVisible();
+        await expect(back).toHaveText(label);
+        await expect(back).toHaveAttribute("href", "/");
+        await expect(back.locator("svg")).toHaveCount(1);
+        const heading = page.getByTestId(form).getByRole("heading", { level: 1 });
+        expect((await back.boundingBox())!.y + (await back.boundingBox())!.height).toBeLessThanOrEqual((await heading.boundingBox())!.y);
+        expect((await back.boundingBox())!.height, "a 44 px tap target").toBeGreaterThanOrEqual(44);
+      }
+      await page.getByTestId("auth-language-toggle-en").click();
+      await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
+    }
+    await page.getByTestId("auth-back-home-link").click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("home-hero")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    // Not on the forgot-password form.
+    await page.goto("/sign-in");
+    await page.getByTestId("auth-forgot-password-link").click();
+    await expect(page.getByTestId("auth-forgot-form")).toBeVisible();
+    await expect(page.getByTestId("auth-back-home-link")).toHaveCount(0);
   });
 
   test("join: only name, email, password and branch; no role choice, phone or confirm password; it sends no application", async ({ page, seed }) => {

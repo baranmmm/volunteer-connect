@@ -1,5 +1,6 @@
 {
   "common": {
+    "languageLabel": "Dil",
     "appName": "Dialogue Society Platform",
     "loading": "Yükleniyor…",
     "retry": "Tekrar deneyin",
@@ -104,6 +105,7 @@
     "passwordUpdated": "Şifreniz güncellendi",
     "followBranch": "Takip edilecek şube",
     "followBranchHelp": "Bu şubenin herkese açık etkinliklerini görürsünüz. Profilinizden başka şubeleri de takip edebilirsiniz.",
+    "backHome": "Ana sayfaya dön",
     "signInWelcome": "Tekrar hoş geldin. Şubende neler olduğunu görmek için giriş yap.",
     "createAccountTitle": "Hesabını oluştur",
     "heroAltSignIn": "Aydınlık bir odada daire şeklinde oturmuş, birbirini dinleyen bir grup insan",
@@ -2242,6 +2244,10 @@
     "skip": "İçeriğe geç",
     "loadError": "Sayfa yüklenemedi. Lütfen tekrar deneyin.",
     "nav": {
+      "home": "Ana sayfa",
+      "logoLabel": "Dialogue Society Platform ana sayfa",
+      "menu": "Menü",
+      "closeMenu": "Menüyü kapat",
       "label": "Ana menü",
       "events": "Etkinlikler",
       "signIn": "Giriş yap",

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PublicTopBar } from "@/components/public/PublicTopBar";
+import { PublicFooter } from "@/components/public/PublicFooter";
 
 /** Current assurance level and the verified TOTP factor, if any. */
 export function useMfaStatus(enabled: boolean, userId: string | undefined) {
@@ -223,6 +224,7 @@ export function MfaScreen({
           {t("navigation.signOut")}
         </Button>
       </main>
+      <PublicFooter className="max-w-xl" />
     </>
   );
 }

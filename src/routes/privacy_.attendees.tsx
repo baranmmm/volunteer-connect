@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { pageMeta, siteOrigin } from "@/lib/public-meta";
 import { PublicTopBar } from "@/components/public/PublicTopBar";
+import { PublicFooter } from "@/components/public/PublicFooter";
 import { PrivacyNotice } from "@/components/app/PrivacyNotice";
 import { parseMarkdown } from "@/lib/markdown";
 import notice from "@/content/attendee-privacy-notice.md?raw";
@@ -33,6 +34,7 @@ function AttendeePrivacyPage() {
       >
         <PrivacyNotice blocks={BLOCKS} testId="attendee-privacy-notice" />
       </main>
+      <PublicFooter className="max-w-3xl" />
     </div>
   );
 }
