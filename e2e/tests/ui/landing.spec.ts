@@ -1,6 +1,6 @@
 // The landing sections, now on the public Events page (/events): the next public event as the hero, the list, YouTube
 // highlights that load nothing from YouTube/Google before a click, the past-events gallery with its lightbox and
-// anchors, counters, reduced motion and axe. The home page (/) is the join page; signed-in members go to /dashboard.
+// anchors, counters, reduced motion and axe. The home page (/) has its own spec: tests/ui/home.spec.ts.
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
@@ -99,11 +99,11 @@ test.describe("Events page with the landing sections (signed out)", () => {
     // One map on the page: the list's (no separate landing map section).
     await expect(page.getByTestId("events-map-layout")).toHaveCount(1);
     await expect(page.getByTestId("landing-map-slot")).toHaveCount(0);
-    // The server-rendered sign-in page and the join page (now the home page).
+    // The server-rendered sign-in page and the join page.
     await expect(page.getByTestId("public-topbar-sign-in")).toHaveAttribute("href", "/sign-in");
-    await expect(page.getByTestId("public-topbar-join")).toHaveAttribute("href", "/");
+    await expect(page.getByTestId("public-topbar-join")).toHaveAttribute("href", "/join");
     await page.getByTestId("public-topbar-join").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/join$/);
     await expect(page.getByTestId("auth-sign-up-form")).toBeVisible();
   });
 
@@ -218,37 +218,5 @@ test.describe("Events page with the landing sections (signed out)", () => {
     } finally {
       await adminClient().from("event_videos").delete().eq("id", video.id);
     }
-  });
-});
-
-test.describe("Home page: the join page", () => {
-  test("signed out: logo, Events and Sign in above the sign-up form (no Join button on the join page)", { tag: "@smoke" }, async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByTestId("auth-sign-up-form")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-    await expect(page.getByTestId("public-topbar-events")).toBeVisible();
-    await expect(page.getByTestId("public-topbar-sign-in")).toHaveAttribute("href", "/sign-in");
-    await expect(page.getByTestId("public-topbar-join")).toHaveCount(0);
-    await expect(page.getByTestId("landing-hero")).toHaveCount(0);
-    await page.getByTestId("public-topbar-events").click();
-    await expect(page).toHaveURL(/\/events$/);
-    await expect(page.getByTestId("public-events-page")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
-  });
-});
-
-test.describe("Home page (signed in)", () => {
-  test("a signed-in member goes to /dashboard without the join page showing", async ({ freshUser, pageAs }) => {
-    const page = await pageAs(await freshUser());
-    // "/" is server-rendered: the join page is in the HTML but hidden for a stored session. Check every painted frame.
-    await page.addInitScript(() => {
-      const check = () => {
-        const form = document.querySelector('[data-testid="auth-sign-up-form"]');
-        if (form?.checkVisibility()) (window as unknown as { __join: boolean }).__join = true;
-        requestAnimationFrame(check);
-      };
-      requestAnimationFrame(check);
-    });
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/dashboard$/, { timeout: APP_LOAD_TIMEOUT });
-    expect(await page.evaluate(() => (window as unknown as { __join?: boolean }).__join ?? false)).toBe(false);
   });
 });

@@ -2245,7 +2245,7 @@
       "label": "Main",
       "events": "Events",
       "signIn": "Sign in",
-      "join": "Join"
+      "join": "Join us"
     },
     "hero": {
       "next": "Next event",
@@ -3601,7 +3601,19 @@
     "donateHelp": "The donate link in the thank-you and \"Sorry we missed you\" emails after your branch's events. Leave it empty to use the Dialogue Society donate page in this app.",
     "donateLabel": "Donate link: {{branch}}",
     "invalidUrl": "Enter a full link starting with https://",
-    "saved": "Branch settings saved"
+    "saved": "Branch settings saved",
+    "publicTitle": "Home page details: {{branch}}",
+    "publicHelp": "Shown in the home page footer. Leave a field empty to hide it.",
+    "charityLabel": "Charity number",
+    "emailLabel": "Contact email",
+    "facebookLabel": "Facebook link",
+    "instagramLabel": "Instagram link",
+    "xLabel": "X link",
+    "youtubeLabel": "YouTube link",
+    "linkedinLabel": "LinkedIn link",
+    "invalidCharity": "Use up to 30 letters, numbers, spaces, / or -.",
+    "invalidEmail": "Enter a valid email address.",
+    "invalidSocial": "Enter a full https:// link on that network's own website."
   },
   "feedback": {
     "title": "Event feedback",
@@ -3675,5 +3687,110 @@
     "cancelled": "Cancelled",
     "past": "Past",
     "showMore": "Show more"
+  },
+  "home": {
+    "title": "Dialogue Society {{branch}}",
+    "description": "Bringing {{branch}}'s communities together through dialogue, shared dinners and friendship. Join us: follow for invitations or volunteer with us.",
+    "skip": "Skip to content",
+    "joinUs": "Join us",
+    "nav": {
+      "about": "About",
+      "events": "Events",
+      "projects": "Projects",
+      "getInvolved": "Get involved",
+      "donate": "Donate",
+      "menu": "Menu",
+      "close": "Close menu"
+    },
+    "hero": {
+      "title": "Bringing {{branch}}'s communities together",
+      "intro": "Through dialogue, shared dinners and friendship between neighbours of every faith and background.",
+      "events": "See upcoming events",
+      "free": "Free. Follow us for invitations, or volunteer with us."
+    },
+    "about": {
+      "title": "About us",
+      "text": "We are the {{branch}} branch of the Dialogue Society, a charity that brings people of different faiths, cultures and backgrounds together. We host talks, community dinners and friendly gatherings where neighbours meet, listen and get to know each other.",
+      "more": "About the Dialogue Society"
+    },
+    "events": {
+      "title": "Upcoming events",
+      "register": "Register",
+      "details": "See details",
+      "all": "See all events"
+    },
+    "joinPanel": {
+      "title": "Join the dialogue",
+      "text": "Two ways in, both free. You can change later.",
+      "followerTitle": "Follower",
+      "followerText": "Get invitations to our events and news from your branch.",
+      "volunteerTitle": "Volunteer",
+      "volunteerText": "Help us organise dinners, talks and gatherings, and meet the team."
+    },
+    "gallery": {
+      "title": "Past events and photos",
+      "text": "A few moments from our recent events.",
+      "all": "See the gallery",
+      "photoAlt": "Photo from {{title}}"
+    },
+    "projects": {
+      "title": "Our projects",
+      "text": "Projects of the Dialogue Society that our branch takes part in.",
+      "more": "Learn more",
+      "moreLabel": "Learn more about {{title}} on dialoguesociety.org (opens in a new tab)",
+      "items": {
+        "christmas-dinners": {
+          "title": "Christmas Community Dinners",
+          "text": "A warm meal at Christmas time, shared with neighbours and partners, with a conversation about our local area."
+        },
+        "iftars": {
+          "title": "Dialogue Iftars",
+          "text": "During Ramadan, families and friends invite people of every background to break the fast together."
+        },
+        "chickpea": {
+          "title": "The Life of a Chickpea",
+          "text": "A series of sessions for schools on belonging, equality and living well together."
+        },
+        "open-doors": {
+          "title": "Open Doors",
+          "text": "Small, friendly get-togethers that connect people living near each other."
+        }
+      }
+    },
+    "support": {
+      "title": "Support our work",
+      "text": "Our events are free and run by volunteers. A donation helps us host the next dinner, talk or gathering.",
+      "donate": "Donate"
+    },
+    "connect": {
+      "title": "Stay connected",
+      "text": "Get an email when we announce new events. We ask you to confirm first, and you can unsubscribe at any time.",
+      "contactTitle": "Questions?",
+      "contactText": "Write to us and a member of the team will reply.",
+      "contact": "Contact us"
+    },
+    "footer": {
+      "label": "Footer",
+      "links": "Quick links",
+      "home": "Home",
+      "contact": "Contact",
+      "follow": "Follow us",
+      "email": "Email",
+      "ds": "dialoguesociety.org",
+      "charity": "Registered charity number {{number}}",
+      "social": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "x": "X",
+        "youtube": "YouTube",
+        "linkedin": "LinkedIn"
+      },
+      "newTab": "(opens in a new tab)"
+    },
+    "stickyBar": {
+      "label": "Join us",
+      "text": "Free to join",
+      "close": "Close"
+    }
   }
 }

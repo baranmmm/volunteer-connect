@@ -3320,6 +3320,7 @@ export type Database = {
       enqueue_post_event_emails: { Args: Record<PropertyKey, never>; Returns: number };
       get_branch_settings: { Args: { p_branch: string }; Returns: Json };
       set_branch_donate_url: { Args: { p_branch: string; p_url: string }; Returns: Json };
+      set_branch_public_info: { Args: { p: Json; p_branch: string }; Returns: Json };
       event_ends: {
         Args: { _e: Database["public"]["Tables"]["events"]["Row"] };
         Returns: string;
@@ -4211,6 +4212,7 @@ export type Database = {
         Args: { _e: Database["public"]["Tables"]["events"]["Row"] };
         Returns: Json;
       };
+      public_branch_home: { Args: { p_name: string }; Returns: Json };
       public_landing_data: { Args: Record<PropertyKey, never>; Returns: Json };
       public_rate_hit: {
         Args: { p_bucket: string; p_max: number; p_window_seconds: number };
