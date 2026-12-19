@@ -15,6 +15,32 @@ async function openHome(page: Page) {
   await expect(page.getByTestId("home-hero")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
 }
 
+/** Phones: the logo mark, then Sign in (outline), Join us (filled, larger) and the menu button on one row. */
+async function expectHomePhoneBar(page: Page) {
+  const bar = page.getByTestId("public-topbar");
+  const width = page.viewportSize()!.width;
+  const ids = ["logo-home-link", "public-topbar-sign-in", "public-topbar-join", "public-topbar-menu-button"];
+  const boxes = [];
+  for (const id of ids) {
+    await expect(bar.getByTestId(id)).toBeVisible();
+    boxes.push((await bar.getByTestId(id).boundingBox())!);
+  }
+  for (let i = 1; i < boxes.length; i++) {
+    expect(boxes[i]!.height, `${ids[i]}: a 44 px tap target`).toBeGreaterThanOrEqual(44);
+    expect(boxes[i]!.x, `${ids[i]}: no overlap`).toBeGreaterThanOrEqual(boxes[i - 1]!.x + boxes[i - 1]!.width - 0.5);
+    expect(Math.abs(boxes[i]!.y + boxes[i]!.height / 2 - (boxes[0]!.y + boxes[0]!.height / 2)), `${ids[i]}: same row`).toBeLessThanOrEqual(4);
+  }
+  expect(boxes[3]!.x + boxes[3]!.width, "the menu button stays on the screen").toBeLessThanOrEqual(width);
+  expect((await bar.boundingBox())!.height, "one row").toBeLessThanOrEqual(64);
+  const fontSize = (id: string) => bar.getByTestId(id).evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(await fontSize("public-topbar-join"), "Join us is the larger").toBeGreaterThan(await fontSize("public-topbar-sign-in"));
+  expect(boxes[2]!.width * boxes[2]!.height).toBeGreaterThan(boxes[1]!.width * boxes[1]!.height);
+  expect(await bar.getByTestId("public-topbar-sign-in").evaluate((e) => getComputedStyle(e).borderTopWidth)).not.toBe("0px");
+  await expect(bar.getByTestId("public-topbar-sign-in")).toHaveAttribute("href", "/sign-in");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, "no horizontal scroll").toBeLessThanOrEqual(0);
+}
+
 type BranchInfo = {
   donate_url: string | null;
   charity_number: string | null;
@@ -114,7 +140,7 @@ test.describe("Home page (signed out)", () => {
     }
   });
 
-  test("phone: logo, Join us and a menu; the Join us bar appears after the hero and stays closed once dismissed", async ({ page }) => {
+  test("phone: logo, Sign in, Join us and a menu; the Join us bar appears after the hero and stays closed once dismissed", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openHome(page);
     // E2E_SHOTS_DIR=<dir>: full-page screenshots of the phone layout for a review (not part of the checks).
@@ -127,15 +153,18 @@ test.describe("Home page (signed out)", () => {
     const bar = page.getByTestId("public-topbar");
     await expect(bar.getByTestId("public-topbar-join")).toBeVisible();
     await expect(bar.getByTestId("public-topbar-join")).toHaveAttribute("href", "/join");
-    await expect(bar.getByTestId("public-topbar-sign-in")).toBeHidden();
+    await expectHomePhoneBar(page);
     await expect(bar.getByTestId("public-topbar-about")).toBeHidden();
-    // The menu: the same items plus Sign in and the language switch; Escape closes it.
+    // The menu: the nav items, no Home (this is home), no Sign in (it is in the bar) and no language switch (footer);
+    // Escape closes it.
     const menuButton = bar.getByTestId("public-topbar-menu-button");
     await menuButton.click();
     await expect(menuButton).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByTestId("public-topbar-menu-events")).toHaveAttribute("href", "/events");
-    await expect(page.getByTestId("public-topbar-menu-sign-in")).toHaveAttribute("href", "/sign-in");
-    await expect(page.getByTestId("public-topbar-menu").getByTestId("auth-language-toggle-tr")).toBeVisible();
+    const menu = page.getByTestId("public-topbar-menu");
+    await expect(menu.getByTestId("public-topbar-menu-events")).toHaveAttribute("href", "/events");
+    await expect(menu.getByTestId("public-topbar-menu-home")).toHaveCount(0);
+    await expect(menu.locator('a[href="/sign-in"]')).toHaveCount(0);
+    await expect(menu.getByTestId("public-language-switch")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("public-topbar-menu")).toBeHidden();
     // The hero's Join us is full width on a phone.
@@ -158,6 +187,28 @@ test.describe("Home page (signed out)", () => {
     await expect(page.getByTestId("home-sticky-join")).toHaveCount(0);
   });
 
+  test("360 px phone, English and Turkish: Sign in, Join us and the menu fit one row; the language switch is in the footer", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await openHome(page);
+    const bar = page.getByTestId("public-topbar");
+    await expect(bar.getByTestId("public-topbar-sign-in")).toHaveText("Sign in");
+    await expectHomePhoneBar(page);
+    await expect(bar.getByTestId("public-language-switch")).toHaveCount(0);
+    const footer = page.getByTestId("home-footer");
+    await footer.getByTestId("auth-language-toggle-tr").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+    await expect(bar.getByTestId("public-topbar-sign-in")).toHaveText("Giriş yap");
+    await expect(bar.getByTestId("public-topbar-join")).toHaveText("Bize katılın");
+    await expectHomePhoneBar(page);
+    // Remembered after a reload.
+    await page.reload();
+    await expect(page.getByTestId("home-hero")).toBeVisible({ timeout: APP_LOAD_TIMEOUT });
+    await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+    await expectHomePhoneBar(page);
+    await page.getByTestId("home-footer").getByTestId("auth-language-toggle-en").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
+  });
+
   test("desktop: the full nav, Sign in and Join us; the bar never shows", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openHome(page);
@@ -167,6 +218,12 @@ test.describe("Home page (signed out)", () => {
     await expect(bar.getByTestId("public-topbar-sign-in")).toHaveAttribute("href", "/sign-in");
     await expect(bar.getByTestId("public-topbar-join")).toHaveAttribute("href", "/join");
     await expect(bar.getByTestId("public-topbar-menu-button")).toBeHidden();
+    // No Home item on the home page itself; the logo is the home link, named for the platform.
+    await expect(bar.getByTestId("public-topbar-home")).toHaveCount(0);
+    await expect(bar.getByTestId("logo-home-link")).toHaveAccessibleName("Dialogue Society Platform home");
+    // The language switch is in the footer, not in the bar.
+    await expect(bar.getByTestId("public-language-switch")).toHaveCount(0);
+    await expect(page.getByTestId("home-footer").getByTestId("public-language-switch")).toHaveCount(1);
     await page.getByTestId("home-footer").scrollIntoViewIfNeeded();
     await expect(page.getByTestId("home-sticky-join")).toHaveCount(0);
   });
@@ -179,12 +236,12 @@ test.describe("Home page (signed out)", () => {
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
-    await page.getByTestId("public-topbar").getByTestId("auth-language-toggle-tr").click();
+    await page.getByTestId("home-footer").getByTestId("auth-language-toggle-tr").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "tr");
     await expect(page.getByTestId("public-topbar-join")).toHaveText("Bize katılın");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Medway topluluklarını bir araya getiriyoruz");
     await expect(page.getByTestId("home-hero-join")).toContainText("Bize katılın");
-    await page.getByTestId("public-topbar").getByTestId("auth-language-toggle-en").click();
+    await page.getByTestId("home-footer").getByTestId("auth-language-toggle-en").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
   });
 

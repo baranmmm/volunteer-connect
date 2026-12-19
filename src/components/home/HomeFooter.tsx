@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { LanguageToggle } from "@/components/app/LanguageToggle";
 import { HOME } from "@/content/home";
 import { homeContactEmail, homeSocials, type HomeBranch } from "@/lib/home";
 
@@ -7,7 +8,7 @@ const LINK = "inline-flex min-h-11 items-center hover:text-ds-link hover:underli
 
 /**
  * The home page footer: quick links, the contact email, social links and the charity number when Branch settings has
- * them, the dialoguesociety.org link and the privacy notices. Nothing is hardcoded but the configured fallback email.
+ * them, the dialoguesociety.org link, the privacy notices and the language switch. Nothing is hardcoded but the configured fallback email.
  */
 export function HomeFooter({ branch }: { branch: HomeBranch | null }) {
   const { t } = useTranslation();
@@ -144,6 +145,9 @@ export function HomeFooter({ branch }: { branch: HomeBranch | null }) {
             <span className="sr-only"> {t("home.footer.newTab")}</span>
           </a>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl border-t border-ds-border px-4 py-3 sm:px-6">
+        <LanguageToggle />
       </div>
       {/* Room for the phone "Join us" bar so it never covers the last links. */}
       <div aria-hidden className="h-20 sm:hidden" />

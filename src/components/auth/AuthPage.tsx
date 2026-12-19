@@ -14,7 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput, MIN_PASSWORD_LENGTH } from "@/components/app/PasswordInput";
 import { PublicTopBar } from "@/components/public/PublicTopBar";
+import { PublicFooter } from "@/components/public/PublicFooter";
 import { useTranslation } from "react-i18next";
+import { ArrowLeft } from "lucide-react";
 import { currentLang, translateError } from "@/lib/i18n";
 
 type Mode = "signin" | "signup" | "forgot";
@@ -52,12 +54,24 @@ export function AuthPage({
         <AuthHero join={mode === "signup"} />
         <main className="relative flex justify-center px-5 pb-16 pt-8 lg:items-center lg:py-16">
           <div className="w-full max-w-md">
+            {/* For people who do not look at the top bar: the way back to the home page, above the heading. */}
+            {mode !== "forgot" && (
+              <Link
+                to="/"
+                data-testid="auth-back-home-link"
+                className="-ml-1 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                <ArrowLeft className="size-4" aria-hidden />
+                {t("auth.backHome")}
+              </Link>
+            )}
             {mode === "signin" && <SignIn setMode={setMode} />}
             {mode === "signup" && <SignUp setMode={setMode} />}
             {mode === "forgot" && <Forgot setMode={setMode} />}
           </div>
         </main>
       </div>
+      <PublicFooter />
     </div>
   );
 }
