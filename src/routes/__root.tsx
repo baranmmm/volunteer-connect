@@ -23,6 +23,7 @@ import i18n, {
   type Lang,
 } from "@/lib/i18n";
 import { SESSION_MARK_SCRIPT } from "@/lib/supabase-lazy";
+import { THEME_COLORS, THEME_SCRIPT, applyTheme } from "@/lib/theme";
 
 function NotFoundComponent() {
   const { t } = useTranslation();
@@ -96,9 +97,14 @@ const renderLanguage = createIsomorphicFn()
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: async () => ({ lang: await renderLanguage() }),
   head: () => ({
+    // Applies the stored theme (or the device setting) to <html> before the first paint: no flash of the wrong theme.
     // Marks <html data-session> before the first paint when a stored session exists (no user data in it).
     // Reloads once in the saved language when the server rendered another one (no cookie yet; no user data in it).
-    scripts: [{ children: LANGUAGE_COOKIE_SCRIPT }, { children: SESSION_MARK_SCRIPT }],
+    scripts: [
+      { children: THEME_SCRIPT },
+      { children: LANGUAGE_COOKIE_SCRIPT },
+      { children: SESSION_MARK_SCRIPT },
+    ],
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
@@ -112,7 +118,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "The Dialogue Society Platform for branches, volunteers and members across the UK.",
       },
       { name: "author", content: "Dialogue Society" },
-      { name: "theme-color", content: "#0B3A52" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { property: "og:title", content: "Dialogue Society Platform" },
       {
@@ -174,6 +179,8 @@ function RootShell({ children }: { children: ReactNode }) {
     i18n.on("languageChanged", updateLanguage);
     // The server chose the language from the cookie or Accept-Language; switch if this browser's choice differs.
     syncLanguageAfterHydration();
+    // The theme-color tags follow an explicit Light or Dark choice (the head script set the page itself already).
+    applyTheme();
     // Server-rendered pages are visible before they work: tests wait for this mark before they interact.
     document.documentElement.setAttribute("data-hydrated", "");
     return () => {
@@ -186,6 +193,20 @@ function RootShell({ children }: { children: ReactNode }) {
       <html lang={lang === "tr" ? "tr" : "en-GB"} data-lang={lang} suppressHydrationWarning>
         <head>
           <HeadContent />
+          {/* The browser bar: one colour per device setting (in the markup: head() keeps one meta per name); an
+              explicit Light or Dark choice sets both (src/lib/theme.ts). */}
+          <meta
+            name="theme-color"
+            content={THEME_COLORS.light}
+            media="(prefers-color-scheme: light)"
+            suppressHydrationWarning
+          />
+          <meta
+            name="theme-color"
+            content={THEME_COLORS.dark}
+            media="(prefers-color-scheme: dark)"
+            suppressHydrationWarning
+          />
           <script dangerouslySetInnerHTML={{ __html: FONT_LOADER }} />
           <noscript>
             <link rel="stylesheet" href={INTER_CSS} />

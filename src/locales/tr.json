@@ -1,5 +1,7 @@
 {
   "common": {
+    "themeLabel": "Tema",
+    "themes": { "system": "Sistem", "light": "Açık", "dark": "Koyu" },
     "languageLabel": "Dil",
     "appName": "Dialogue Society Platform",
     "loading": "Yükleniyor…",
@@ -279,6 +281,9 @@
     "roleNoteBranchManager": "Rolünüz ve şubeniz yalnızca Bölge Direktörünüz tarafından değiştirilebilir.",
     "saved": "Profiliniz kaydedildi",
     "language": "Language / Dil",
+    "theme": "Tema",
+    "themeHelp": "Sistem, cihazınızın açık veya koyu ayarını izler.",
+    "themeSaved": "Tema kaydedildi",
     "languageSaved": "Dil tercihiniz kaydedildi",
     "deleteTitle": "Hesabımı sil",
     "directorNote": "Bölge Direktörleri uygulama üzerinden silme talebinde bulunamaz. Hesabınızı kapatmak için lütfen Dialogue Society ofisiyle iletişime geçin.",
@@ -778,6 +783,7 @@
     "galleryLimit": "Herkese açık galeride en fazla 6 fotoğraf gösterilebilir. Önce birinin işaretini kaldırın."
   },
   "recycleBin": {
+    "tableLabel": "Silinen öğeler",
     "note": "Öğeler 30 gün sonra kalıcı olarak silinir.",
     "typeFilter": "Türe göre filtrele",
     "search": "Silinen öğeleri ara",

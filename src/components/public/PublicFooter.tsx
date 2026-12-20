@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "@/components/app/LanguageToggle";
+import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 /**
  * The small footer of the signed-out pages without a larger one (the event and email-link pages, sign-in and join,
- * password reset, the privacy notices): the language switch and the privacy notice link.
+ * password reset, the privacy notices): the language and theme switches and the privacy notice link.
  */
 export function PublicFooter({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -17,7 +18,10 @@ export function PublicFooter({ className }: { className?: string }) {
         className,
       )}
     >
-      <LanguageToggle />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <LanguageToggle />
+        <ThemeToggle />
+      </div>
       <Link
         to="/privacy"
         data-testid="public-privacy-link"

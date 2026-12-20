@@ -129,7 +129,7 @@ export function DotMap({
             aria-hidden
             data-testid="events-map-inset"
             data-count={inset.branchIds.length}
-            className="pointer-events-none absolute rounded-lg border border-[#c3d0da] bg-background/80"
+            className="pointer-events-none absolute rounded-lg border border-border bg-background/80"
             style={{
               left: `${inset.box.left * 100}%`,
               top: `${inset.box.top * 100}%`,
@@ -160,7 +160,7 @@ export function DotMap({
               className={cn(
                 "absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full",
                 step ? "cursor-pointer" : "pointer-events-none",
-                focused === b.id && "ring-2 ring-[#28303D] ring-offset-2",
+                focused === b.id && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
                 on || focused === b.id ? "z-20" : "z-10",
               )}
               style={{ left: `${pos.left * 100}%`, top: `${pos.top * 100}%` }}
@@ -189,7 +189,7 @@ export function DotMap({
 }
 
 function BranchDot({ on, past, pulse }: { on: boolean; past: boolean; pulse: boolean }) {
-  const colour = !on ? "bg-[#5b6573]" : past ? "bg-[#28303D]" : "bg-primary";
+  const colour = !on ? "bg-[#5b6573] dark:bg-[#8a93a0]" : past ? "bg-foreground" : "bg-primary";
   return (
     <span className="relative flex items-center justify-center">
       {pulse && (

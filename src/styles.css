@@ -180,8 +180,61 @@
   --type-task-fg: oklch(0.42 0.012 255); /* #494D54 */
 }
 
-/* Item type colours in dark mode (checked against the dark surfaces #20252D / #171B21 and text #F0F0F0 / #B4BAC4). */
+/*
+ * Dark theme (src/lib/theme.ts puts .dark on <html>: the member's choice, or the device setting for System). Built on
+ * the same surfaces as the landing page's dark palette: page #171B21, cards #20252D, text #F0F0F0 / #B4BAC4, actions
+ * #5CC0EC with dark text on them. WCAG AA checked by src/test/theme-palette.test.ts (text >= 4.5:1 on every surface it
+ * sits on, focus ring and borders of controls >= 3:1).
+ */
 .dark {
+  color-scheme: dark;
+  --background: oklch(0.2207 0.0132 258.37); /* #171B21 */
+  --foreground: oklch(0.9551 0 0); /* #F0F0F0 */
+  --card: oklch(0.263 0.0167 259.78); /* #20252D */
+  --card-foreground: oklch(0.9551 0 0);
+  --popover: oklch(0.29 0.018 259); /* #272C35 */
+  --popover-foreground: oklch(0.9551 0 0);
+  --primary: oklch(0.7652 0.1123 229.55); /* #5CC0EC */
+  --primary-foreground: oklch(0.2106 0.0233 238.54); /* #0E1A22 */
+  --secondary: oklch(0.31 0.02 255); /* #2C323B */
+  --secondary-foreground: oklch(0.7652 0.1123 229.55);
+  --muted: oklch(0.31 0.02 255);
+  --muted-foreground: oklch(0.7872 0.0157 260.73); /* #B4BAC4 */
+  --accent: oklch(0.33 0.04 237); /* #263A4A */
+  --accent-foreground: oklch(0.7652 0.1123 229.55);
+  --destructive: oklch(0.72 0.16 25); /* #F57A6E */
+  --destructive-foreground: oklch(0.2 0.04 25); /* #250F0D */
+  --border: oklch(0.3775 0.0263 261.62); /* #3A4250 */
+  --input: oklch(0.58 0.03 260); /* #767E8D */
+  --ring: oklch(0.7652 0.1123 229.55);
+  --chart-1: oklch(0.7652 0.1123 229.55);
+  --chart-2: oklch(0.8 0.12 75);
+  --chart-3: oklch(0.74 0.12 160);
+  --chart-4: oklch(0.76 0.08 220);
+  --chart-5: oklch(0.74 0.15 40);
+  /* Sidebar: a darker navy than the page, the same white text. */
+  --sidebar: oklch(0.19 0.03 240); /* #0A1620 */
+  --sidebar-foreground: oklch(0.9551 0 0);
+  --sidebar-primary: oklch(0.7652 0.1123 229.55);
+  --sidebar-primary-foreground: oklch(0.2106 0.0233 238.54);
+  --sidebar-accent: oklch(0.28 0.04 238); /* #1B2F3E */
+  --sidebar-accent-foreground: oklch(0.9551 0 0);
+  --sidebar-border: oklch(0.32 0.03 240);
+  --sidebar-ring: oklch(0.7652 0.1123 229.55);
+  --gradient-hero: linear-gradient(135deg, oklch(0.42 0.09 237), oklch(0.25 0.05 240));
+  --shadow-soft: 0 8px 24px -12px oklch(0 0 0 / 0.6);
+  --status-draft: oklch(0.8 0.01 255); /* #C2C6CC */
+  --status-draft-bg: oklch(0.3 0.008 255); /* #2E3136 */
+  --status-draft-border: oklch(0.62 0.012 255); /* #868A91, dashed */
+  --status-published: var(--primary);
+  --status-published-bg: oklch(0.3 0.05 237); /* #163447 */
+  --status-cancelled: oklch(0.78 0.13 25); /* #FF978B */
+  --status-cancelled-bg: oklch(0.3 0.06 25); /* #42201D */
+  --status-live: oklch(0.8 0.14 152); /* #7BD896 */
+  --status-live-bg: oklch(0.3 0.05 152); /* #183421 */
+  --media-amber: #e9a43c;
+  --media-amber-text: #f2b860;
+  /* Item type colours (checked against the dark surfaces #20252D / #171B21 and text #F0F0F0 / #B4BAC4). */
   --type-event: oklch(0.72 0.11 185); /* #3DBBAE */
   --type-event-tint: oklch(0.29 0.03 185); /* #19302D */
   --type-event-pill: oklch(0.34 0.05 185); /* #12403B */
@@ -316,8 +369,8 @@ button.item-pill:hover {
 /*
  * Landing page (/) tokens: the dialoguesociety.org palette, scoped to .landing so no app token changes.
  * Light: off-white #FFFEFC page, slate #28303D text, #39414D buttons, logo blue #008AC4 accents, #006D9C for
- * text-size actions (5.7:1 on white; #008AC4 is only 3.8:1). Dark follows the OS (no app-wide dark switch yet) or a
- * .dark ancestor. Text pairs checked for WCAG AA (>= 4.5:1).
+ * text-size actions (5.7:1 on white; #008AC4 is only 3.8:1). Dark follows the app's theme (the .dark class on <html>,
+ * src/lib/theme.ts), never the device setting directly, so a Light choice stays light. Text pairs checked for WCAG AA (>= 4.5:1).
  */
 @theme inline {
   --color-ds-bg: var(--ds-bg);
@@ -354,23 +407,6 @@ button.item-pill:hover {
   background-color: var(--ds-bg);
   color: var(--ds-fg);
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  .landing {
-    --ds-bg: oklch(0.2207 0.0132 258.37); /* #171B21 */
-    --ds-surface: oklch(0.263 0.0167 259.78); /* #20252D */
-    --ds-alt: oklch(0.1950 0.0120 258.37);
-    --ds-fg: oklch(0.9551 0 0); /* #F0F0F0 */
-    --ds-muted: oklch(0.7872 0.0157 260.73); /* #B4BAC4 */
-    --ds-border: oklch(0.3775 0.0263 261.62); /* #3A4250 */
-    --ds-link: oklch(0.7652 0.1123 229.55); /* #5CC0EC */
-    --ds-action: oklch(0.7652 0.1123 229.55); /* #5CC0EC */
-    --ds-action-fg: oklch(0.2106 0.0233 238.54); /* #0E1A22 */
-    --ds-slate: oklch(0.3107 0.0205 257.27); /* #2A313B */
-    --ds-logo: oklch(0.9551 0 0);
-    --ds-card-shadow: 0 2px 20px oklch(0 0 0 / 0.35);
-    color-scheme: dark;
-  }
 }
 .dark .landing {
   --ds-bg: oklch(0.2207 0.0132 258.37);

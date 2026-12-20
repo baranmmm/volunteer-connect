@@ -1,5 +1,7 @@
 {
   "common": {
+    "themeLabel": "Theme",
+    "themes": { "system": "System", "light": "Light", "dark": "Dark" },
     "languageLabel": "Language",
     "appName": "Dialogue Society Platform",
     "loading": "Loading…",
@@ -279,6 +281,9 @@
     "roleNoteBranchManager": "Your role and branch can only be changed by your Regional Director.",
     "saved": "Profile saved",
     "language": "Language / Dil",
+    "theme": "Theme",
+    "themeHelp": "System follows your device's light or dark setting.",
+    "themeSaved": "Theme saved",
     "languageSaved": "Language saved",
     "deleteTitle": "Delete my account",
     "directorNote": "Regional Directors can't request deletion in the app. Please contact the Dialogue Society office to close your account.",
@@ -778,6 +783,7 @@
     "galleryLimit": "Up to 6 gallery photos can be shown publicly. Untick one first."
   },
   "recycleBin": {
+    "tableLabel": "Deleted items",
     "note": "Items are permanently deleted after 30 days.",
     "typeFilter": "Filter by type",
     "search": "Search deleted items",

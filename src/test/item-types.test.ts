@@ -99,19 +99,19 @@ function token(source: string, name: string): Rgb {
 }
 const light = block(":root");
 const dark = block(".dark");
-// Dark surfaces and text: the app has no dark theme tokens yet, so the landing page's dark palette stands in.
-const surfaces = {
-  light: {
-    card: token(light, "card"),
-    page: token(light, "background"),
-    text: { foreground: token(light, "foreground"), muted: token(light, "muted-foreground") },
-  },
-  dark: {
-    card: oklch(0.263, 0.0167, 259.78),
-    page: oklch(0.2207, 0.0132, 258.37),
-    text: { foreground: oklch(0.9551, 0, 0), muted: oklch(0.7872, 0.0157, 260.73) },
-  },
-};
+const surfaces = Object.fromEntries(
+  (["light", "dark"] as const).map((mode) => {
+    const source = mode === "light" ? light : dark;
+    return [
+      mode,
+      {
+        card: token(source, "card"),
+        page: token(source, "background"),
+        text: { foreground: token(source, "foreground"), muted: token(source, "muted-foreground") },
+      },
+    ];
+  }),
+) as Record<"light" | "dark", { card: Rgb; page: Rgb; text: { foreground: Rgb; muted: Rgb } }>;
 const PALETTES = ["event", "meeting", "core", "training", "past", "task"];
 
 describe("item type colours (WCAG)", () => {

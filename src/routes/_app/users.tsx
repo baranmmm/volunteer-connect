@@ -232,9 +232,9 @@ function UsersPage() {
           {all.length ? t("users.noMatch") : t("users.empty")}
         </p>
       ) : (
-        <ul className="divide-y border-y">
+        <div className="divide-y border-y">
           {filtered.map((m) => (
-            <li
+            <div
               key={m.id}
               data-testid="users-row"
               data-user-id={m.id}
@@ -314,9 +314,9 @@ function UsersPage() {
                   <ChevronRight className="ml-2 h-4 w-4" aria-hidden />
                 </Link>
               </Button>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

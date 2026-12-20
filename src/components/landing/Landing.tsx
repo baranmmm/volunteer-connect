@@ -28,7 +28,7 @@ function SubscribeForm() {
 
 function SubscribeCard() {
   return (
-    <div className="rounded-[5px] bg-white p-5 text-[#28303D] shadow-ds-card sm:p-6">
+    <div className="rounded-[5px] bg-ds-surface p-5 text-ds-fg shadow-ds-card sm:p-6">
       <SubscribeForm />
     </div>
   );

@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MfaSetup, useMfaStatus } from "@/components/app/MfaGate";
 import { useTranslation } from "react-i18next";
 import { formatDate, isLang, setLanguage, translateError, type Lang } from "@/lib/i18n";
+import { THEMES, getTheme, isTheme, setTheme, useTheme } from "@/lib/theme";
 import {
   Select,
   SelectContent,
@@ -50,6 +51,7 @@ function ProfilePage() {
   const { profile, roles, refresh, session, isManager } = useAuth();
   const [busy, setBusy] = useState(false);
   const { t, i18n } = useTranslation();
+  const { theme } = useTheme();
   // Regional Directors and National Coordinators cannot be deleted in the app; followers delete their account directly.
   const isDirector = roles.includes("regional_director") || isNationalCoordinator(roles);
   const follower = isFollowerRoles(roles),
@@ -84,6 +86,20 @@ function ProfilePage() {
       return;
     }
     toast.success(i18n.t("profile.languageSaved", { lng: value }));
+    refresh();
+  }
+
+  async function changeTheme(value: string) {
+    if (!isTheme(value)) return;
+    const previous = getTheme();
+    setTheme(value);
+    const { error } = await supabase.from("profiles").update({ theme: value }).eq("id", profile!.id);
+    if (error) {
+      setTheme(previous);
+      toast.error(translateError(error));
+      return;
+    }
+    toast.success(t("profile.themeSaved"));
     refresh();
   }
 
@@ -134,6 +150,29 @@ function ProfilePage() {
             </SelectItem>
           </SelectContent>
         </Select>
+      </section>
+      <section className="max-w-xl space-y-2 rounded-2xl border bg-card p-6 shadow-soft">
+        <Label htmlFor="theme">{t("profile.theme")}</Label>
+        <Select value={theme} onValueChange={changeTheme}>
+          <SelectTrigger
+            data-testid="profile-theme-select"
+            id="theme"
+            aria-describedby="theme-help"
+            className="h-12 rounded-xl"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {THEMES.map((value) => (
+              <SelectItem key={value} data-testid={`profile-theme-option-${value}`} value={value}>
+                {t(`common.themes.${value}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p id="theme-help" className="text-sm text-muted-foreground">
+          {t("profile.themeHelp")}
+        </p>
       </section>
       <form
         onSubmit={submit}

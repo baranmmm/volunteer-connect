@@ -184,7 +184,13 @@ function RecycleBinPage() {
           </Button>
         </div>
       ) : (
-        <div className="overflow-x-auto border-y">
+        // Scrolls sideways on phones: focusable and named so keyboard users can scroll it too.
+        <div
+          role="region"
+          aria-label={t("recycleBin.tableLabel")}
+          tabIndex={0}
+          className="overflow-x-auto border-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <table data-testid="recycle-bin-table" className="w-full text-left text-sm">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>

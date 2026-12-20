@@ -1911,6 +1911,7 @@ export type Database = {
           id: string;
           phone: string | null;
           preferred_language: string;
+          theme: string;
           status: Database["public"]["Enums"]["profile_status"];
           welcome_seen_at: string | null;
         };
@@ -1925,6 +1926,7 @@ export type Database = {
           id: string;
           phone?: string | null;
           preferred_language?: string;
+          theme?: string;
           status?: Database["public"]["Enums"]["profile_status"];
           welcome_seen_at?: string | null;
         };
@@ -1939,6 +1941,7 @@ export type Database = {
           id?: string;
           phone?: string | null;
           preferred_language?: string;
+          theme?: string;
           status?: Database["public"]["Enums"]["profile_status"];
           welcome_seen_at?: string | null;
         };

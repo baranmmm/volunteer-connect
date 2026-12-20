@@ -115,7 +115,7 @@ export function StoryTimeline({
               className={cn(
                 "block w-0.5 rounded-full",
                 i === active ? "h-6" : "h-3.5",
-                s.past ? "bg-[#28303D]" : "bg-primary",
+                s.past ? "bg-foreground" : "bg-primary",
               )}
             />
           </span>
@@ -126,7 +126,7 @@ export function StoryTimeline({
             data-testid="events-map-timeline-cursor"
             className={cn(
               "pointer-events-none absolute top-2.5 block size-4 -translate-x-1/2 rounded-full border-2 border-background shadow ring-1 transition-[left] duration-300 motion-reduce:transition-none",
-              current?.past ? "bg-[#28303D] ring-[#28303D]" : "bg-primary ring-primary",
+              current?.past ? "bg-foreground ring-foreground" : "bg-primary ring-primary",
             )}
             style={{ left: `${tickPosition(active, n)}%` }}
           />
