@@ -16,6 +16,7 @@ import {
   type BrowserSupabase,
 } from "@/lib/supabase-lazy";
 import { isLang, setLanguage } from "@/lib/i18n";
+import { getTheme, isTheme, setTheme } from "@/lib/theme";
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"] & {
@@ -106,6 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const prof = (p.data as Profile) ?? null;
     // After sign-in the saved profile language wins and is mirrored to localStorage.
     if (prof && isLang(prof.preferred_language)) setLanguage(prof.preferred_language);
+    // So does the saved theme (System until the member chooses), mirrored to localStorage for the next first paint.
+    if (prof && isTheme(prof.theme) && prof.theme !== getTheme()) setTheme(prof.theme);
     setProfile(prof);
     setRoles((r.data ?? []).map((x) => x.role));
     setLoadedFor(uid);

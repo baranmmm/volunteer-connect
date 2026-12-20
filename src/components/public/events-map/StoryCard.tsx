@@ -91,7 +91,7 @@ export function StoryCard({
             data-testid="events-map-card-label"
             className={cn(
               "self-start rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
-              step.past ? "bg-[#28303D] text-white" : "bg-primary text-primary-foreground",
+              step.past ? "bg-foreground text-background" : "bg-primary text-primary-foreground",
             )}
           >
             {step.past ? t("eventsStory.past") : t("eventsStory.upcoming")}

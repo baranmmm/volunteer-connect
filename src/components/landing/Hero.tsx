@@ -91,7 +91,7 @@ export function Hero({
           </p>
           <div
             data-testid="landing-subscribe"
-            className="ds-enter ds-enter-delay rounded-[5px] bg-white p-4 text-[#28303D] shadow-ds-card"
+            className="ds-enter ds-enter-delay rounded-[5px] bg-ds-surface p-4 text-ds-fg shadow-ds-card"
           >
             {subscribe}
           </div>

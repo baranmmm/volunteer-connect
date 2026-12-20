@@ -1,4 +1,5 @@
-// The Leaflet map (loaded lazily, only on Regions & branches): CARTO Positron tiles (OpenStreetMap without a key), one
+// The Leaflet map (loaded lazily, only on Regions & branches): CARTO Positron tiles, Dark Matter in dark mode
+// (OpenStreetMap without a key or when CARTO fails), one
 // keyboard-focusable dot per branch coloured by region (larger when the branch has volunteers); hover, focus or tap
 // shows the branch name. Counts appear only in the side panel.
 import { useEffect, useRef } from "react";
@@ -6,13 +7,9 @@ import { useTranslation } from "react-i18next";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./branch-map.css";
-import {
-  basemapTiles,
-  cartoKey,
-  located,
-  type MapBranch,
-  type RegionColor,
-} from "@/lib/branch-map";
+import { located, type MapBranch, type RegionColor } from "@/lib/branch-map";
+import { themedBasemap } from "@/lib/map-tiles";
+import { useTheme } from "@/lib/theme";
 
 /** The first view when no branch has coordinates yet. */
 const UK_BOUNDS: L.LatLngBoundsExpression = [
@@ -21,13 +18,6 @@ const UK_BOUNDS: L.LatLngBoundsExpression = [
 ];
 /** Branch view: a margin around the outermost markers, and no closer than town level for one or two branches. */
 const FIT_OPTIONS: L.FitBoundsOptions = { padding: [40, 40], maxZoom: 10 };
-// CARTO Positron on the Lovable domains (the key is restricted to them), OpenStreetMap elsewhere.
-const TILES = basemapTiles(
-  cartoKey(
-    typeof window === "undefined" ? "" : window.location.hostname,
-    import.meta.env["VITE_CARTO_BASEMAP_KEY"] as string | undefined,
-  ),
-);
 
 type Props = {
   branches: MapBranch[];
@@ -46,6 +36,10 @@ export default function BranchMapView({ branches, colors, selectedId, onSelect }
   select.current = onSelect;
   /** The branch positions the view was last fitted to: a refetch with the same positions keeps the user's zoom. */
   const fitted = useRef<string | null>(null);
+  const { dark } = useTheme();
+  const darkNow = useRef(dark);
+  darkNow.current = dark;
+  const basemap = useRef<ReturnType<typeof themedBasemap> | null>(null);
 
   // The map itself, once.
   useEffect(() => {
@@ -54,15 +48,9 @@ export default function BranchMapView({ branches, colors, selectedId, onSelect }
     m.attributionControl.setPrefix(
       '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
     );
-    L.tileLayer(TILES.url, {
-      maxZoom: 18,
-      subdomains: TILES.subdomains,
-      attribution: TILES.attribution,
-      // Dark mode filters this layer only (not markers, tooltips or controls): branch-map.css.
-      className: "branch-map-tiles",
-      detectRetina: false,
-    }).addTo(m);
-    el.current.dataset["basemap"] = TILES.provider;
+    // CARTO on the Lovable domains (the key is restricted to them), OpenStreetMap elsewhere or when CARTO fails.
+    basemap.current = themedBasemap(L, el.current, { dark: darkNow.current, maxZoom: 18 });
+    basemap.current.layer.addTo(m);
     m.fitBounds(UK_BOUNDS);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
@@ -74,8 +62,12 @@ export default function BranchMapView({ branches, colors, selectedId, onSelect }
       m.remove();
       map.current = null;
       layer.current = null;
+      basemap.current = null;
     };
   }, []);
+
+  // Light or dark tiles with the theme.
+  useEffect(() => basemap.current?.setDark(dark), [dark]);
 
   // Markers.
   useEffect(() => {

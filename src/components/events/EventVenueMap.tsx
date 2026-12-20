@@ -7,7 +7,8 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "@/components/regions/branch-map.css";
 import "./event-venue-map.css";
-import { pageBasemapTiles } from "@/lib/map-tiles";
+import { themedBasemap } from "@/lib/map-tiles";
+import { useTheme } from "@/lib/theme";
 import { satelliteTiles, type TileSpec } from "@/lib/satellite-tiles";
 import type { VenuePoint } from "@/lib/event-key-info";
 
@@ -43,7 +44,10 @@ export default function EventVenueMap({
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
-  const base = useRef<L.TileLayer | null>(null);
+  const base = useRef<ReturnType<typeof themedBasemap> | null>(null);
+  const { dark } = useTheme();
+  const darkNow = useRef(dark);
+  darkNow.current = dark;
   const move = useRef(onMove);
   move.current = onMove;
   const failed = useRef(onSatelliteError);
@@ -52,7 +56,6 @@ export default function EventVenueMap({
 
   useEffect(() => {
     if (!el.current) return;
-    const tiles = pageBasemapTiles();
     const m = L.map(
       el.current,
       still
@@ -77,14 +80,9 @@ export default function EventVenueMap({
       m.attributionControl.setPrefix(
         '<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>',
       );
-    base.current = L.tileLayer(tiles.url, {
-      maxZoom: 19,
-      subdomains: tiles.subdomains,
-      attribution: tiles.attribution,
-      className: "branch-map-tiles",
-      detectRetina: false,
-    }).addTo(m);
-    el.current.dataset["basemap"] = tiles.provider;
+    // The Map layer: CARTO light or dark with the theme (OpenStreetMap without a key or when CARTO fails).
+    base.current = themedBasemap(L, el.current, { dark: darkNow.current, maxZoom: 19 });
+    base.current.layer.addTo(m);
     const mk = L.marker([point.latitude, point.longitude], {
       icon: PIN,
       title: label,
@@ -124,8 +122,8 @@ export default function EventVenueMap({
     const box = el.current;
     if (!m || !box) return;
     if (!satellite) {
-      if (base.current && !m.hasLayer(base.current)) base.current.addTo(m);
-      box.dataset["basemap"] = pageBasemapTiles().provider;
+      if (base.current && !m.hasLayer(base.current.layer)) base.current.layer.addTo(m);
+      if (base.current) box.dataset["basemap"] = base.current.provider();
       return;
     }
     const tiles = satelliteTiles(satellite);
@@ -149,7 +147,7 @@ export default function EventVenueMap({
     };
     const imagery = layer(tiles.imagery);
     const labels = layer(tiles.labels);
-    base.current?.remove();
+    base.current?.layer.remove();
     imagery.addTo(m);
     labels.addTo(m);
     box.dataset["basemap"] = "satellite";
@@ -158,6 +156,9 @@ export default function EventVenueMap({
       labels.remove();
     };
   }, [satellite]);
+
+  // Light or dark Map tiles with the theme (Satellite stays as it is).
+  useEffect(() => base.current?.setDark(dark), [dark]);
 
   // A new point (another postcode): move the pin and the view.
   useEffect(() => {

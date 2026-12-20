@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "@/components/app/LanguageToggle";
+import { ThemeToggle } from "@/components/app/ThemeToggle";
 
 export function LandingFooter() {
   const { t } = useTranslation();
@@ -45,6 +46,7 @@ export function LandingFooter() {
             {t("landing.footer.attendeePrivacy")}
           </Link>
           <LanguageToggle />
+          <ThemeToggle />
         </nav>
       </div>
     </footer>

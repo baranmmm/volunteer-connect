@@ -385,7 +385,7 @@ function Connect({ email }: { email: string }) {
           {seen && (
             <div
               data-testid="home-subscribe"
-              className="rounded-[5px] bg-white p-5 text-[#28303D] shadow-ds-card sm:p-6"
+              className="rounded-[5px] bg-ds-surface p-5 text-ds-fg shadow-ds-card sm:p-6"
             >
               <Suspense fallback={<div className="min-h-[300px]" />}>
                 <LazySubscribeForm source="landing" compact />

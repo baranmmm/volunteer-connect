@@ -207,7 +207,7 @@ export function WelcomeScreen() {
       data-testid="welcome-screen"
       data-variant={open ? "applied" : "follower"}
       aria-labelledby="welcome-screen-h"
-      className="space-y-4 rounded-3xl bg-hero p-7 text-primary-foreground shadow-soft sm:p-10"
+      className="space-y-4 rounded-3xl bg-hero p-7 text-white shadow-soft sm:p-10"
     >
       <h1 id="welcome-screen-h" className="text-3xl font-bold sm:text-4xl">
         {t("welcome.title")}

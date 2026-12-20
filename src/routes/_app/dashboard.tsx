@@ -80,7 +80,7 @@ function Dashboard() {
       {welcome ? (
         <WelcomeScreen />
       ) : (
-        <section className="rounded-3xl bg-hero p-7 text-primary-foreground shadow-soft sm:p-10">
+        <section className="rounded-3xl bg-hero p-7 text-white shadow-soft sm:p-10">
           <p className="text-sm font-medium opacity-90">{t("dashboard.welcomeBack")}</p>
           <h1 data-testid="dashboard-welcome" className="mt-1 text-3xl font-bold sm:text-4xl">
             {first ? t("dashboard.hello", { name: first }) : t("dashboard.helloNoName")}

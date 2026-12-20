@@ -1,12 +1,11 @@
 /* Branch map (loaded with the lazy map chunk only): basemap filter for dark mode, region-coloured dots, name tooltips. */
 
-/* Dark mode: the same Positron tiles, filtered on the tile layer only (markers, tooltips and controls keep their
-   colours). One variable so the look is easy to tune: a soft dark grey-blue, lighter than CARTO Dark Matter, with
-   readable labels. */
+/* Dark mode: CARTO Dark Matter tiles (map-tiles.ts). The OpenStreetMap fallback has no dark tiles, so only it is
+   filtered, on the tile layer only (markers, tooltips and controls keep their colours). */
 .branch-map {
   --branch-map-dark-filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.8) saturate(0.55);
 }
-.dark .branch-map .branch-map-tiles {
+.dark .branch-map[data-basemap="osm"] .branch-map-tiles {
   filter: var(--branch-map-dark-filter);
 }
 .dark .branch-map {
