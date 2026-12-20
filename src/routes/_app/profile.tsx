@@ -93,7 +93,10 @@ function ProfilePage() {
     if (!isTheme(value)) return;
     const previous = getTheme();
     setTheme(value);
-    const { error } = await supabase.from("profiles").update({ theme: value }).eq("id", profile!.id);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ theme: value })
+      .eq("id", profile!.id);
     if (error) {
       setTheme(previous);
       toast.error(translateError(error));

@@ -14,7 +14,7 @@ function Swatch({ kind }: { kind: "event" | "tba" | "past" }) {
         "inline-block shrink-0 rounded-full shadow-[0_0_0_1px_rgb(0_0_0/0.6)]",
         kind === "event" && "size-4 border-[3px] border-white bg-primary dark:border-card",
         kind === "tba" &&
-      "size-4 border-[3px] border-dashed border-[#b45309] bg-white dark:border-amber-400 dark:bg-card",
+          "size-4 border-[3px] border-dashed border-[#b45309] bg-white dark:border-amber-400 dark:bg-card",
         kind === "past" && "size-3 border-2 border-white bg-[#6b7280]",
       )}
     />
