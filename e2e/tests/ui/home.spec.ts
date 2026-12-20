@@ -55,7 +55,7 @@ test.describe("Home page (signed out)", () => {
     const manager = await freshUser({ role: "branch_manager" });
     const event = await freshEvent(manager, { label: "home", status: "published", startInMinutes: 30, audience: "public" });
     await openHome(page);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Medway");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bringing communities together");
     await expect(page.getByTestId("home-hero-free")).toBeVisible();
     // Join us: at least 52 px tall in the hero, and every Join link on the page goes to /join.
     const heroJoin = page.getByTestId("home-hero-join");
