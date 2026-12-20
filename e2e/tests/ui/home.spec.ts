@@ -60,12 +60,13 @@ test.describe("Home page (signed out)", () => {
     // Join us: at least 52 px tall in the hero, and every Join link on the page goes to /join.
     const heroJoin = page.getByTestId("home-hero-join");
     expect((await heroJoin.boundingBox())!.height).toBeGreaterThanOrEqual(52);
+    // The lower sections load after the first paint: wait for each Join link (header, hero, panel, footer) first.
+    for (const source of ["header", "hero", "panel", "footer"])
+      await expect(page.locator(`[data-join-link][data-join-source="${source}"]`)).toHaveCount(1);
     const joins = page.locator("[data-join-link]");
     expect(await joins.count()).toBeGreaterThanOrEqual(4);
     for (const href of await joins.evaluateAll((els) => els.map((e) => e.getAttribute("href"))))
       expect(href).toBe("/join");
-    for (const source of ["header", "hero", "panel", "footer"])
-      await expect(page.locator(`[data-join-link][data-join-source="${source}"]`)).toHaveCount(1);
 
     // Upcoming events: cards of the branch's next public events, each with Register to its page.
     const cards = page.getByTestId("home-event-card");
