@@ -50,7 +50,6 @@ export function HomePage({
         <Hero
           heroRef={heroRef}
           photos={heroPhotos(groups, upcoming)}
-          branch={name}
           hasEvents={upcoming.length > 0}
         />
         <About branch={name} />
@@ -92,12 +91,10 @@ function mosaicCell(i: number, count: number) {
 function Hero({
   heroRef,
   photos,
-  branch,
   hasEvents,
 }: {
   heroRef: React.RefObject<HTMLElement | null>;
   photos: ReturnType<typeof heroPhotos>;
-  branch: string;
   hasEvents: boolean;
 }) {
   const { t } = useTranslation();
@@ -134,7 +131,7 @@ function Hero({
       <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-32 sm:px-6 sm:pb-16">
         <div className="max-w-2xl space-y-5">
           <h1 id="home-hero-title" className="text-4xl font-bold leading-tight sm:text-6xl">
-            {t("home.hero.title", { branch })}
+            {t("home.hero.title")}
           </h1>
           <p className="text-lg text-white/90 sm:text-xl">{t("home.hero.intro")}</p>
           <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">

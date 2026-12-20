@@ -233,14 +233,14 @@ test.describe("Home page (signed out)", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openHome(page);
     await expect(page.getByTestId("public-topbar-join")).toHaveText("Join us");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bringing Medway's communities together");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bringing communities together");
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
     await page.getByTestId("home-footer").getByTestId("auth-language-toggle-tr").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "tr");
     await expect(page.getByTestId("public-topbar-join")).toHaveText("Bize katılın");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Medway topluluklarını bir araya getiriyoruz");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Toplulukları bir araya getiriyoruz");
     await expect(page.getByTestId("home-hero-join")).toContainText("Bize katılın");
     await page.getByTestId("home-footer").getByTestId("auth-language-toggle-en").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
